@@ -1,11 +1,15 @@
+import { useState } from "react";
 import { useApp } from "../AppContext";
+import type { DayKey } from "../lib/store";
+import ExercisePicker from "./ExercisePicker";
 import { DAYS, exercisesForDay, repTargetText } from "../lib/store";
 import { activeDays as slotsOf, cycleLen, slotName, slotShort } from "../lib/loop";
 import { exText, setsText, t } from "../lib/i18n";
 import { Kicker } from "./ui";
 
 export default function ProgramView() {
-  const { data } = useApp();
+  const { data, guide, goTab } = useApp();
+  const [addTo, setAddTo] = useState<DayKey | null>(null);
   const activeDays = slotsOf(data).filter((d) => exercisesForDay(data, d).length > 0);
   const restDays = slotsOf(data).filter((d) => !exercisesForDay(data, d).length);
   // ช่องที่อยู่นอกรอบแต่ยังมีท่าค้างอยู่ — ต้องให้เห็น ไม่งั้นผู้ใช้นึกว่าท่าโดนลบ
@@ -14,8 +18,17 @@ export default function ProgramView() {
 
   if (!activeDays.length && !outsideDays.length)
     return (
-      <div className="glass p-7 text-center text-[13px] rise" style={{ color: "var(--dim)" }}>
-        {t("ยังไม่มีท่าฝึก — เพิ่มท่าแรกได้ที่แท็บจัดการ", "No exercises yet — add your first one on the Manage tab")}
+      <div className="glass p-6 text-center rise">
+        <div className="font-disp font-bold text-[17px]">{t("ยังไม่มีตารางฝึก", "No program yet")}</div>
+        <p className="text-[13px] mt-2 mb-4 leading-relaxed" style={{ color: "var(--mut)" }}>
+          {t("เปิดคลังท่า แตะท่าที่สนใจ แล้วเลือกวันที่จะฝึก", "Open the library, tap an exercise, then pick the day you'll train it.")}
+        </p>
+        <button className="btn-cy w-full !py-2.5 !text-[13px]" onClick={() => goTab("program", "library")}>
+          {t("เปิดคลังท่า", "Open the library")}
+        </button>
+        <button className="btn-gh w-full !py-2.5 !text-[13px] mt-2" onClick={() => goTab("manage")}>
+          {t("มีตารางอยู่แล้ว นำเข้าเลย", "I have a program — import it")}
+        </button>
       </div>
     );
 
@@ -51,9 +64,10 @@ export default function ProgramView() {
             </div>
             <div className="flex flex-col">
               {exs.map((e, i) => (
-                <div
+                <button
                   key={e.id}
-                  className="flex items-baseline gap-2.5 py-2"
+                  onClick={() => guide(e.name)}
+                  className="flex items-baseline gap-2.5 py-2.5 text-left"
                   style={i ? { borderTop: "1px dashed var(--edge)" } : undefined}
                 >
                   <span className="text-[13.5px]" style={{ color: "var(--ink)" }}>
@@ -63,9 +77,18 @@ export default function ProgramView() {
                   <span className="font-mono2 text-[11px] shrink-0" style={{ color: "var(--acc)" }}>
                     {e.sets}×{repTargetText(e)}
                   </span>
-                </div>
+                </button>
               ))}
             </div>
+            {addTo === d ? (
+              <div className="mt-2">
+                <ExercisePicker mode="program" day={d} onClose={() => setAddTo(null)} />
+              </div>
+            ) : (
+              <button className="btn-gh w-full !py-2 !text-[12.5px] mt-2" onClick={() => setAddTo(d)}>
+                {t("+ เพิ่มท่า", "+ Add exercise")}
+              </button>
+            )}
           </div>
         );
       })}

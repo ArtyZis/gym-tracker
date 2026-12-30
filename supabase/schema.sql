@@ -104,16 +104,16 @@ $$;
 
 create or replace function public.request_friend(p_username text) returns text
 language plpgsql security definer set search_path = '' as $$
-declare me uuid := auth.uid(); them uuid; row public.friendships;
+declare me uuid := auth.uid(); them uuid; rel public.friendships;
 begin
   if me is null then raise exception 'not signed in'; end if;
   select p.id into them from public.profiles p where p.username = lower(trim(p_username));
   if them is null then return 'not_found'; end if;
   if them = me then return 'self'; end if;
-  select * into row from public.friendships f where f.a = least(me, them) and f.b = greatest(me, them);
+  select * into rel from public.friendships f where f.a = least(me, them) and f.b = greatest(me, them);
   if found then
-    if row.accepted or row.requested_by = me then return 'exists'; end if;
-    update public.friendships f set accepted = true where f.a = row.a and f.b = row.b;
+    if rel.accepted or rel.requested_by = me then return 'exists'; end if;
+    update public.friendships f set accepted = true where f.a = rel.a and f.b = rel.b;
     return 'accepted';
   end if;
   if (select count(*) from public.friendships f where f.requested_by = me and not f.accepted) >= 50 then return 'too_many'; end if;

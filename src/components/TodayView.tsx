@@ -10,7 +10,7 @@ import { plateText, restReason, suggestRest, suggestTarget, warmupRamp } from ".
 import { haptics } from "../lib/haptics";
 import { playExerciseDone, playPR, playTick, unlockAudio } from "../lib/sound";
 import { isPremium, startTrialIfNeeded } from "../lib/premium";
-import { EXERCISE_COUNT, findTemplate } from "../lib/exerciseDB";
+import { EXERCISE_COUNT, tipFor } from "../lib/exerciseDB";
 import { activeDays, isLoop, slotName, slotShort, todaySlot } from "../lib/loop";
 import { exText, repsText, secText, setsText, t } from "../lib/i18n";
 import InstallPrompt from "./InstallPrompt";
@@ -52,7 +52,7 @@ function todayVolume(data: Data, exIds: string[]): number {
 }
 
 export default function TodayView() {
-  const { data, update, toast, notice, rest, goTab } = useApp();
+  const { data, update, toast, notice, rest, goTab, guide } = useApp();
   const premium = isPremium(data);
   // เปิดมาต้องอยู่ที่ "วันนี้" เสมอ แม้เป็นวันพัก
   //
@@ -341,7 +341,7 @@ export default function TodayView() {
                 toast(data.settings.autoRest ? t("ปิดจับเวลาอัตโนมัติ", "Auto rest timer off") : t("เปิดจับเวลาอัตโนมัติ", "Auto rest timer on"));
               }}
             >
-              AUTO {data.settings.autoRest ? "ON" : "OFF"}
+              {data.settings.autoRest ? t("ออโต้ เปิด", "Auto on") : t("ออโต้ ปิด", "Auto off")}
             </button>
             <div className="glass-inset flex items-center px-1 flex-1 justify-between">
               {[60, 90, 120, 180].map((s) => (
@@ -686,16 +686,15 @@ export default function TodayView() {
                   </span>
                 </button>
 
-                {/* วิธีเล่นท่านี้ — ดึงจากคลังท่าตามชื่อ (ไม่เก็บซ้ำในข้อมูลผู้ใช้ อัปเดตคลังแล้วได้ของใหม่เลย)
-                    ไม่ล็อกเพราะเป็นความรู้พื้นฐานที่ควรได้ฟรี ไม่ใช่ "สมองโค้ช" ที่คำนวณจากประวัติ */}
-                {findTemplate(ex.name)?.tip && (
-                  <div className="glass-inset px-3 py-2.5 mb-3 flex items-start gap-2.5">
-                    <span className="text-[13px] mt-px">💡</span>
-                    <span className="text-[12px] leading-relaxed" style={{ color: "var(--mut)" }}>
-                      {findTemplate(ex.name)!.tip}
-                    </span>
-                  </div>
-                )}
+                {/* วิธีทำท่า — ไม่ล็อกเพราะเป็นความรู้พื้นฐานเรื่องความปลอดภัย ไม่ใช่ "สมองโค้ช" */}
+                <button className="glass-inset w-full px-3 py-2.5 mb-3 flex items-center gap-2.5 text-left" onClick={() => guide(ex.name)}>
+                  <span className="min-w-0 flex-1 text-[12px] leading-relaxed" style={{ color: "var(--mut)" }}>
+                    {tipFor(ex.name) ?? t("ดูขั้นตอนและคลิปของท่านี้", "See the steps and videos for this lift")}
+                  </span>
+                  <span className="text-[12px] font-semibold shrink-0" style={{ color: "var(--acc)" }}>
+                    {t("วิธีทำ", "How to")}
+                  </span>
+                </button>
 
                 {/* เปลี่ยนท่าเฉพาะวันนี้ — เปิดจากปุ่ม ⇄ ข้างชื่อท่า */}
                 {isToday && swapFor === ex.id && (

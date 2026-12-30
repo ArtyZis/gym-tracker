@@ -652,6 +652,7 @@ export function applyTransfer(d: Data, incoming: Data): void {
   d.constraints = incoming.constraints;
   d.dayEquip = incoming.dayEquip;
   d.dayWindows = incoming.dayWindows;
+  if (incoming.dayFirstCommitment) d.dayFirstCommitment = incoming.dayFirstCommitment;
   // swaps เป็นของชั่วคราวรายวัน ไม่ย้ายข้ามเครื่อง
 }
 

@@ -54,7 +54,6 @@ export default function StreakCard() {
             className="font-disp font-bold text-[32px] leading-none"
             style={{
               color: streak.current > 0 ? "var(--acc)" : "var(--dim)",
-              textShadow: streak.current > 0 ? "0 0 16px color-mix(in srgb, var(--acc) 55%, transparent)" : "none",
             }}
           >
             {streak.current}
@@ -119,7 +118,6 @@ export default function StreakCard() {
                   rx={3.5}
                   style={{
                     fill: LEVEL_FILL[cell.level],
-                    ...(cell.level === 4 ? { filter: "drop-shadow(0 0 3px color-mix(in srgb, var(--acc) 80%, transparent))" } : {}),
                   }}
                 >
                   <title>

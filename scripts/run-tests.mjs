@@ -31,7 +31,7 @@ async function one(f) {
   const opt = { cwd: ROOT, encoding: "utf8", maxBuffer: 16 << 20 };
   try {
     try {
-      await run(process.execPath, [ESBUILD, path.join(ROOT, "scripts", f), "--bundle", "--platform=node", "--format=esm", `--outfile=${tmp}`, "--log-level=error"], opt);
+      await run(process.execPath, [ESBUILD, path.join(ROOT, "scripts", f), "--bundle", "--platform=node", "--format=esm", "--external:@electric-sql/pglite", `--outfile=${tmp}`, "--log-level=error"], opt);
     } catch (e) {
       return { f, bundleError: String(e.stderr || e.message).slice(0, 400) };
     }

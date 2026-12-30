@@ -5,14 +5,13 @@ import type { DayKey, EffectiveExercise, SwapTarget } from "../lib/store";
 import { addExtra, addToProgram, clearSwap, dayName, normName, removeExtra, setSwap } from "../lib/store";
 import { muscleMap } from "../lib/analyzer";
 import { slotName } from "../lib/loop";
-import { incFor, isMachineEx, searchExercises, subName, tierOf, tipOf, unitFor } from "../lib/exerciseDB";
+import { incFor, isMachineEx, searchExercises, subName, unitFor } from "../lib/exerciseDB";
 import { t } from "../lib/i18n";
 
 interface Option extends SwapTarget {
   from: string; // มาจากไหน — วันในโปรแกรม หรืออุปกรณ์ที่ใช้ (ท่าจากคลัง)
   muscles: string;
   th?: string; // ชื่อไทย — ให้รู้ว่าท่านั้นคือท่าอะไร (ชื่ออังกฤษอย่างเดียวคนไทยเดาไม่ออก)
-  tip?: string; // คำแนะนำวิธีเล่น (มีเฉพาะท่าจากคลัง)
 }
 
 // เลือกท่า: ใช้ทั้งสลับแทนท่าเดิม (mode swap) และเพิ่มท่าเข้าวันนี้ (mode extra)
@@ -30,9 +29,8 @@ export default function ExercisePicker({
   ex?: EffectiveExercise;
   onClose: () => void;
 }) {
-  const { data, update, toast } = useApp();
+  const { data, update, toast, guide } = useApp();
   const [q, setQ] = useState("");
-  const [openTip, setOpenTip] = useState<string | null>(null);
 
   const options = useMemo(() => {
     const out: Option[] = [];
@@ -82,7 +80,6 @@ export default function ExercisePicker({
         muscles: tpl.pri.map((m) => muscleName(m)).slice(0, 2).join("/"),
         // โหมดอังกฤษไม่ต้องมีบรรทัดชื่อไทย ชื่อหลักเป็นอังกฤษอยู่แล้ว
         th: subName(tpl) || undefined,
-        tip: tipOf(tpl),
       });
     }
 
@@ -163,20 +160,14 @@ export default function ExercisePicker({
                   {o.from} · {o.muscles} · {o.sets}×{o.amrap ? t("สุดแรง", "AMRAP") : `${o.rmin}-${o.rmax}`}
                 </span>
               </button>
-              {o.tip && (
-                <button
-                  className="w-6 h-6 rounded-lg shrink-0 text-[11px] font-mono2"
-                  style={{
-                    background: openTip === o.name ? "var(--acc-18)" : "transparent",
-                    border: "1px solid var(--edge)",
-                    color: openTip === o.name ? "var(--acc)" : "var(--dim)",
-                  }}
-                  aria-label={t("วิธีเล่น", "How to do it")}
-                  onClick={() => setOpenTip(openTip === o.name ? null : o.name)}
-                >
-                  ?
-                </button>
-              )}
+              <button
+                className="w-9 h-9 rounded-lg shrink-0 text-[13px]"
+                style={{ border: "1px solid var(--edge)", color: "var(--mut)" }}
+                aria-label={t(`วิธีทำ ${o.name}`, `How to do ${o.name}`)}
+                onClick={() => guide(o.name)}
+              >
+                ?
+              </button>
               <button
                 className="font-mono2 text-[11px] shrink-0 px-1"
                 style={{ color: "var(--acc)" }}
@@ -185,14 +176,6 @@ export default function ExercisePicker({
                 {mode === "swap" ? t("ใช้แทน", "Use") : t("+ เพิ่ม", "+ Add")}
               </button>
             </div>
-            {openTip === o.name && o.tip && (
-              <p
-                className="text-[12.5px] leading-relaxed px-2 pb-2.5 -mt-0.5"
-                style={{ color: "var(--ink)" }}
-              >
-                💡 {o.tip}
-              </p>
-            )}
           </div>
         ))}
         {options.length === 0 && (

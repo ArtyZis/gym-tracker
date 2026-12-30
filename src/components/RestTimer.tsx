@@ -294,7 +294,7 @@ const RestTimer = forwardRef<RestTimerHandle>((_props, ref) => {
         <div className="px-3 pt-2.5 pb-3">
           <div className="text-center">
             <div className="font-mono2 text-[7.5px] " style={{ color: "var(--dim)" }}>
-              REMAINING
+              {t("เหลือ", "left")}
             </div>
             <div className="font-mono2 font-bold text-[34px] leading-none mt-1" style={{ color: "var(--ink)" }}>
               {mins}:{String(remainingSec % 60).padStart(2, "0")}

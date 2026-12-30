@@ -50,9 +50,6 @@ export default function AnalyzerView() {
     return (
       <div className="rise">
         <div className="glass p-6 text-center">
-          <div className="font-mono2 text-[11px] mb-2" style={{ color: "var(--acc)" }}>
-            NO PROGRAM
-          </div>
           <div className="font-disp font-bold text-[17px] mb-2" style={{ color: "var(--ink)" }}>
             {t("ยังไม่มีท่าให้วิเคราะห์", "Nothing to analyze yet")}
           </div>
@@ -62,8 +59,8 @@ export default function AnalyzerView() {
               "Add your first exercise or paste in a program you've already written, and this page will tell you what's missing and what to fix.",
             )}
           </p>
-          <button className="btn-cy w-full !py-2.5 !text-[12.5px]" onClick={() => goTab("manage")}>
-            {t("ไปเพิ่มท่า", "Add exercises")}
+          <button className="btn-cy w-full !py-2.5 !text-[12.5px]" onClick={() => goTab("program", "library")}>
+            {t("เปิดคลังท่า", "Open the library")}
           </button>
         </div>
       </div>
@@ -73,26 +70,18 @@ export default function AnalyzerView() {
     <div className="rise">
       {/* ── 1. คะแนน ── */}
       <div className="glass p-5 mb-3 relative overflow-hidden" style={{ ["--card-pad" as string]: "20px" }}>
-        <div
-          aria-hidden
-          className="absolute pointer-events-none"
-          style={{
-            inset: -13,
-            background: `radial-gradient(120px 120px at 22% 50%, color-mix(in srgb, ${scoreColor} 26%, transparent), transparent 70%)`,
-          }}
-        />
         <Kicker right={<span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>{t(`เพดาน ${analysis.ceiling}`, `Ceiling ${analysis.ceiling}`)}</span>}>
-          Program Status
+          {t("คะแนนตาราง", "Program score")}
         </Kicker>
         <div className="flex items-center gap-4 relative">
           <div className="relative shrink-0">
             <ScoreGauge score={analysis.execution} ceiling={analysis.ceiling} color={scoreColor} />
             <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-              <span className="font-disp font-bold text-[30px]" style={{ color: scoreColor, textShadow: `0 0 18px ${scoreColor}` }}>
+              <span className="font-disp font-bold text-[30px]" style={{ color: scoreColor }}>
                 {analysis.execution}
               </span>
               <span className="font-mono2 text-[11px] mt-1" style={{ color: "var(--dim)" }}>
-                SCORE
+                {t("คะแนน", "score")}
               </span>
             </div>
           </div>
@@ -342,7 +331,6 @@ function ScoreGauge({ score, ceiling, color }: { score: number; ceiling: number;
         stroke={lit ? color : within ? `color-mix(in srgb, ${color} 22%, transparent)` : "var(--edge)"}
         strokeWidth={lit ? 2.6 : 2}
         strokeLinecap="round"
-        style={lit ? { filter: `drop-shadow(0 0 3px ${color})` } : undefined}
       />,
     );
   }

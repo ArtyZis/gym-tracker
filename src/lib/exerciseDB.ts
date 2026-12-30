@@ -374,6 +374,12 @@ function lookupTemplate(name: string): ExTemplate | undefined {
 
 export const EXERCISE_COUNT = EXERCISE_DB.length;
 
+/** คำแนะนำสั้นของท่าตามชื่อ — ท่าที่ผู้ใช้ตั้งเองนอกคลังไม่มี */
+export function tipFor(name: string): string | undefined {
+  const tpl = findTemplate(name);
+  return tpl && tipOf(tpl);
+}
+
 // ── จัดอันดับท่า (tier) ──
 // S = ท่าที่คุ้มค่าที่สุดต่อเวลาและความล้า: กระตุ้นกล้ามได้เยอะ เพิ่มน้ำหนักได้ต่อเนื่อง
 //     ฟอร์มเรียนรู้ได้ และมีในยิมแทบทุกที่ — ควรเป็นแกนของโปรแกรม

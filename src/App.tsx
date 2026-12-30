@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AppContext } from "./AppContext";
+import type { ProgramSeg, TabId } from "./AppContext";
+import { useCloud } from "./lib/useCloud";
+import { cloudReady } from "./lib/cloudConfig";
 import type { Data } from "./lib/store";
 import { DAYS, JS_DAYS, createDefault, dayName, store } from "./lib/store";
 import { locale, setLang, t } from "./lib/i18n";
@@ -11,8 +14,9 @@ import { readProgramFromUrl } from "./lib/programLink";
 import { cycleLen, isLoop, todaySlot } from "./lib/loop";
 import IncomingProgram from "./components/IncomingProgram";
 import TodayView from "./components/TodayView";
-import ProgramView from "./components/ProgramView";
-import AnalyzerView from "./components/AnalyzerView";
+import ProgramTab from "./components/ProgramTab";
+import FriendsView from "./components/FriendsView";
+import ExerciseGuide from "./components/ExerciseGuide";
 import ProgressView from "./components/ProgressView";
 import ManageView from "./components/ManageView";
 import { Beetle, Wordmark } from "./components/Brand";
@@ -20,8 +24,6 @@ import RestTimer from "./components/RestTimer";
 import SystemNotice from "./components/SystemNotice";
 import type { SystemNoticeData } from "./components/SystemNotice";
 import type { RestTimerHandle } from "./components/RestTimer";
-
-type TabId = "today" | "program" | "analyze" | "progress" | "manage";
 
 // label เป็นฟังก์ชันเพราะต้องอ่านภาษา ณ ตอน render ไม่ใช่ตอนโหลดโมดูล
 const TABS: { id: TabId; label: () => string; icon: ReactNode }[] = [
@@ -37,23 +39,23 @@ const TABS: { id: TabId; label: () => string; icon: ReactNode }[] = [
     ),
   },
   {
-    id: "analyze",
-    label: () => t("วิเคราะห์", "Analyze"),
-    icon: (
-      <>
-        <path d="M12 3a9 9 0 1 0 9 9" />
-        <path d="M12 8v4l3 2" />
-        <path d="M17 3l4 4-4 0z" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-  {
     id: "progress",
     label: () => t("ก้าวหน้า", "Progress"),
     icon: (
       <>
         <path d="M3 17l5-5 4 4 8-8" />
         <path d="M15 8h5v5" />
+      </>
+    ),
+  },
+  {
+    id: "friends",
+    label: () => t("เพื่อน", "Friends"),
+    icon: (
+      <>
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M2.5 20c.6-3.8 3-6 6.5-6s5.9 2.2 6.5 6" />
+        <path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.4c1.9.8 3.100 2.700 3.5 5.600" />
       </>
     ),
   },
@@ -77,6 +79,8 @@ interface Toast {
 export default function App() {
   const [data, setData] = useState<Data>(() => store.load() ?? createDefault());
   const [tab, setTab] = useState<TabId>("today");
+  const [seg, setSeg] = useState<ProgramSeg>("plan");
+  const [guideFor, setGuideFor] = useState<string | null>(null);
   const [toastState, setToastState] = useState<Toast | null>(null);
   const [noticeState, setNoticeState] = useState<SystemNoticeData | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -108,7 +112,7 @@ export default function App() {
     setSoundEnabled(data.settings.soundEnabled !== false);
   }, [data.settings.soundEnabled]);
 
-  // สีธีม (accent) — set ลง --acc ที่ root, undefined = cyan เดิม
+  // สีธีม (accent) — set ลง --acc ที่ root, undefined = สีแบรนด์
   useEffect(() => {
     document.documentElement.style.setProperty("--acc", resolveAccent(data.settings.accent));
   }, [data.settings.accent]);
@@ -129,15 +133,18 @@ export default function App() {
 
   const notice = useCallback((n: SystemNoticeData) => setNoticeState(n), []);
 
-  const goTab = useCallback((t: TabId) => {
-    setTab(t);
+  const cloud = useCloud(data, setData);
+
+  const goTab = useCallback((next: TabId, nextSeg: ProgramSeg = "plan") => {
+    setTab(next);
+    setSeg(nextSeg);
     window.scrollTo({ top: 0 });
   }, []);
 
   const now = new Date();
 
   return (
-    <AppContext.Provider value={{ data, update, toast, notice, rest, goTab }}>
+    <AppContext.Provider value={{ data, update, toast, notice, rest, goTab, guide: setGuideFor, cloud }}>
       <div className="mx-auto max-w-[520px] flex flex-col relative" style={{ minHeight: "100dvh" }}>
         <header
           className="px-4 pb-3 flex items-center justify-between gap-2"
@@ -164,7 +171,6 @@ export default function App() {
               background: "var(--well)",
               border: "1px solid var(--edge)",
               color: "var(--mut)",
-              
             }}
             /* ป้ายบอกว่ากดแล้วจะได้ภาษาอะไร จึงเขียนด้วย "ภาษาปลายทาง" ไม่ใช่ภาษาปัจจุบัน */
             aria-label={t("Switch to English", "เปลี่ยนเป็นภาษาไทย")} // i18n-ok
@@ -179,7 +185,6 @@ export default function App() {
               borderRadius: 10,
               background: "var(--well)",
               border: "1px solid var(--edge)",
-              
             }}
           >
             <div className="font-disp font-bold text-[14px] leading-none" style={{ color: "var(--ink)" }}>
@@ -207,9 +212,9 @@ export default function App() {
 
         <main className="flex-1 px-4 pb-[118px]">
           {tab === "today" && <TodayView />}
-          {tab === "program" && <ProgramView />}
-          {tab === "analyze" && <AnalyzerView />}
+          {tab === "program" && <ProgramTab seg={seg} onSeg={setSeg} />}
           {tab === "progress" && <ProgressView />}
+          {tab === "friends" && <FriendsView />}
           {tab === "manage" && <ManageView />}
         </main>
 
@@ -219,15 +224,13 @@ export default function App() {
 
         <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[520px] z-30 px-3 pb-[max(10px,env(safe-area-inset-bottom))]">
           <div className="glass flex gap-0.5 p-[7px]">
-            {TABS.map((tb) => {
+            {TABS.filter((tb) => tb.id !== "friends" || cloudReady).map((tb) => {
               const on = tab === tb.id;
               return (
                 <button
                   key={tb.id}
-                  onClick={() => {
-                    setTab(tb.id);
-                    window.scrollTo({ top: 0 });
-                  }}
+                  onClick={() => goTab(tb.id)}
+                  aria-current={on ? "page" : undefined}
                   className="flex-1 flex flex-col items-center gap-1 py-2 cut-sm transition-all"
                   style={
                     on
@@ -255,6 +258,8 @@ export default function App() {
             })}
           </div>
         </nav>
+
+        {guideFor && <ExerciseGuide name={guideFor} onClose={() => setGuideFor(null)} />}
 
         {incoming && <IncomingProgram code={incoming} onClose={() => setIncoming(null)} />}
 

@@ -7,6 +7,7 @@ bundle.html
 .tools/
 .env
 .env.local
+.env.*.local
 
 # Netlify — เลิกใช้แล้ว 14 ส.ค. 2026 แต่โฟลเดอร์อาจยังค้างในเครื่อง
 .netlify

@@ -59,13 +59,28 @@ ok("เครื่องที่มีข้อมูลเดิมเพิ�
 { const c = device(createDefault()); const keep = rows.a; rows.a = { data: "RFZ1:พัง", rev: 99 };
   const e = await c.run("a").catch((x) => x.message); ok("ของบนเซิร์ฟเวอร์อ่านไม่ออก = หยุด ไม่เขียนทับ", e === "backup unreadable" && rows.a.rev === 99, String(e)); rows.a = keep; }
 
+{ const a = device(mk("m1", "Squat", "2026-12-01", 80)), b = device(createDefault()); await cloud.signIn("m", "ถูกต้อง1");
+  await a.run("m"); await b.run("m");
+  b.d.exercises.push({ ...b.d.exercises[0], id: "m2", name: "Leg Press" }); await b.run("m"); // แก้ตารางในคอม
+  a.d.history.m1.push({ date: "2026-12-03", sets: [S(85)] }); await a.run("m"); await b.run("m"); // แค่ติ๊กเซตในมือถือ
+  ok("ติ๊กเซตในเครื่องหนึ่ง ไม่เอาตารางเก่าไปทับที่แก้ในอีกเครื่อง", a.d.exercises.length === 2 && b.d.exercises.length === 2 && sets(b.d) === 3, `${a.d.exercises.length} ${b.d.exercises.length} ${sets(b.d)}`);
+  const { normalizeData } = await import("../src/lib/store");
+  ok("ปิดเปิดแอปเฉยๆ ไม่นับว่าข้อมูลเปลี่ยน", fingerprint(normalizeData(JSON.parse(JSON.stringify(a.d)))) === fingerprint(a.d));
+  ok("เปลี่ยนท่าเฉพาะวันนี้ ไม่นับว่าข้อมูลเปลี่ยน", fingerprint({ ...a.d, swaps: { date: todayStr(), map: {}, skipped: ["m1"] } }) === fingerprint(a.d));
+  a.d.settings.startedAt = "2026-12-01T00:00:00Z"; b.d.settings.startedAt = "2026-12-20T00:00:00Z"; await b.run("m"); a.d.dayNotes = { x: "y" }; await a.run("m");
+  ok("รวมแล้ววันทดลองไม่ยืดออก", a.d.settings.startedAt.startsWith("2026-12-01"));
+  await cloud.signIn("fresh", "ถูกต้อง1"); a.d.settings.lang = "en"; await a.run("fresh", true);
+  ok("บัญชีใหม่ + ไม่เอาของเดิม = เริ่มว่าง แต่ภาษาเดิมอยู่", isEmpty(a.d) && a.d.settings.lang === "en" && rows.fresh.rev === 1);
+}
+
 console.log("═══ 3. คนละบัญชีบนเครื่องเดียว ═══");
 Object.assign(mem, phone.store);
 ok("รู้ว่าข้อมูลในเครื่องเป็นของคนอื่น", belongsToOther("b", phone.d) && !belongsToOther("a", phone.d));
 await cloud.signIn("b", "ถูกต้อง1"); rows.b = structuredClone(rows.a); { const x = device(mk("b1", "Squat", "2026-12-02", 80)); delete rows.b; await x.run("b"); }
 const swap = device(phone.d); swap.store = { ...phone.store }; await swap.run("b", true);
 ok("เลือกใช้ข้อมูลของบัญชีใหม่ = ไม่มีของคนเดิมปน", sets(swap.d) === 2 && swap.d.exercises[0].id === "b1");
-ok("ตารางตัดสินใจครบทุกกรณี", plan("a", null, "h", true, 3) === "pull" && plan("a", { uid: "a", rev: 3, hash: "h" }, "h", false, 3) === "none" && plan("a", { uid: "a", rev: 3, hash: "x" }, "h", false, 4) === "merge-local");
+const M = { uid: "a", rev: 3, hash: "h", prog: "p" };
+ok("ตารางตัดสินใจครบทุกกรณี", plan("a", null, "h", "p", true, 3) === "pull" && plan("a", null, "h", "p", false, 3) === "merge-remote" && plan("a", M, "h", "p", false, 3) === "none" && plan("a", M, "x", "p", false, 3) === "push" && plan("a", M, "h", "p", false, 4) === "pull" && plan("a", M, "x", "p", false, 4) === "merge-remote" && plan("a", M, "x", "q", false, 4) === "merge-local" && plan("b", M, "h", "p", false, null) === "push");
 ok("ลายนิ้วมือเปลี่ยนเมื่อข้อมูลเปลี่ยน", fingerprint(phone.d) !== fingerprint(swap.d) && !isEmpty(phone.d));
 
 console.log("═══ 4. สิ่งที่เพื่อนเห็น ═══");

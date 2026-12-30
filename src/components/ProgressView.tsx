@@ -308,7 +308,7 @@ export function Spark({ pts, color }: { pts: number[]; color: string }) {
   return (
     <svg viewBox="0 0 300 52" className="w-full h-[52px]" preserveAspectRatio="none">
       <path d={area} style={{ fill: color, opacity: 0.1 }} />
-      <path d={line} fill="none" style={{ stroke: color, strokeWidth: 2, filter: `drop-shadow(0 0 4px ${color})` }} />
+      <path d={line} fill="none" style={{ stroke: color, strokeWidth: 2 }} />
       {coords.map((c, i) => (
         <circle key={i} cx={c[0]} cy={c[1]} r="2.4" style={{ fill: color }} />
       ))}
