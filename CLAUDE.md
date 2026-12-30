@@ -241,8 +241,8 @@ node scripts\run-tests.mjs
 
 https://artyzis.github.io/gym-tracker/ — `deploy.yml` → GitHub Pages ที่เดียว
 
-`rankforge-me.pages.dev` (รุ่นส่วนตัวเดิม) เป็นหน้าเปลี่ยนทางจาก `legacy-site/` ผ่าน `retire-personal.yml`
-`legacy-site/sw.js` ล้างแคชและถอนตัวเอง **แต่ไม่แตะ localStorage** อย่าลบไฟล์นี้ ไม่งั้นคนที่ติดตั้งไว้จะค้างแอปเก่าตลอด
+**เว็บเก่าทุกตัวถูกลบถาวรแล้วเมื่อ 31 ธ.ค. 2026 ตามคำสั่งผู้ใช้** — `rankforge-me.pages.dev` (Cloudflare) · `artytraining` `artycoach` (Netlify)
+บัญชี Cloudflare กับ Netlify ว่างเปล่า อย่าสร้างเว็บใหม่ที่นั่นอีก มีที่เดียวคือ GitHub Pages
 
 ### `/me/` ปิดแล้วเมื่อ 15 ส.ค. 2026 — อย่าเอากลับมา
 
@@ -262,7 +262,7 @@ https://artyzis.github.io/gym-tracker/ — `deploy.yml` → GitHub Pages ที�
 ### ⛔ Netlify เลิกใช้แล้ว (14 ส.ค. 2026)
 
 `artytraining.netlify.app` · `artycoach.netlify.app` · `gym-tracker-artyz`
-**ไม่ใช้แล้วทั้งหมด** อย่าอ้างถึง อย่าเสนอให้ deploy กลับไป และอย่าเอาคำสั่ง
+**ลบทิ้งหมดแล้ว** อย่าอ้างถึง อย่าเสนอให้ deploy กลับไป และอย่าเอาคำสั่ง
 `netlify.cmd` กลับเข้าเอกสาร — `netlify-cli` ที่ยังค้างใน devDependencies
 ถอดออกได้ถ้าเจอตอนแก้ package.json รอบหน้า
 

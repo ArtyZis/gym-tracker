@@ -3,7 +3,7 @@
 #
 # เสิร์ฟ **รุ่นที่ขายอย่างเดียว** ที่ราก — ทดลอง 30 วัน แล้วล็อกฟีเจอร์สมองโค้ช
 #
-# มีรุ่นเดียวตั้งแต่ v4.0.0 — เว็บเก่า rankforge-me.pages.dev เป็นหน้าเปลี่ยนทาง (ดู retire-personal.yml)
+# มีรุ่นเดียวตั้งแต่ v4.0.0 — เว็บเก่าที่ Cloudflare/Netlify ลบไปหมดแล้ว
 #
 # ครั้งแรกต้องไปเปิดที่ repo -> Settings -> Pages -> Source = "GitHub Actions" ก่อน
 name: Deploy to GitHub Pages
