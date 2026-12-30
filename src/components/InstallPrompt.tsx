@@ -102,7 +102,7 @@ export default function InstallPrompt({ onDone }: { onDone: () => void }) {
         <span className="text-[18px] leading-none mt-px">📲</span>
         <div className="min-w-0">
           <div className="font-disp font-bold text-[14.5px] leading-snug" style={{ color: "var(--ink)" }}>
-            {t("เพิ่ม RANKFORGE ลงหน้าจอโฮม", "Add RANKFORGE to your home screen")}
+            {t("เพิ่ม DYNAST ลงหน้าจอโฮม", "Add DYNAST to your home screen")}
           </div>
           <InstallReason />
         </div>

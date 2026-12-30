@@ -35,7 +35,7 @@ export default function LoopCard() {
       background: active ? "var(--acc)" : "var(--well)",
       color: active ? "var(--on-acc)" : "var(--mut)",
       border: active ? "none" : "1px solid var(--edge)",
-      clipPath: "var(--cut-path-sm)",
+      borderRadius: 10,
       padding: "7px 10px",
       fontSize: 12,
     }) as const;

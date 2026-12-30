@@ -81,7 +81,7 @@ export function weeklyStats(data: Data): WeeklyStats {
 const thDate = (iso: string) =>
   new Date(iso + "T00:00:00").toLocaleDateString(locale(), { day: "numeric", month: "short" });
 
-export function drawWeeklyCard(stats: WeeklyStats, accent = "#ff7a1a"): HTMLCanvasElement {
+export function drawWeeklyCard(stats: WeeklyStats, accent = "#d8ff3e"): HTMLCanvasElement {
   const W = 1080;
   const H = 1350;
   const canvas = document.createElement("canvas");
@@ -90,16 +90,16 @@ export function drawWeeklyCard(stats: WeeklyStats, accent = "#ff7a1a"): HTMLCanv
   const ctx = canvas.getContext("2d")!;
 
   // พื้นหลังธีมเดิม: มืด + glow ฟ้า
-  ctx.fillStyle = "#110f0d";
+  ctx.fillStyle = "#0c0e0f";
   ctx.fillRect(0, 0, W, H);
   let g = ctx.createRadialGradient(W / 2, -80, 0, W / 2, -80, 900);
-  g.addColorStop(0, "rgba(255,122,26,.22)");
-  g.addColorStop(1, "rgba(255,122,26,0)");
+  g.addColorStop(0, "rgba(216,255,62,.22)");
+  g.addColorStop(1, "rgba(216,255,62,0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
   g = ctx.createRadialGradient(W, H + 100, 0, W, H + 100, 800);
-  g.addColorStop(0, "rgba(255,122,26,.14)");
-  g.addColorStop(1, "rgba(255,122,26,0)");
+  g.addColorStop(0, "rgba(216,255,62,.14)");
+  g.addColorStop(1, "rgba(216,255,62,0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
@@ -111,19 +111,19 @@ export function drawWeeklyCard(stats: WeeklyStats, accent = "#ff7a1a"): HTMLCanv
   ctx.textAlign = "left";
   ctx.fillStyle = accent;
   ctx.font = `600 30px ${mono}`;
-  ctx.fillText("RANKFORGE", 80, 120);
-  ctx.fillStyle = "#f6efe6";
-  ctx.shadowColor = "rgba(255,122,26,.55)";
+  drawWordmark(ctx, 80, 84, 40, accent);
+  ctx.fillStyle = "#f3f6ef";
+  ctx.shadowColor = "rgba(216,255,62,.55)";
   ctx.shadowBlur = 0;
   ctx.font = `700 76px ${disp}`;
   ctx.fillText(t("สรุปสัปดาห์", "Weekly recap"), 80, 216);
   ctx.shadowBlur = 0;
-  ctx.fillStyle = "#b9ac9d";
+  ctx.fillStyle = "#aab3ab";
   ctx.font = `500 36px ${thai}`;
   ctx.fillText(`${thDate(stats.fromDate)} – ${thDate(stats.toDate)}`, 80, 278);
 
   // เส้นคั่น
-  ctx.strokeStyle = "rgba(185,172,157,.18)";
+  ctx.strokeStyle = "rgba(170,179,171,.18)";
   ctx.setLineDash([6, 8]);
   ctx.beginPath();
   ctx.moveTo(80, 330);
@@ -133,12 +133,12 @@ export function drawWeeklyCard(stats: WeeklyStats, accent = "#ff7a1a"): HTMLCanv
 
   // volume ใหญ่
   ctx.fillStyle = accent;
-  ctx.shadowColor = "rgba(255,122,26,.65)";
+  ctx.shadowColor = "rgba(216,255,62,.65)";
   ctx.shadowBlur = 0;
   ctx.font = `700 170px ${disp}`;
   ctx.fillText(stats.volume.toLocaleString(), 80, 540);
   ctx.shadowBlur = 0;
-  ctx.fillStyle = "#b9ac9d";
+  ctx.fillStyle = "#aab3ab";
   ctx.font = `500 40px ${thai}`;
   ctx.fillText(t("kg ที่ยกทั้งสัปดาห์", "kg lifted this week"), 84, 608);
 
@@ -152,8 +152,8 @@ export function drawWeeklyCard(stats: WeeklyStats, accent = "#ff7a1a"): HTMLCanv
   boxes.forEach((b, i) => {
     const x = 80 + i * (bw + 24);
     const y = 680;
-    ctx.fillStyle = "rgba(185,172,157,.07)";
-    ctx.strokeStyle = "rgba(185,172,157,.22)";
+    ctx.fillStyle = "rgba(170,179,171,.07)";
+    ctx.strokeStyle = "rgba(170,179,171,.22)";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.roundRect(x, y, bw, 210, 26);
@@ -163,7 +163,7 @@ export function drawWeeklyCard(stats: WeeklyStats, accent = "#ff7a1a"): HTMLCanv
     ctx.font = `700 86px ${disp}`;
     ctx.textAlign = "center";
     ctx.fillText(b.value, x + bw / 2, y + 118);
-    ctx.fillStyle = "#b9ac9d";
+    ctx.fillStyle = "#aab3ab";
     ctx.font = `500 30px ${thai}`;
     ctx.fillText(b.label, x + bw / 2, y + 172);
     ctx.textAlign = "left";
@@ -177,10 +177,10 @@ export function drawWeeklyCard(stats: WeeklyStats, accent = "#ff7a1a"): HTMLCanv
   y += 62;
   if (stats.newPRs.length) {
     for (const pr of stats.newPRs.slice(0, 3)) {
-      ctx.fillStyle = "#a3c76d";
+      ctx.fillStyle = "#5fd39a";
       ctx.font = `600 40px ${disp}`;
       ctx.fillText("⚡", 80, y);
-      ctx.fillStyle = "#f6efe6";
+      ctx.fillStyle = "#f3f6ef";
       ctx.font = `600 40px ${thai}`;
       ctx.fillText(pr.name, 140, y);
       ctx.fillStyle = accent;
@@ -191,15 +191,15 @@ export function drawWeeklyCard(stats: WeeklyStats, accent = "#ff7a1a"): HTMLCanv
       y += 66;
     }
   } else {
-    ctx.fillStyle = "#918577";
+    ctx.fillStyle = "#87918a";
     ctx.font = `500 34px ${thai}`;
     ctx.fillText(t("สัปดาห์นี้ยังไม่มี PR ใหม่ — สัปดาห์หน้าจัดไป", "No new PRs this week — next week then"), 80, y);
   }
 
   // footer
-  ctx.fillStyle = "#918577";
+  ctx.fillStyle = "#87918a";
   ctx.font = `600 30px ${disp}`;
-  ctx.fillText("RANKFORGE", 80, H - 70);
+  ctx.fillText("DYNAST", 80, H - 70);
 
   return canvas;
 }
@@ -209,10 +209,10 @@ export async function shareWeeklyCard(data: Data): Promise<"shared" | "downloade
   const canvas = drawWeeklyCard(stats, resolveAccent(data.settings.accent));
   const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/png"));
   if (!blob) return "failed";
-  const file = new File([blob], "rankforge-week.png", { type: "image/png" });
+  const file = new File([blob], "dynast-week.png", { type: "image/png" });
   try {
     if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: t("สรุปสัปดาห์ RANKFORGE", "RANKFORGE weekly recap") });
+      await navigator.share({ files: [file], title: t("สรุปสัปดาห์ DYNAST", "DYNAST weekly recap") });
       return "shared";
     }
   } catch (e: any) {
@@ -222,7 +222,7 @@ export async function shareWeeklyCard(data: Data): Promise<"shared" | "downloade
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "rankforge-week.png";
+    a.download = "dynast-week.png";
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
     return "downloaded";
@@ -237,53 +237,37 @@ export async function shareWeeklyCard(data: Data): Promise<"shared" | "downloade
 // จึงเหมาะกับการแชร์อวดกันข้ามคน เพราะเทียบกันได้จริงด้วยอัตราส่วนต่อน้ำหนักตัว
 
 import type { BestLift, Rank, RankResult } from "./rank";
-import { RANK_COLOR, RANK_COLOR2, RANK_STARS, bestLifts, computeRank, rankName } from "./rank";
+import { RANKS, RANK_COLOR, bestLifts, computeRank, rankName } from "./rank";
+import { BEETLE, WORDMARK, WORDMARK_W } from "./brand";
 
 
-// วาดตราแรงค์บน canvas — ต้องเหมือน RankEmblem.tsx เพราะเป็นตราเดียวกัน
+// วาดตราแรงค์บน canvas — เส้นชุดเดียวกับ RankEmblem.tsx (ดู brand.ts)
 function drawEmblem(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number, rank: Rank | null): void {
-  const c1 = rank ? RANK_COLOR[rank] : "#8d8377";
-  const c2 = rank ? RANK_COLOR2[rank] : "#4d453d";
-  const lit = rank ? RANK_STARS[rank] : 0;
-  const k = R / 58;
-  const disc = (r: number) => {
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * k, 0, Math.PI * 2);
-  };
-
-  ctx.fillStyle = "#0f0c0a";
-  disc(58);
-  ctx.fill();
-
-  const heat = ctx.createLinearGradient(cx, cy - R, cx, cy + R);
-  heat.addColorStop(0, c1);
-  heat.addColorStop(1, c2);
-  ctx.lineCap = "round";
-  ctx.lineWidth = 9 * k;
-  for (let i = 0; i < 5; i++) {
-    ctx.strokeStyle = i < lit ? heat : "#3f3831";
-    ctx.beginPath();
-    ctx.arc(cx, cy, 51 * k, ((i * 72 + 6 - 90) * Math.PI) / 180, ((i * 72 + 66 - 90) * Math.PI) / 180);
-    ctx.stroke();
+  const lit = rank ? RANKS.indexOf(rank) + 1 : 0;
+  const k = R / 127;
+  for (const side of [1, -1]) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(side * k, k);
+    BEETLE.forEach((d, i) => {
+      ctx.fillStyle = rank && i < lit ? RANK_COLOR[rank] : "#2c3335";
+      ctx.fill(new Path2D(d));
+    });
+    ctx.restore();
   }
+}
 
-  const plate = ctx.createRadialGradient(cx, cy - 14 * k, 0, cx, cy - 14 * k, 58 * k);
-  plate.addColorStop(0, "#443b33");
-  plate.addColorStop(1, "#1b1613");
-  ctx.fillStyle = plate;
-  ctx.strokeStyle = "#55493e";
-  ctx.lineWidth = 1.5 * k;
-  disc(41);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.save();
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = c1;
-  ctx.font = `bold ${Math.round(50 * k)}px 'Saira Condensed', sans-serif`;
-  ctx.fillText(rank ?? "?", cx, cy + 2 * k);
-  ctx.restore();
+// ชื่อแบรนด์จากเส้นที่วาดเอง — align: 0 = ชิดซ้าย · 0.5 = กึ่งกลาง
+function drawWordmark(ctx: CanvasRenderingContext2D, x: number, y: number, h: number, color: string, align = 0): void {
+  const k = h / 100;
+  for (const l of WORDMARK) {
+    ctx.save();
+    ctx.translate(x - WORDMARK_W * k * align + l.x * k, y);
+    ctx.scale(k, k);
+    ctx.fillStyle = color;
+    ctx.fill(new Path2D(l.d), "evenodd");
+    ctx.restore();
+  }
 }
 
 export function drawRankCard(data: Data): HTMLCanvasElement {
@@ -323,9 +307,9 @@ export function drawRankCard(data: Data): HTMLCanvasElement {
 
   // พื้นหลัง
   const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, mixHex(theme, "#110f0d", 0.22));
-  bg.addColorStop(0.55, "#110f0d");
-  bg.addColorStop(1, "#110f0d");
+  bg.addColorStop(0, mixHex(theme, "#0c0e0f", 0.22));
+  bg.addColorStop(0.55, "#0c0e0f");
+  bg.addColorStop(1, "#0c0e0f");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
@@ -339,19 +323,19 @@ export function drawRankCard(data: Data): HTMLCanvasElement {
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
 
-  ctx.fillStyle = "#b9ac9d";
+  ctx.fillStyle = "#aab3ab";
   ctx.font = "500 26px 'Saira Semi Condensed', monospace";
-  ctx.fillText("RANKFORGE", W / 2, 116);
+  drawWordmark(ctx, W / 2, 72, 42, "#f3f6ef", 0.5);
 
   // ตราเดียวกับที่แสดงในแอป
   drawEmblem(ctx, W / 2, EMB_CY, EMB_R, res.rank);
 
-  ctx.fillStyle = "#f6efe6";
+  ctx.fillStyle = "#f3f6ef";
   ctx.font = "600 42px 'Saira Condensed', sans-serif";
-  ctx.fillText(res.rank ? rankName(res.rank) : t("ข้อมูลยังไม่พอ", "Not enough data"), W / 2, nameY);
+  ctx.fillText(res.rank ? `${res.rank} · ${rankName(res.rank)}` : t("ข้อมูลยังไม่พอ", "Not enough data"), W / 2, nameY);
 
   if (res.bodyweight) {
-    ctx.fillStyle = "#918577";
+    ctx.fillStyle = "#87918a";
     ctx.font = "400 24px 'Saira Semi Condensed', monospace";
     ctx.fillText(t(`เทียบน้ำหนักตัว ${res.bodyweight} kg`, `Against ${res.bodyweight} kg bodyweight`), W / 2, bodyY);
   }
@@ -368,12 +352,12 @@ export function drawRankCard(data: Data): HTMLCanvasElement {
   ctx.textAlign = "left";
   let y = lineY + 54;
   if (res.lifts.length) {
-    ctx.fillStyle = "#b9ac9d";
+    ctx.fillStyle = "#aab3ab";
     ctx.font = "500 22px 'Saira Semi Condensed', monospace";
     ctx.fillText(t("ท่าหลัก (1RM ประเมิน / น้ำหนักตัว)", "Main lifts (est. 1RM / bodyweight)"), 90, y);
     y += HEAD_GAP;
     for (const l of res.lifts) {
-      ctx.fillStyle = "#f6efe6";
+      ctx.fillStyle = "#f3f6ef";
       ctx.font = "500 32px 'Saira Condensed', sans-serif";
       ctx.fillText(l.label, 90, y);
       ctx.textAlign = "right";
@@ -396,7 +380,7 @@ export function drawRankCard(data: Data): HTMLCanvasElement {
   ctx.strokeRect(70, proofTop, W - 140, 190);
 
   ctx.textAlign = "center";
-  ctx.fillStyle = "#b9ac9d";
+  ctx.fillStyle = "#aab3ab";
   ctx.font = "500 21px 'Saira Semi Condensed', monospace";
   ctx.fillText(t("หลักฐานการฝึก", "Training proof"), W / 2, proofTop + 40);
 
@@ -410,23 +394,23 @@ export function drawRankCard(data: Data): HTMLCanvasElement {
     ctx.fillStyle = theme;
     ctx.font = "700 56px 'Saira Condensed', sans-serif";
     ctx.fillText(big, cx, proofTop + 115);
-    ctx.fillStyle = "#918577";
+    ctx.fillStyle = "#87918a";
     ctx.font = "400 21px 'Saira Condensed', sans-serif";
     ctx.fillText(small, cx, proofTop + 155);
   });
 
   if (proof.firstDate) {
-    ctx.fillStyle = "#918577";
+    ctx.fillStyle = "#87918a";
     ctx.font = "400 22px 'Saira Semi Condensed', monospace";
     ctx.fillText(t(`บันทึกครั้งแรก ${proof.firstDate}`, `First logged ${proof.firstDate}`), W / 2, proofTop + 228);
   }
 
-  ctx.fillStyle = "#918577";
+  ctx.fillStyle = "#87918a";
   ctx.font = "400 20px 'Saira Semi Condensed', monospace";
   ctx.fillText(t("แรงค์เป็นค่าประเมินจากมาตรฐานความแข็งแรงทั่วไป", "Rank is an estimate from common strength standards"), W / 2, H - 110);
-  ctx.fillStyle = "#918577";
+  ctx.fillStyle = "#87918a";
   ctx.font = "600 26px 'Saira Condensed', sans-serif";
-  ctx.fillText("RANKFORGE", W / 2, H - 62);
+  ctx.fillText("DYNAST", W / 2, H - 62);
 
   return canvas;
 }
@@ -458,9 +442,9 @@ export function drawBestLiftsCard(data: Data): HTMLCanvasElement {
   const theme = resolveAccent(data.settings.accent);
 
   const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, mixHex(theme, "#110f0d", 0.22));
-  bg.addColorStop(0.55, "#110f0d");
-  bg.addColorStop(1, "#110f0d");
+  bg.addColorStop(0, mixHex(theme, "#0c0e0f", 0.22));
+  bg.addColorStop(0.55, "#0c0e0f");
+  bg.addColorStop(1, "#0c0e0f");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
@@ -481,10 +465,10 @@ export function drawBestLiftsCard(data: Data): HTMLCanvasElement {
 
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = "#b9ac9d";
+  ctx.fillStyle = "#aab3ab";
   ctx.font = "500 26px 'Saira Semi Condensed', monospace";
   ctx.fillText("P E R S O N A L   B E S T", W / 2, 120);
-  ctx.fillStyle = "#f6efe6";
+  ctx.fillStyle = "#f3f6ef";
   ctx.font = "600 46px 'Saira Condensed', sans-serif";
   ctx.fillText(t("สถิติสูงสุดที่เคยทำ", "All-time bests"), W / 2, 186);
 
@@ -516,27 +500,27 @@ export function drawBestLiftsCard(data: Data): HTMLCanvasElement {
   });
 
   if (more > 0) {
-    ctx.fillStyle = "#918577";
+    ctx.fillStyle = "#87918a";
     ctx.font = "400 24px 'Saira Condensed', sans-serif";
     ctx.fillText(t(`และอีก ${more} ท่า`, `and ${more} more`), 90, y);
   }
 
   ctx.textAlign = "center";
-  ctx.fillStyle = "#918577";
+  ctx.fillStyle = "#87918a";
   ctx.font = "400 24px 'Saira Semi Condensed', monospace";
   ctx.fillText(t(`ฝึกจริง ${proof.days} วัน · ${proof.sets} เซต`, `${daysText(proof.days)} trained · ${setsText(proof.sets)}`), W / 2, H - 118);
-  ctx.fillStyle = "#918577";
+  ctx.fillStyle = "#87918a";
   ctx.font = "600 26px 'Saira Condensed', sans-serif";
-  ctx.fillText("RANKFORGE", W / 2, H - 62);
+  ctx.fillText("DYNAST", W / 2, H - 62);
 
   return canvas;
 }
 
 export const shareRankCard = (data: Data) =>
-  shareCanvas(drawRankCard(data), "rankforge-rank.png", t("แรงค์ความแข็งแรง RANKFORGE", "RANKFORGE strength rank"));
+  shareCanvas(drawRankCard(data), "dynast-rank.png", t("แรงค์ความแข็งแรง DYNAST", "DYNAST strength rank"));
 
 export const shareBestLiftsCard = (data: Data) =>
-  shareCanvas(drawBestLiftsCard(data), "rankforge-best.png", t("สถิติสูงสุด RANKFORGE", "RANKFORGE personal bests"));
+  shareCanvas(drawBestLiftsCard(data), "dynast-best.png", t("สถิติสูงสุด DYNAST", "DYNAST personal bests"));
 
 async function shareCanvas(canvas: HTMLCanvasElement, filename: string, title: string): Promise<"shared" | "downloaded" | "failed"> {
   const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/png"));

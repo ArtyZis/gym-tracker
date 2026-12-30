@@ -68,13 +68,13 @@ jobs:
           cat > site/me/index.html <<'HTML'
           <!doctype html>
           <meta charset="utf-8">
-          <title>RANKFORGE</title>
+          <title>DYNAST</title>
           <meta name="viewport" content="width=device-width,initial-scale=1">
           <meta http-equiv="refresh" content="0;url=../">
-          <style>body{background:#04070D;color:#8FA3BF;font:14px/1.6 system-ui,sans-serif;
+          <style>body{background:#0c0e0f;color:#aab3ab;font:14px/1.6 system-ui,sans-serif;
           display:grid;place-items:center;height:100vh;margin:0;text-align:center;padding:1rem}
-          a{color:#5BC8F5}</style>
-          <p>RANKFORGE ย้ายไปที่ <a href="../">artyzis.github.io/gym-tracker/</a> แล้ว<br>
+          a{color:#d8ff3e}</style>
+          <p>DYNAST ย้ายไปที่ <a href="../">artyzis.github.io/gym-tracker/</a> แล้ว<br>
           กำลังพาไป… ข้อมูลการฝึกของคุณยังอยู่ครบ</p>
           <script>location.replace("../")</script>
           HTML

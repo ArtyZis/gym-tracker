@@ -6,8 +6,8 @@ import pkg from "./package.json";
 export default defineConfig(() => {
   // short_name คือชื่อใต้ไอคอนบนหน้าจอโฮม ซึ่งถูกตัดสั้นถ้ายาวเกิน ~12 ตัว
   // จึงต้องเป็นชื่อล้วน ส่วนคำอธิบายภาษาไทยไปอยู่ใน name เต็มแทน
-  const name = "RANKFORGE — ตีเหล็กให้เป็นแรงค์";
-  const shortName = "RANKFORGE";
+  const name = "DYNAST — แบกให้เกินตัว";
+  const shortName = "DYNAST";
 
   return {
     // path แบบสัมพัทธ์ — เสิร์ฟได้ทั้งที่ราก (Netlify) และที่ path ย่อย (GitHub Pages: /ชื่อ-repo/)
@@ -36,8 +36,8 @@ export default defineConfig(() => {
           scope: ".",
           display: "standalone",
           orientation: "portrait",
-          theme_color: "#110f0d",
-          background_color: "#110f0d",
+          theme_color: "#0c0e0f",
+          background_color: "#0c0e0f",
           icons: [
             { src: "icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
             { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

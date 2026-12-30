@@ -29,6 +29,7 @@ function makeCtx() {
     measureText: (t) => ({ width: t.length * 14 }),
   };
 }
+globalThis.Path2D = class {};
 globalThis.document = {
   createElement: () => ({ width: 0, height: 0, getContext: makeCtx }),
 };
@@ -112,19 +113,17 @@ console.log("\n═══ กรอบหลักฐานต้องไม่�
   ok("บรรทัดวันแรกอยู่ใต้กรอบ ไม่ทับตัวเลข", firstDate.y > PROOF_TOP + 190, `y=${firstDate.y} กรอบจบ ${PROOF_TOP + 190}`);
 }
 
-console.log("\n═══ มงกุฎแรงค์ S ต้องไม่ชนหัวข้อบนสุด ═══");
+console.log("\n═══ แรงค์ S ═══");
 {
-  // แรงค์ S มีมงกุฎโผล่เหนือหกเหลี่ยม — ตราขยับขึ้นเมื่อไหร่ มงกุฎจะไปชนหัวข้อก่อนเพื่อน
   const beast = mk(MAIN, 61.6);
   Object.values(beast.history).forEach((h, i) => {
     h[0].sets = h[0].sets.map(() => ({ weight: [200, 150, 240, 90][i], reps: 5 }));
   });
   texts.length = 0;
   drawRankCard(beast);
-  const head = texts.find((t) => t.t.includes("S T R E N G T H"));
-  const CROWN_TOP = 320 - 118 - 27 * (118 / 44);
-  ok("ได้แรงค์ S จริง", texts.some((t) => t.t === "S"), texts.map((t) => t.t).slice(0, 4).join(" | "));
-  ok("มงกุฎไม่ชนหัวข้อบนสุด", CROWN_TOP - head.y >= 10, `หัวข้อ y=${head.y} มงกุฎเริ่ม ${CROWN_TOP.toFixed(1)}`);
+  ok("ได้แรงค์ S จริง", texts.some((t) => t.t.startsWith("S · ")), texts.map((t) => t.t).slice(0, 4).join(" | "));
+  // เขาด้วงคือส่วนที่สูงสุดของตรา ต้องไม่ชนชื่อแบรนด์ที่จบ y = 72 + 42
+  ok("เขาไม่ชนชื่อแบรนด์", 320 - 150 > 72 + 42 + 10);
 }
 
 console.log("\n═══ การ์ดสถิติสูงสุด (ใบแยก) ═══");

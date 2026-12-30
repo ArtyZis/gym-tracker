@@ -778,7 +778,7 @@ export default function TodayView() {
                               color: on ? "var(--on-acc)" : "var(--mut)",
                               background: on ? "var(--acc)" : "var(--well)",
                               border: on ? "none" : "1px solid var(--edge)",
-                              clipPath: "var(--cut-path-sm)",
+                              borderRadius: 10,
                             }}
                             onClick={() => setRir(ex, v)}
                             aria-pressed={on}
@@ -823,7 +823,7 @@ export default function TodayView() {
                       color: done ? "var(--good)" : "var(--warn)",
                       background: done ? "color-mix(in srgb, var(--good) 12%, transparent)" : "color-mix(in srgb, var(--warn) 10%, transparent)",
                       border: `1px solid ${done ? "color-mix(in srgb, var(--good) 38%, transparent)" : "color-mix(in srgb, var(--warn) 38%, transparent)"}`,
-                      clipPath: "var(--cut-path-sm)",
+                      borderRadius: 10,
                     }}
                     onClick={() => {
                       update((d) => removeMakeup(d, s));
@@ -858,7 +858,7 @@ export default function TodayView() {
                         color: "var(--acc)",
                         background: "var(--acc-08)",
                         border: "1px solid color-mix(in srgb, var(--acc) 28%, transparent)",
-                        clipPath: "var(--cut-path-sm)",
+                        borderRadius: 10,
                       }}
                       onClick={() => {
                         update((d) => addMakeup(d, s));

@@ -89,7 +89,7 @@ export default function PlateCard() {
                   color: "var(--acc)",
                   background: "var(--acc-08)",
                   border: "1px solid color-mix(in srgb, var(--acc) 30%, transparent)",
-                  clipPath: "var(--cut-path-sm)",
+                  borderRadius: 10,
                 }}
               >
                 {p}

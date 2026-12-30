@@ -40,7 +40,7 @@ export default function SystemNotice({ notice, onClose }: { notice: SystemNotice
   return (
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center px-6"
-      style={{ background: "rgba(10,8,6,.84)", opacity: closing ? 0 : 1, transition: "opacity .2s" }}
+      style={{ background: "rgba(6,8,8,.84)", opacity: closing ? 0 : 1, transition: "opacity .2s" }}
       onClick={() => setClosing(true)}
       role="dialog"
       aria-live="polite"

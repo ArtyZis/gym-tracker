@@ -447,7 +447,7 @@ export default function ManageView() {
                   color: on ? "var(--on-acc)" : "var(--mut)",
                   background: on ? "var(--acc)" : "var(--well)",
                   border: on ? "none" : "1px solid var(--edge)",
-                  clipPath: "var(--cut-path-sm)",
+                  borderRadius: 10,
                 }}
                 onClick={() =>
                   update((d) => {
@@ -627,7 +627,7 @@ export default function ManageView() {
       {/* เวอร์ชันที่กำลังใช้อยู่ — PWA อาจค้างเวอร์ชันเก่าไว้โดยผู้ใช้ไม่รู้ตัว
           มีตัวเลขให้ดูจะได้ตรวจได้ว่าที่เห็นตรงกับที่เพิ่ง deploy ไปไหม */}
       <p className="text-center font-mono2 text-[11px] mt-4 mb-1" style={{ color: "var(--dim)" }}>
-        RANKFORGE v{__APP_VERSION__} · build {__BUILD_DATE__}
+        DYNAST v{__APP_VERSION__} · build {__BUILD_DATE__}
       </p>
     </div>
   );
@@ -819,7 +819,7 @@ function LanguageRow() {
                 color: on ? "var(--on-acc)" : "var(--mut)",
                 background: on ? "var(--acc)" : "var(--well)",
                 border: on ? "none" : "1px solid var(--edge)",
-                clipPath: "var(--cut-path-sm)",
+                borderRadius: 10,
               }}
               aria-pressed={on}
             >

@@ -168,7 +168,7 @@ export default function UpgradeCard() {
                 style={{
                   background: best ? "var(--acc-08)" : "var(--well)",
                   border: `1px solid ${best ? "color-mix(in srgb, var(--acc) 42%, transparent)" : "var(--edge)"}`,
-                  clipPath: "var(--cut-path-sm)",
+                  borderRadius: 10,
                 }}
               >
                 <div className="font-mono2 text-[11px] " style={{ color: "var(--mut)" }}>

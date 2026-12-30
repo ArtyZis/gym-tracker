@@ -1,4 +1,4 @@
-// สร้างรหัสปลดล็อก RANKFORGE PRO — รันเมื่อมีลูกค้าจ่ายเงินเข้ามา
+// สร้างรหัสปลดล็อก DYNAST PRO — รันเมื่อมีลูกค้าจ่ายเงินเข้ามา
 //
 //   node scripts/make-license.mjs 3 1 "สมชาย line:somchai"   -> 1 รหัส 3 เดือน บันทึกชื่อลูกค้า
 //   node scripts/make-license.mjs 12 5                        -> 5 รหัส 1 ปี (ไม่ระบุชื่อ)

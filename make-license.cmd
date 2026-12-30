@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title RANKFORGE - License Manager
+title DYNAST - License Manager
 setlocal enabledelayedexpansion
 
 rem ตัวช่วยจัดการรหัสลูกค้า — ดับเบิลคลิกไฟล์นี้ได้เลย ไม่ต้องเปิด terminal
@@ -27,7 +27,7 @@ if not exist "%NODE%" (
 cls
 echo.
 echo   ==========================================
-echo      RANKFORGE - License Manager
+echo      DYNAST - License Manager
 echo   ==========================================
 echo.
 echo      1 = New key, 3 months   249 THB

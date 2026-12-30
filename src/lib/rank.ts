@@ -37,28 +37,15 @@ export const RANK_EN: Record<Rank, string> = {
 
 export const rankName = (r: Rank): string => pick(RANK_TH, RANK_EN, r);
 
-// แรงค์ = อุณหภูมิของเหล็ก ยิ่งแข็งแรงยิ่งร้อน (สเกลเดียวกับแถบความคืบหน้าใน index.css)
+// สีไล่แบบเปลือกแมลงปีกแข็ง จากด้านไปวาว — S ใช้สีแบรนด์
 export const RANK_COLOR: Record<Rank, string> = {
-  E: "#a69a8c",
-  D: "#d2553a",
-  C: "#f0691f",
-  B: "#ff9a2e",
-  A: "#ffc94f",
-  S: "#fff3d2",
+  E: "#98a29a",
+  D: "#cf9a62",
+  C: "#4cc9b0",
+  B: "#6aa8ff",
+  A: "#ff8f4a",
+  S: "#d8ff3e",
 };
-
-// ปลายที่เย็นกว่าของเฉดเดียวกัน — ทำให้เหล็กดูมีมิติ
-export const RANK_COLOR2: Record<Rank, string> = {
-  E: "#5e544a",
-  D: "#7d2c17",
-  C: "#a83a14",
-  B: "#d65d14",
-  A: "#e88a1c",
-  S: "#ffc35a",
-};
-
-// จำนวนช่องบนขอบตราที่ติดไฟ — อ่านได้ก่อนเห็นตัวอักษร
-export const RANK_STARS: Record<Rank, number> = { E: 0, D: 1, C: 2, B: 3, A: 4, S: 5 };
 
 // ท่าหลักที่ใช้ตัดสินแรงค์ + เกณฑ์อัตราส่วน 1RM ต่อน้ำหนักตัว สำหรับ [D, C, B, A, S]
 // ต่ำกว่าเกณฑ์ D ทั้งหมด = E

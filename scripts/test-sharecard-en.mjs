@@ -44,6 +44,7 @@ function makeCtx() {
   };
   return ctx;
 }
+globalThis.Path2D = class {};
 globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: makeCtx }) };
 
 function mkData() {

@@ -15,7 +15,7 @@ import ProgramView from "./components/ProgramView";
 import AnalyzerView from "./components/AnalyzerView";
 import ProgressView from "./components/ProgressView";
 import ManageView from "./components/ManageView";
-import ForgeMark from "./components/ForgeMark";
+import { Beetle, Wordmark } from "./components/Brand";
 import RestTimer from "./components/RestTimer";
 import SystemNotice from "./components/SystemNotice";
 import type { SystemNoticeData } from "./components/SystemNotice";
@@ -144,9 +144,9 @@ export default function App() {
           style={{ paddingTop: "calc(18px + env(safe-area-inset-top))" }}
         >
           <div className="min-w-0 flex-1 flex items-center gap-2.5">
-            <ForgeMark size={34} />
-            <h1 className="font-disp font-bold text-[24px] leading-none" style={{ color: "var(--ink)" }}>
-              RANK<span style={{ color: "var(--acc)" }}>FORGE</span>
+            <Beetle size={36} />
+            <h1 className="m-0 leading-none">
+              <Wordmark height={19} />
             </h1>
           </div>
           {/* สลับภาษาอยู่บนหัวแอป ไม่ได้ซ่อนในหน้าตั้งค่า —
@@ -160,7 +160,7 @@ export default function App() {
             }
             className="font-mono2 text-[11px] font-bold shrink-0 px-2.5 py-[7px] tracking-wider"
             style={{
-              clipPath: "var(--cut-path-sm)",
+              borderRadius: 10,
               background: "var(--well)",
               border: "1px solid var(--edge)",
               color: "var(--mut)",
@@ -176,7 +176,7 @@ export default function App() {
             className="text-center shrink-0"
             style={{
               padding: "6px 11px",
-              clipPath: "var(--cut-path-sm)",
+              borderRadius: 10,
               background: "var(--well)",
               border: "1px solid var(--edge)",
               

@@ -40,7 +40,7 @@ export default function IncomingProgram({ code, onClose }: { code: string; onClo
   return (
     <div
       className="fixed inset-0 z-[60] flex items-end justify-center"
-      style={{ background: "rgba(10,8,6,.8)", backdropFilter: "blur(6px)" }}
+      style={{ background: "rgba(6,8,8,.8)", backdropFilter: "blur(6px)" }}
     >
       <div
         className="w-full max-w-[520px] glass rise-up flex flex-col"

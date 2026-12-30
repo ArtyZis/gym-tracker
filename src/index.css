@@ -4,44 +4,39 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ══════════ ธีมโรงตีเหล็ก (v4.0.0) ══════════
-   ชื่อแอปคือ RANKFORGE ภาษาภาพจึงมาจากโรงตีเหล็กจริง ไม่ใช่หน้าต่างระบบในอนิเมะ
-
-   - พื้นเป็นเหล็ก/เขม่าโทนอุ่น · การ์ดเป็นแผ่นเหล็กทึบขอบมน ไม่ใช่กระจกเรืองแสง
-   - สีมาจากความร้อนเท่านั้น: เหล็กเย็น -> แดงคล้ำ -> ส้ม -> เหลือง -> ร้อนขาว
-     แถบความคืบหน้ากับแรงค์ใช้สเกลเดียวกัน ยิ่งฝึกยิ่ง "ร้อน"
-   - ไม่มีเงาเรืองแสงรอบกล่อง ไม่มีวงเล็บมุม ไม่มีมุมตัด */
+/* ══════════ ธีม DYNAST (v4.0.0) ══════════
+   แบรนด์คือด้วงกว่าง: พื้นดำแบบเปลือกด้วง สีเดียวที่ดังคือเขียวมะนาว
+   พื้นผิวเป็นแผ่นทึบขอบมนเหมือนปีกแข็ง ไม่มีกระจกเบลอ ไม่มีแสงฟุ้ง
+   สีธีมใช้กับ "สิ่งที่กดได้หรือกำลังทำอยู่" เท่านั้น ใช้พร่ำเพรื่อแล้วจะไม่รู้ว่าต้องมองตรงไหน */
 :root {
-  --bg0: #110f0d;
-  --bg1: #1a1613;
-  --plate: #221e1a;
-  --plate-hi: #2b2621;
-  --well: #171310; /* หลุมที่บุ๋มลงไปในแผ่นเหล็ก: ช่องกรอก กล่องซ้อน */
+  --bg0: #0c0e0f;
+  --bg1: #121516;
+  --plate: #191d1e;
+  --plate-hi: #22282a;
+  --well: #101314; /* ส่วนที่บุ๋มลงไป: ช่องกรอก กล่องซ้อน */
 
-  /* สีธีม — ตั้งผ่าน settings.accent (ไม่ตั้ง = ส้มถ่านไฟ) */
-  --acc: #ff7a1a;
-  --acc-2: color-mix(in srgb, var(--acc) 78%, #ffe9b8);
-  --on-acc: #1d0f04; /* ตัวหนังสือบนพื้นสีธีม */
+  /* สีธีม — ตั้งผ่าน settings.accent (ไม่ตั้ง = เขียวมะนาว) */
+  --acc: #d8ff3e;
+  --acc-2: color-mix(in srgb, var(--acc) 80%, #ffffff);
+  --on-acc: #131703; /* ตัวหนังสือบนพื้นสีธีม */
   --acc-08: color-mix(in srgb, var(--acc) 8%, transparent);
   --acc-12: color-mix(in srgb, var(--acc) 12%, transparent);
   --acc-18: color-mix(in srgb, var(--acc) 18%, transparent);
   --acc-24: color-mix(in srgb, var(--acc) 24%, transparent);
   --acc-40: color-mix(in srgb, var(--acc) 40%, transparent);
   --cyan: var(--acc); /* ชื่อเดิมจากธีมแรก — โค้ดหลายที่ยังเรียกอยู่ */
-  --cyan-dim: #a8917c;
+  --cyan-dim: #a5aea6;
   --blue: var(--acc);
 
-  --ink: #f6efe6;
-  --mut: #b9ac9d;
-  --dim: #918577;
-  --good: #a3c76d;
-  --warn: #f0b84a;
-  --bad: #f0705c;
-  --edge: #3a332c;
-  --edge-hi: #57493c;
+  --ink: #f3f6ef;
+  --mut: #aab3ab;
+  --dim: #87918a;
+  --good: #5fd39a;
+  --warn: #ffb84d;
+  --bad: #ff7463;
+  --edge: #2c3335;
+  --edge-hi: #465154;
 
-  --cut-path: inset(0 round 16px);
-  --cut-path-sm: inset(0 round 10px);
 }
 
 * {
@@ -67,17 +62,6 @@ body {
   font-size: 15px;
 }
 
-/* แสงจากเตาใต้พื้น — จุดเดียวในแอปที่มีแสงฟุ้ง */
-body::after {
-  content: "";
-  position: fixed;
-  inset: auto 0 0;
-  height: 42vh;
-  z-index: 0;
-  pointer-events: none;
-  background: radial-gradient(75% 100% at 50% 118%, color-mix(in srgb, var(--acc) 20%, transparent), transparent 72%);
-}
-
 #root {
   position: relative;
   z-index: 1;
@@ -94,7 +78,7 @@ body::after {
   letter-spacing: 0 !important;
 }
 
-/* ── แผ่นเหล็ก ── ขอบบนรับแสง ขอบล่างเข้ม = ความหนา */
+/* ── แผ่นเปลือก ── ขอบบนรับแสง ขอบล่างเข้ม = ความหนา */
 .glass {
   position: relative;
   border: 1px solid var(--edge);
@@ -102,7 +86,7 @@ body::after {
   background: linear-gradient(180deg, var(--plate-hi), var(--plate) 72px);
   box-shadow:
     inset 0 1px 0 #ffffff12,
-    0 2px 0 #0b0908;
+    0 2px 0 #060708;
 }
 
 .glass-soft {
@@ -114,7 +98,7 @@ body::after {
 
 .glass-inset {
   position: relative;
-  border: 1px solid #2c2621;
+  border: 1px solid #232a2b;
   border-radius: 12px;
   background: var(--well);
 }
@@ -131,13 +115,32 @@ body::after {
   padding: 12px 14px 0;
 }
 
-/* แท่งเหล็กที่ปลายยังร้อน — นำหน้าทุกหัวข้อ */
+/* ปีกแข็งสองข้างของด้วง — นำหน้าทุกหัวข้อ */
 .panel-head .mark {
-  width: 4px;
-  height: 16px;
+  position: relative;
+  width: 13px;
+  height: 14px;
   flex: none;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #ffe2a0, var(--acc) 45%, #6d2a10);
+}
+
+.panel-head .mark::before,
+.panel-head .mark::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 5.5px;
+  height: 14px;
+  background: var(--acc);
+}
+
+.panel-head .mark::before {
+  left: 0;
+  border-radius: 4px 1px 1px 9px;
+}
+
+.panel-head .mark::after {
+  right: 0;
+  border-radius: 1px 4px 9px 1px;
 }
 
 .panel-title {
@@ -160,7 +163,7 @@ body::after {
   border-color: color-mix(in srgb, var(--acc) 60%, var(--edge)) !important;
 }
 
-/* ปุ่มหลัก: เหล็กร้อนที่ตีเป็นแผ่น กดแล้วจมลง */
+/* ปุ่มหลัก: มีความหนา กดแล้วจมลง */
 .btn-cy {
   color: var(--on-acc);
   background: linear-gradient(180deg, var(--acc-2), var(--acc) 55%);
@@ -275,7 +278,7 @@ textarea:focus {
   animation: 1.6s infinite pulse-cy;
 }
 
-/* ── แถบความร้อน ── ลายเซ็นของธีม: ทำไปเรื่อยๆ เหล็กร้อนขึ้นจนขาว */
+/* ── แถบความคืบหน้า ── ปล้องแบบลำตัวด้วง ยิ่งใกล้ครบยิ่งสว่าง */
 .seg-bar {
   display: flex;
   gap: 3px;
@@ -285,22 +288,24 @@ textarea:focus {
 .seg-bar i {
   flex: 1;
   border-radius: 3px;
-  background: #38312a;
+  background: #293031;
   transition: background 0.3s;
 }
 
-.seg-bar i.on:nth-child(1) { background: #7d2c17; }
-.seg-bar i.on:nth-child(2) { background: #9c3416; }
-.seg-bar i.on:nth-child(3) { background: #bd4015; }
-.seg-bar i.on:nth-child(4) { background: #da5014; }
-.seg-bar i.on:nth-child(5) { background: #f06516; }
-.seg-bar i.on:nth-child(6) { background: #ff7f1f; }
-.seg-bar i.on:nth-child(7) { background: #ff9b30; }
-.seg-bar i.on:nth-child(8) { background: #ffb948; }
-.seg-bar i.on:nth-child(9) { background: #ffd77c; }
-.seg-bar i.on:nth-child(10) { background: #fff3d2; }
+.seg-bar i.on {
+  background: var(--acc);
+}
 
-/* ค้อนตีลง — ใช้กับสถิติใหม่และจบวันเท่านั้น */
+.seg-bar i.on:nth-child(1) { background: color-mix(in srgb, var(--acc) 36%, #16302a); }
+.seg-bar i.on:nth-child(2) { background: color-mix(in srgb, var(--acc) 44%, #16302a); }
+.seg-bar i.on:nth-child(3) { background: color-mix(in srgb, var(--acc) 52%, #16302a); }
+.seg-bar i.on:nth-child(4) { background: color-mix(in srgb, var(--acc) 60%, #16302a); }
+.seg-bar i.on:nth-child(5) { background: color-mix(in srgb, var(--acc) 68%, #16302a); }
+.seg-bar i.on:nth-child(6) { background: color-mix(in srgb, var(--acc) 76%, #16302a); }
+.seg-bar i.on:nth-child(7) { background: color-mix(in srgb, var(--acc) 84%, #16302a); }
+.seg-bar i.on:nth-child(8) { background: color-mix(in srgb, var(--acc) 92%, #16302a); }
+
+/* ทิ้งตัวลงมา — ใช้กับสถิติใหม่และจบวันเท่านั้น */
 @keyframes strike {
   0% {
     opacity: 0;

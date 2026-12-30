@@ -40,7 +40,7 @@ export default function RankPeek({
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center px-6"
       style={{
-        background: "rgba(10,8,6,.84)",
+        background: "rgba(6,8,8,.84)",
         opacity: closing ? 0 : 1,
         transition: "opacity .2s",
       }}
@@ -52,13 +52,13 @@ export default function RankPeek({
           className="relative"
           style={{
             padding: 1.5,
-            clipPath: "var(--cut-path)",
+            borderRadius: 16,
             background: "var(--edge-hi)",
           }}
         >
           <div
             className="relative overflow-hidden px-5 pt-4 pb-4 text-center"
-            style={{ clipPath: "var(--cut-path)", background: "var(--plate)" }}
+            style={{ borderRadius: 16, background: "var(--plate)" }}
           >
             <div className="font-mono2 text-[11px] " style={{ color: c }}>
               {t("แรงค์", "Rank")} {rank}
@@ -128,7 +128,7 @@ export default function RankPeek({
                     color: r === rank ? "var(--on-acc)" : RANK_COLOR[r],
                     background: r === rank ? RANK_COLOR[r] : `color-mix(in srgb, ${RANK_COLOR[r]} 12%, transparent)`,
                     border: `1px solid color-mix(in srgb, ${RANK_COLOR[r]} 34%, transparent)`,
-                    clipPath: "var(--cut-path-sm)",
+                    borderRadius: 10,
                   }}
                   onClick={() => onPick(r)}
                 >
@@ -143,7 +143,7 @@ export default function RankPeek({
                 color: c,
                 background: "transparent",
                 border: `1px solid color-mix(in srgb, ${c} 38%, transparent)`,
-                clipPath: "var(--cut-path-sm)",
+                borderRadius: 10,
               }}
               onClick={() => setClosing(true)}
             >
