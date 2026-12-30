@@ -92,7 +92,7 @@ export default function ProgressView() {
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
             <Kicker>{t("การ์ดสรุปสัปดาห์", "Weekly recap card")}</Kicker>
-            <p className="text-[11.5px] leading-relaxed -mt-1" style={{ color: "var(--mut)" }}>
+            <p className="text-[12.5px] leading-relaxed -mt-1" style={{ color: "var(--mut)" }}>
               {t("สร้างภาพสรุป volume · PR ใหม่ · สตรีค ไว้แชร์ลง social", "An image with your volume · new PRs · streak, ready to post")}
             </p>
           </div>
@@ -137,7 +137,7 @@ export default function ProgressView() {
         </div>
         <Spark pts={data.bodyweight.slice(-12).map((b) => b.kg)} color="var(--acc)" />
         {data.bodyweight.length > 0 && (
-          <div className="flex justify-between font-mono2 text-[10.5px] mt-1" style={{ color: "var(--mut)" }}>
+          <div className="flex justify-between font-mono2 text-[11px] mt-1" style={{ color: "var(--mut)" }}>
             <span>{data.bodyweight.slice(-6)[0]?.date}</span>
             <span style={{ color: "var(--cyan)" }}>{t(`${bw} kg ล่าสุด`, `${bw} kg latest`)}</span>
           </div>
@@ -147,7 +147,7 @@ export default function ProgressView() {
       <BodyCompCard />
 
       <div className="glass p-4 mb-3">
-        <Kicker right={<span className="font-mono2 text-[9px]" style={{ color: "var(--dim)" }}>@ {bw} kg</span>}>
+        <Kicker right={<span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>@ {bw} kg</span>}>
           {t("ระดับความแข็งแรง", "Strength standards")}
         </Kicker>
         {Object.keys(STRENGTH_STANDARDS).map((key) => {
@@ -168,18 +168,17 @@ export default function ProgressView() {
                   {current || "—"} {match.unit || "kg"}
                 </span>
               </div>
-              <div className="h-[7px] rounded-full relative overflow-hidden" style={{ background: "rgba(120,180,255,.10)" }}>
+              <div className="h-[7px] rounded-full relative overflow-hidden" style={{ background: "var(--edge)" }}>
                 <div
                   className="h-full rounded-full"
                   style={{
                     width: `${Math.min(100, (current / adv) * 100)}%`,
                     background: "linear-gradient(90deg, var(--blue), var(--acc))",
-                    boxShadow: "0 0 10px var(--acc-40)",
                     transition: "width .6s",
                   }}
                 />
               </div>
-              <div className="flex justify-between font-mono2 text-[9px] mt-1" style={{ color: "var(--dim)" }}>
+              <div className="flex justify-between font-mono2 text-[11px] mt-1" style={{ color: "var(--dim)" }}>
                 <span>{t(`เริ่มต้น ${beg}`, `Novice ${beg}`)}</span>
                 <span>{t(`กลาง ${mid}`, `Inter. ${mid}`)}</span>
                 <span>{t(`สูง ${adv}`, `Adv. ${adv}`)}</span>
@@ -198,10 +197,10 @@ export default function ProgressView() {
             </option>
           ))}
         </select>
-        <Spark pts={points} color="#6ff0c0" />
+        <Spark pts={points} color="var(--good)" />
         {forecast && ex && (
           <div className="glass-inset px-3 py-2.5 my-2">
-            <div className="font-mono2 text-[9px] uppercase tracking-[.18em] mb-1" style={{ color: "var(--cyan-dim)" }}>
+            <div className="font-mono2 text-[11px] mb-1" style={{ color: "var(--cyan-dim)" }}>
               {t("พยากรณ์ PR · Linear Trend", "PR forecast · linear trend")}
             </div>
             <p className="text-[12.5px] leading-relaxed" style={{ color: "var(--ink)" }}>
@@ -212,7 +211,7 @@ export default function ProgressView() {
               {t("ในอีก 2 สัปดาห์ ·", "in 2 weeks ·")} <b style={{ color: "var(--cyan)" }}>{forecast.in4w}</b>{" "}
               {t("ในอีก 4 สัปดาห์", "in 4 weeks")}
             </p>
-            <p className="font-mono2 text-[10px] mt-0.5" style={{ color: "var(--dim)" }}>
+            <p className="font-mono2 text-[11px] mt-0.5" style={{ color: "var(--dim)" }}>
               {t(
                 `จาก ${forecast.points} เซสชันล่าสุด · แนวโน้ม ${forecast.slopePerWeek >= 0 ? "+" : ""}${forecast.slopePerWeek} kg/สัปดาห์`,
                 `From the last ${forecast.points} sessions · trend ${forecast.slopePerWeek >= 0 ? "+" : ""}${forecast.slopePerWeek} kg/week`,
@@ -229,7 +228,7 @@ export default function ProgressView() {
             <span className="text-[12px] flex-1 leading-snug" style={{ color: "var(--mut)" }}>
               {t("พยากรณ์ PR — อีก 2-4 สัปดาห์จะยกได้เท่าไหร่", "PR forecast — what you'll lift in 2-4 weeks")}
             </span>
-            <span className="font-mono2 text-[10px] shrink-0" style={{ color: "var(--acc)" }}>
+            <span className="font-mono2 text-[11px] shrink-0" style={{ color: "var(--acc)" }}>
               {t("ปลดล็อก", "Unlock")}
             </span>
           </button>
@@ -248,7 +247,7 @@ export default function ProgressView() {
             .slice(-5)
             .reverse()
             .map((s) => (
-              <div key={s.date} className="flex gap-3 py-2 hairline font-mono2 text-[11.5px]">
+              <div key={s.date} className="flex gap-3 py-2 hairline font-mono2 text-[12.5px]">
                 <span style={{ color: "var(--dim)" }}>{s.date}</span>
                 <span className="flex-1 text-right" style={{ color: "var(--ink)" }}>
                   {s.sets
@@ -266,8 +265,8 @@ export default function ProgressView() {
         )}
         {ex && sessions.length > 0 && (
           <button
-            className="btn-gh w-full !py-2 !text-[11.5px] mt-2.5"
-            style={{ color: "var(--bad)", borderColor: "rgba(255,107,107,.35)" }}
+            className="btn-gh w-full !py-2 !text-[12.5px] mt-2.5"
+            style={{ color: "var(--bad)", borderColor: "color-mix(in srgb, var(--bad) 38%, transparent)" }}
             onClick={() => {
               if (
                 !confirm(
@@ -296,7 +295,7 @@ export default function ProgressView() {
 export function Spark({ pts, color }: { pts: number[]; color: string }) {
   if (pts.length < 2)
     return (
-      <div className="h-[52px] flex items-center justify-center font-mono2 text-[10px]" style={{ color: "var(--dim)" }}>
+      <div className="h-[52px] flex items-center justify-center font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>
         {t("ยังไม่มีข้อมูลพอวาดกราฟ", "Not enough data to chart yet")}
       </div>
     );

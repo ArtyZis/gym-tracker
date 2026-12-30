@@ -10,7 +10,7 @@ import { plateText, restReason, suggestRest, suggestTarget, warmupRamp } from ".
 import { haptics } from "../lib/haptics";
 import { playExerciseDone, playPR, playTick, unlockAudio } from "../lib/sound";
 import { isPremium, startTrialIfNeeded } from "../lib/premium";
-import { findTemplate } from "../lib/exerciseDB";
+import { EXERCISE_COUNT, findTemplate } from "../lib/exerciseDB";
 import { activeDays, isLoop, slotName, slotShort, todaySlot } from "../lib/loop";
 import { exText, repsText, secText, setsText, t } from "../lib/i18n";
 import InstallPrompt from "./InstallPrompt";
@@ -247,7 +247,7 @@ export default function TodayView() {
         const top = todayBestWeight(ex.id, draft.weight);
         notice({
           kind: "pr",
-          title: "NEW PR",
+          title: t("สถิติใหม่", "New record"),
           lines: [
             { label: ex.name, value: `${top} ${ex.unit || "kg"}` },
             { label: t("สถิติเดิม", "Old best"), value: `${best} ${ex.unit || "kg"}` },
@@ -260,7 +260,7 @@ export default function TodayView() {
       else if (lastSet && cntBefore + 1 >= ex.sets && doneSets + 1 >= totalSets)
         notice({
           kind: "complete",
-          title: "COMPLETE",
+          title: t("จบวันนี้แล้ว", "Day done"),
           lines: [
             { label: t("วัน", "Day"), value: label || slotName(data, day) },
             { label: t("ท่าทั้งหมด", "Exercises"), value: exText(counted.length) },
@@ -282,29 +282,24 @@ export default function TodayView() {
       <TrialBanner />
       {showInstall && <InstallPrompt onDone={() => setShowInstall(false)} />}
       <div className="glass p-4 mb-3 relative overflow-hidden">
-        {/* glow blob มุมบนขวา */}
-        <div
-          className="absolute pointer-events-none"
-          style={{ top: -40, right: -30, width: 140, height: 140, borderRadius: "50%", background: "radial-gradient(circle, var(--acc-18), transparent 70%)" }}
-        />
         {/* หัวเควสต์ของวัน — ชื่อวันเป็นพระเอก แถบแบ่งช่องอ่านค่าจากระยะไกลง่ายกว่าวงแหวน */}
         <div className="relative">
           {/* แอปยังว่างทั้งใบ ห้ามพาดหัวว่า "วันพัก" — คนใหม่จะอ่านว่าระบบบอกไม่ต้องเล่นวันนี้
               แล้วปิดแอปไปโดยไม่รู้ว่ายังไม่ได้สร้างตาราง */}
-          <div className="sys-label mb-2">
-            {blankApp ? "SETUP" : exs.length ? "QUEST" : "REST DAY"} · {slotName(data, day)}
-            {isToday ? t(" · วันนี้", " · TODAY") : ""}
+          <div className="text-[13px] mb-1.5" style={{ color: "var(--mut)" }}>
+            {slotName(data, day)}
+            {isToday ? t(" · วันนี้", " · today") : ""}
           </div>
           <div className="flex items-center gap-2">
-            <h2 className="font-disp font-bold text-[26px] leading-none tracking-wide text-glow">
+            <h2 className="font-disp font-bold text-[34px] leading-none tracking-wide">
               {blankApp ? t("เริ่มต้นที่นี่", "Start here") : exs.length ? label || slotName(data, day) : t("วันพัก", "Rest day")}
             </h2>
             {allDone && (
               <span
-                className="font-mono2 text-[9px] px-2 py-[3px] shrink-0 cut-sm"
+                className="font-mono2 text-[11px] px-2 py-[3px] shrink-0 cut-sm"
                 style={{ background: "var(--acc-18)", color: "var(--acc)", border: "1px solid color-mix(in srgb, var(--acc) 45%, transparent)" }}
               >
-                CLEAR ✓
+                {t("ครบแล้ว ✓", "Done ✓")}
               </span>
             )}
           </div>
@@ -323,7 +318,7 @@ export default function TodayView() {
                   <i key={i} className={totalSets && i < Math.round((doneSets / totalSets) * SEG_COUNT) ? "on" : ""} />
                 ))}
               </div>
-              <div className="flex justify-between font-mono2 text-[10.5px] mt-1.5" style={{ color: "var(--mut)" }}>
+              <div className="flex justify-between font-mono2 text-[11px] mt-1.5" style={{ color: "var(--mut)" }}>
                 <span>
                   {doneSets} / {setsText(totalSets)}
                 </span>
@@ -358,11 +353,11 @@ export default function TodayView() {
                       d.settings.restDefault = s;
                     });
                   }}
-                  className="font-mono2 text-[10.5px] py-[7px] flex-1 cut-sm text-center transition-all"
+                  className="font-mono2 text-[11px] py-[7px] flex-1 cut-sm text-center transition-all"
                   style={
                     restSec === s
-                      ? { color: "#031420", background: "linear-gradient(180deg, var(--acc), var(--acc-2))", fontWeight: 700, boxShadow: "0 0 12px -2px var(--acc-40)" }
-                      : { color: "#5c7a9c" }
+                      ? { color: "var(--on-acc)", background: "var(--acc)", fontWeight: 700 }
+                      : { color: "var(--mut)" }
                   }
                 >
                   {Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}
@@ -399,18 +394,18 @@ export default function TodayView() {
               style={
                 selected
                   ? {
-                      background: "linear-gradient(180deg, var(--acc), var(--acc-2))",
-                      color: "#031420",
+                      background: "var(--acc)",
+                      color: "var(--on-acc)",
                       boxShadow: "0 6px 16px -4px color-mix(in srgb, var(--acc) 56%, transparent)",
                     }
                   : { color: has ? "var(--mut)" : "var(--dim)" }
               }
             >
-              <span className="font-mono2 text-[10.5px] font-bold">{slotShort(data, d)}</span>
+              <span className="font-mono2 text-[11px] font-bold">{slotShort(data, d)}</span>
               <span
                 className="w-[5px] h-[5px] rounded-full"
                 style={{
-                  background: selected ? "#03131C" : complete ? "var(--acc)" : has ? "color-mix(in srgb, var(--acc) 45%, transparent)" : "var(--dim)",
+                  background: selected ? "var(--on-acc)" : complete ? "var(--acc)" : has ? "color-mix(in srgb, var(--acc) 45%, transparent)" : "var(--dim)",
                 }}
               />
             </button>
@@ -428,19 +423,12 @@ export default function TodayView() {
         (blankApp ? (
           <div
             className="text-center"
-            style={{
-              padding: "26px 18px",
-              border: "1px dashed color-mix(in srgb, var(--acc) 34%, transparent)",
-              background: "#070b1899",
-            }}
+            style={{ padding: "26px 18px", borderRadius: 16, border: "1px dashed var(--edge-hi)", background: "var(--well)" }}
           >
-            <div className="font-mono2 text-[9px] tracking-[.3em]" style={{ color: "var(--acc)" }}>
-              SETUP
-            </div>
             <div className="font-disp font-bold text-[19px] mt-2 tracking-wide" style={{ color: "var(--ink)" }}>
               {t("ยังไม่มีตารางฝึก", "No program yet")}
             </div>
-            <p className="text-[11.5px] mt-2 leading-relaxed" style={{ color: "var(--mut)" }}>
+            <p className="text-[12.5px] mt-2 leading-relaxed" style={{ color: "var(--mut)" }}>
               {t(
                 "แอปเริ่มจากศูนย์เสมอ ไม่ยัดตารางสำเร็จรูปมาให้ — สร้างของตัวเองก่อนแล้วที่เหลือทำงานเอง",
                 "The app always starts empty — no canned program. Build yours and everything else follows.",
@@ -448,7 +436,7 @@ export default function TodayView() {
             </p>
             <div className="flex flex-col gap-2 mt-3.5">
               <button className="btn-cy w-full !py-2.5 !text-[12.5px]" onClick={() => setAdding("program")}>
-                {t("เพิ่มท่าแรกจากคลัง 185 ท่า", "Add your first exercise (185 in the library)")}
+                {t(`เลือกท่าแรกจากคลัง ${EXERCISE_COUNT} ท่า`, `Pick your first exercise (${EXERCISE_COUNT} in the library)`)}
               </button>
               <button className="btn-gh w-full !py-2.5 !text-[12px]" onClick={() => goTab("manage")}>
                 {t("มีตารางอยู่แล้ว — วางทีเดียวทั้งโปรแกรม", "Already have a program? Paste it all at once")}
@@ -458,22 +446,15 @@ export default function TodayView() {
         ) : (
           <div
             className="text-center"
-            style={{
-              padding: "26px 18px",
-              border: "1px dashed color-mix(in srgb, var(--acc) 26%, transparent)",
-              background: "#070b1899",
-            }}
+            style={{ padding: "26px 18px", borderRadius: 16, border: "1px dashed var(--edge-hi)", background: "var(--well)" }}
           >
-            <div className="font-mono2 text-[9px] tracking-[.3em]" style={{ color: "var(--acc)" }}>
-              STANDBY
-            </div>
             <div className="font-disp font-bold text-[19px] mt-2 tracking-wide" style={{ color: "var(--ink)" }}>
               {slotName(data, day)} — {t("พัก", "Rest")}
             </div>
-            <p className="text-[11.5px] mt-2 leading-relaxed" style={{ color: "var(--mut)" }}>
+            <p className="text-[12.5px] mt-2 leading-relaxed" style={{ color: "var(--mut)" }}>
               {t("ฟื้นตัว · กินให้ถึงเป้า · นอนให้พอ", "Recover · Eat enough · Sleep enough")}
             </p>
-            <p className="text-[10.5px] mt-1 leading-relaxed" style={{ color: "var(--dim)" }}>
+            <p className="text-[11px] mt-1 leading-relaxed" style={{ color: "var(--dim)" }}>
               {t(
                 "เลือกวันอื่นด้านบนเพื่อดูตาราง · ข้ามวันไหนไปก็ดึงมาชดเชยวันนี้ได้ด้านล่าง",
                 "Tap another day above to see its plan · missed a day? Pull it in below to make it up",
@@ -503,14 +484,12 @@ export default function TodayView() {
               complete
                 ? {
                     borderColor: "color-mix(in srgb, var(--good) 30%, transparent)",
-                    background: "linear-gradient(158deg, color-mix(in srgb, var(--good) 7%, #0b1524), #070c18f2)",
-                    boxShadow: "inset 3px 0 0 0 var(--good), 0 12px 34px #000000a6",
+                    background: "color-mix(in srgb, var(--good) 7%, var(--plate))",
                   }
                 : isCurrent
                   ? {
                       borderColor: "color-mix(in srgb, var(--acc) 45%, transparent)",
-                      background: "linear-gradient(100deg, color-mix(in srgb, var(--acc) 13%, #0b1633), #070c18f2 62%)",
-                      boxShadow: "inset 3px 0 0 0 var(--acc), 0 12px 34px #000000a6",
+                      background: "color-mix(in srgb, var(--acc) 8%, var(--plate))",
                     }
                   : undefined
             }
@@ -525,11 +504,6 @@ export default function TodayView() {
                   className="w-6 flex items-center justify-center text-[11px] font-mono2 font-bold shrink-0 transition-all"
                   style={{
                     color: complete ? "var(--good)" : isCurrent ? "var(--acc)" : "var(--dim)",
-                    textShadow: complete
-                      ? "0 0 8px color-mix(in srgb, var(--good) 75%, transparent)"
-                      : isCurrent
-                        ? "0 0 8px color-mix(in srgb, var(--acc) 70%, transparent)"
-                        : undefined,
                   }}
                 >
                   {complete ? "✓" : String(exs.indexOf(ex) + 1).padStart(2, "0")}
@@ -542,7 +516,7 @@ export default function TodayView() {
                     {ex.name}
                   </b>
                   <span className="flex items-center flex-wrap gap-1.5 mt-[5px]">
-                    <span className="font-mono2 text-[9.5px]" style={{ color: "var(--acc)" }}>
+                    <span className="font-mono2 text-[11px]" style={{ color: "var(--acc)" }}>
                       {setNotation(ex)}
                     </span>
                     {/* จุดบอกเซต — เห็นว่าทำไปกี่เซตโดยไม่ต้องกางการ์ด ข้อมูลที่อยากรู้ที่สุดตอนอยู่ในยิม */}
@@ -553,31 +527,31 @@ export default function TodayView() {
                           style={{
                             width: 6,
                             height: 6,
-                            transform: "rotate(45deg)",
-                            background: i < cnt ? "var(--good)" : "#ffffff1f",
-                            boxShadow: i < cnt ? "0 0 6px color-mix(in srgb, var(--good) 80%, transparent)" : undefined,
+                            borderRadius: 2,
+                            background: i < cnt ? "var(--good)" : "var(--edge)",
+                            
                             transition: "background .2s",
                           }}
                         />
                       ))}
                     </span>
                     {ex.machine && (
-                      <span className="font-mono2 text-[9.5px]" style={{ color: "var(--cyan-dim)" }}>
+                      <span className="font-mono2 text-[11px]" style={{ color: "var(--cyan-dim)" }}>
                         {t("เครื่อง", "Machine")}
                       </span>
                     )}
                     {ex.swapped && (
-                      <span className="font-mono2 text-[9.5px]" style={{ color: "var(--warn)" }}>
+                      <span className="font-mono2 text-[11px]" style={{ color: "var(--warn)" }}>
                         · {t("แทน", "swapped for")} {data.exercises.find((e) => e.id === ex.origId)?.name ?? t("ท่าเดิม", "original")}
                       </span>
                     )}
                     {ex.extra && (
-                      <span className="font-mono2 text-[9.5px]" style={{ color: "var(--acc-2)" }}>
+                      <span className="font-mono2 text-[11px]" style={{ color: "var(--acc-2)" }}>
                         · {t("เพิ่มวันนี้", "added today")}
                       </span>
                     )}
                     {ex.makeupOf && (
-                      <span className="font-mono2 text-[9.5px]" style={{ color: "var(--warn)" }}>
+                      <span className="font-mono2 text-[11px]" style={{ color: "var(--warn)" }}>
                         · {t("ชดเชย", "make-up")} {dayTitle(ex.makeupOf)}
                       </span>
                     )}
@@ -634,7 +608,7 @@ export default function TodayView() {
               {isToday && ex.extra && (
                 <button
                   className="w-8 h-8 cut-sm shrink-0 flex items-center justify-center text-[12px]"
-                  style={{ background: "rgba(255,107,107,.10)", border: "1px solid rgba(255,107,107,.3)", color: "var(--bad)" }}
+                  style={{ background: "color-mix(in srgb, var(--bad) 12%, transparent)", border: "1px solid color-mix(in srgb, var(--bad) 38%, transparent)", color: "var(--bad)" }}
                   aria-label={t("เอาท่านี้ออกจากวันนี้", "Remove this exercise from today")}
                   onClick={() => {
                     update((d) => removeExtra(d, ex.name));
@@ -664,7 +638,7 @@ export default function TodayView() {
                         style={{ borderColor: "color-mix(in srgb, var(--acc) 26%, transparent)", background: "var(--acc-08)" }}
                       >
                         <span className="text-[13px] mt-px">🎯</span>
-                        <span className="text-[12.5px] leading-relaxed" style={{ color: "#dbe9f7" }}>
+                        <span className="text-[12.5px] leading-relaxed" style={{ color: "var(--ink)" }}>
                           {target.msg}
                           {/* บอกวิธีใส่แผ่นเลย จะได้ไม่ต้องคิดเลขหน้าแร็ค */}
                           {(() => {
@@ -687,7 +661,7 @@ export default function TodayView() {
                         <span className="text-[12px] flex-1 leading-snug" style={{ color: "var(--mut)" }}>
                           {t("เป้าหมายน้ำหนักวันนี้ + warm-up", "Today's target weight + warm-up")}
                         </span>
-                        <span className="font-mono2 text-[10px] shrink-0" style={{ color: "var(--acc)" }}>
+                        <span className="font-mono2 text-[11px] shrink-0" style={{ color: "var(--acc)" }}>
                           {t("ปลดล็อก", "Unlock")}
                         </span>
                       </button>
@@ -707,7 +681,7 @@ export default function TodayView() {
                       {t("พัก", "Rest")} <b style={{ color: "var(--cyan)" }}>{formatRest(suggestRest(ex))}</b> · {restReason(ex)}
                     </span>
                   </span>
-                  <span className="font-mono2 text-[10px] shrink-0" style={{ color: "var(--cyan-dim)" }}>
+                  <span className="font-mono2 text-[11px] shrink-0" style={{ color: "var(--cyan-dim)" }}>
                     ▶ {t("เริ่มพัก", "Start")}
                   </span>
                 </button>
@@ -731,7 +705,7 @@ export default function TodayView() {
                 {warmup.length > 0 && (
                   <div className="glass-inset px-3 py-2.5 mb-3">
                     <div
-                      className="font-mono2 text-[9px] uppercase tracking-[.18em] mb-1.5"
+                      className="font-mono2 text-[11px] mb-1.5"
                       style={{ color: "var(--cyan-dim)" }}
                     >
                       {t("Warm-up ก่อนเซตจริง", "Warm-up before working sets")}
@@ -759,7 +733,7 @@ export default function TodayView() {
                   const checked = !!todaySession(ex.id)?.sets[idx];
                   return (
                     <div key={idx} className={`flex items-center gap-2 py-1.5 ${checked ? "opacity-60" : ""}`}>
-                      <span className="font-mono2 text-[10px] w-4 shrink-0" style={{ color: "var(--dim)" }}>
+                      <span className="font-mono2 text-[11px] w-4 shrink-0" style={{ color: "var(--dim)" }}>
                         {idx + 1}
                       </span>
                       {ex.type === "weight" && (
@@ -775,8 +749,8 @@ export default function TodayView() {
                         className="w-[40px] h-[38px] cut-sm shrink-0 text-[14px] transition-all"
                         style={
                           checked
-                            ? { background: "linear-gradient(180deg, var(--acc), var(--acc-2))", color: "#050a18", border: "none", boxShadow: "0 4px 14px -4px color-mix(in srgb, var(--acc) 65%, transparent)" }
-                            : { background: "rgba(10,22,34,.9)", border: "1px solid var(--edge)", color: "var(--dim)" }
+                            ? { background: "var(--acc)", color: "var(--on-acc)", border: "none", boxShadow: "0 4px 14px -4px color-mix(in srgb, var(--acc) 65%, transparent)" }
+                            : { background: "var(--well)", border: "1px solid var(--edge)", color: "var(--dim)" }
                         }
                       >
                         ✓
@@ -790,7 +764,7 @@ export default function TodayView() {
                     ค่านี้ทำให้ระบบรู้ว่า "ครบเป้าแบบสบาย" ต่างจาก "ครบเป้าแบบหมดแรง" */}
                 {complete && (
                   <div className="mt-2 pt-2" style={{ borderTop: "1px solid var(--edge)" }}>
-                    <div className="font-mono2 text-[9px] uppercase tracking-[.16em] mb-1.5" style={{ color: "var(--mut)" }}>
+                    <div className="font-mono2 text-[11px] mb-1.5" style={{ color: "var(--mut)" }}>
                       {t("เซตสุดท้ายเหลือแรงอีกกี่ครั้ง", "Reps left in the tank on that last set")}
                     </div>
                     <div className="flex gap-1.5">
@@ -801,8 +775,8 @@ export default function TodayView() {
                             key={v}
                             className="flex-1 font-mono2 text-[11px] py-1.5"
                             style={{
-                              color: on ? "#050a18" : "var(--mut)",
-                              background: on ? "linear-gradient(180deg, var(--acc), var(--acc-2))" : "rgba(10,22,34,.9)",
+                              color: on ? "var(--on-acc)" : "var(--mut)",
+                              background: on ? "var(--acc)" : "var(--well)",
                               border: on ? "none" : "1px solid var(--edge)",
                               clipPath: "var(--cut-path-sm)",
                             }}
@@ -814,7 +788,7 @@ export default function TodayView() {
                         );
                       })}
                     </div>
-                    <p className="text-[10px] mt-1.5 leading-relaxed" style={{ color: "var(--dim)" }}>
+                    <p className="text-[11px] mt-1.5 leading-relaxed" style={{ color: "var(--dim)" }}>
                       {t(
                         "0 = หมดแรงจริง · 1-2 = กำลังดี · 3+ = เบาไป ครั้งหน้าขึ้นน้ำหนักได้",
                         "0 = true failure · 1-2 = the sweet spot · 3+ = too light, go heavier next time",
@@ -844,11 +818,11 @@ export default function TodayView() {
                 return (
                   <button
                     key={s}
-                    className="font-mono2 text-[10.5px] px-2.5 py-1.5 flex items-center gap-1.5"
+                    className="font-mono2 text-[11px] px-2.5 py-1.5 flex items-center gap-1.5"
                     style={{
                       color: done ? "var(--good)" : "var(--warn)",
-                      background: done ? "color-mix(in srgb, var(--good) 12%, transparent)" : "rgba(255,176,64,.10)",
-                      border: `1px solid ${done ? "color-mix(in srgb, var(--good) 38%, transparent)" : "rgba(255,176,64,.3)"}`,
+                      background: done ? "color-mix(in srgb, var(--good) 12%, transparent)" : "color-mix(in srgb, var(--warn) 10%, transparent)",
+                      border: `1px solid ${done ? "color-mix(in srgb, var(--good) 38%, transparent)" : "color-mix(in srgb, var(--warn) 38%, transparent)"}`,
                       clipPath: "var(--cut-path-sm)",
                     }}
                     onClick={() => {
@@ -867,7 +841,7 @@ export default function TodayView() {
 
           {pickMakeup ? (
             <div className="glass-inset p-2.5">
-              <div className="font-mono2 text-[9px] uppercase tracking-[.16em] mb-2" style={{ color: "var(--mut)" }}>
+              <div className="font-mono2 text-[11px] mb-2" style={{ color: "var(--mut)" }}>
                 {t("ดึงตารางวันไหนมาเล่น", "Which day do you want to pull in?")}
               </div>
               {makeupCandidates.length === 0 ? (
@@ -950,56 +924,6 @@ export default function TodayView() {
   );
 }
 
-function ProgressRing({ pct, done, total, allDone }: { pct: number; done: number; total: number; allDone: boolean }) {
-  const box = 78,
-    r = 31,
-    sw = 6,
-    c = box / 2,
-    circ = 2 * Math.PI * r;
-  return (
-    <div className={`relative shrink-0 ${allDone ? "pulse-cy rounded-full" : ""}`} style={{ width: box, height: box }}>
-      <svg width={box} height={box} viewBox={`0 0 ${box} ${box}`}>
-        <defs>
-          <linearGradient id="heroRing" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" style={{ stopColor: "var(--acc)" }} />
-            <stop offset="100%" style={{ stopColor: "var(--acc-2)" }} />
-          </linearGradient>
-        </defs>
-        <g style={{ transform: "rotate(-90deg)", transformOrigin: "center" }}>
-          <circle cx={c} cy={c} r={r} stroke="rgba(125,180,255,.10)" strokeWidth={sw} fill="none" />
-          <circle
-            cx={c}
-            cy={c}
-            r={r}
-            stroke="url(#heroRing)"
-            strokeWidth={sw}
-            fill="none"
-            strokeLinecap="round"
-            strokeDasharray={circ}
-            strokeDashoffset={circ * (1 - pct)}
-            style={{
-              transition: "stroke-dashoffset .6s cubic-bezier(.2,.7,.3,1)",
-              filter: allDone
-                ? "drop-shadow(0 0 7px color-mix(in srgb, var(--acc) 70%, transparent))"
-                : "drop-shadow(0 0 6px color-mix(in srgb, var(--acc) 47%, transparent))",
-            }}
-          />
-        </g>
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-        <span className="font-mono2 text-[18px] font-bold num-glow" style={{ color: allDone ? "var(--acc)" : "var(--ink)" }}>
-          {total ? done : "—"}
-        </span>
-        {total > 0 && (
-          <span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>
-            /{total}
-          </span>
-        )}
-      </div>
-    </div>
-  );
-}
-
 function Stepper({ val, unit, onDelta }: { val: number; unit: string; onDelta: (dir: number) => void }) {
   return (
     <div className="glass-inset flex items-center flex-1 min-w-0 overflow-hidden">
@@ -1011,7 +935,7 @@ function Stepper({ val, unit, onDelta }: { val: number; unit: string; onDelta: (
         −
       </button>
       <span className="flex-1 text-center font-mono2 text-[13.5px] font-bold min-w-0 truncate">{val}</span>
-      <span className="font-mono2 text-[8.5px] pr-1.5 shrink-0" style={{ color: "var(--dim)" }}>
+      <span className="font-mono2 text-[11px] pr-1.5 shrink-0" style={{ color: "var(--dim)" }}>
         {unit}
       </span>
       <button

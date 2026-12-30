@@ -43,7 +43,7 @@ function InstallSteps({ direct }: { direct: boolean }) {
 
   if (!lines.length) return null;
   return (
-    <ol className="glass-inset px-3 py-2.5 text-[11.5px] leading-relaxed" style={{ color: "var(--mut)" }}>
+    <ol className="glass-inset px-3 py-2.5 text-[12.5px] leading-relaxed" style={{ color: "var(--mut)" }}>
       {lines.map((l, i) => (
         <li key={i} className="flex gap-2 py-[2px]">
           <span className="font-mono2 shrink-0" style={{ color: "var(--acc)" }}>
@@ -61,7 +61,7 @@ function InstallReason() {
   // ใช้ isIOS() ไม่ใช่ platform เพราะคนเปิดผ่านไลน์บน iPhone ก็โดนกฎ 7 วันเหมือนกัน
   const ios = isIOS();
   return (
-    <p className="text-[11.5px] leading-relaxed mt-1" style={{ color: ios ? "var(--warn)" : "var(--mut)" }}>
+    <p className="text-[12.5px] leading-relaxed mt-1" style={{ color: ios ? "var(--warn)" : "var(--mut)" }}>
       {ios
         ? t(
             "⚠️ ถ้าไม่เพิ่ม ประวัติการฝึกอาจถูกลบเมื่อไม่ได้เปิดแอปเกิน 7 วัน — เป็นข้อจำกัดของ iPhone ไม่ใช่ของแอป",
@@ -95,7 +95,7 @@ export default function InstallPrompt({ onDone }: { onDone: () => void }) {
       className="glass p-4 mb-3 rise"
       style={{
         borderColor: "color-mix(in srgb, var(--warn) 40%, transparent)",
-        background: "linear-gradient(160deg, color-mix(in srgb, var(--warn) 7%, transparent), rgba(6,12,22,.6))",
+        background: "linear-gradient(160deg, color-mix(in srgb, var(--warn) 7%, transparent), var(--well))",
       }}
     >
       <div className="flex items-start gap-2.5 mb-2.5">
@@ -140,7 +140,7 @@ export function InstallCard() {
             <div className="font-disp font-bold text-[13px]" style={{ color: "var(--acc)" }}>
               {t("ติดตั้งลงหน้าจอโฮมแล้ว", "Installed on your home screen")}
             </div>
-            <p className="text-[11.5px] mt-0.5" style={{ color: "var(--mut)" }}>
+            <p className="text-[12.5px] mt-0.5" style={{ color: "var(--mut)" }}>
               {t("ข้อมูลปลอดภัยจากการถูกล้างอัตโนมัติแล้ว", "Your data is now safe from automatic clearing.")}
             </p>
           </div>

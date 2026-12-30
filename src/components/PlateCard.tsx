@@ -30,7 +30,7 @@ export default function PlateCard() {
     <div className="glass p-4 mb-2.5">
       <Kicker
         right={
-          <button className="font-mono2 text-[9px]" style={{ color: "var(--dim)" }} onClick={() => setOpen(false)}>
+          <button className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }} onClick={() => setOpen(false)}>
             {t("ปิด", "Close")}
           </button>
         }
@@ -57,7 +57,7 @@ export default function PlateCard() {
             value={w}
             onCommit={setW}
           />
-          <div className="font-mono2 text-[9px] -mt-1" style={{ color: "var(--dim)" }}>
+          <div className="font-mono2 text-[11px] -mt-1" style={{ color: "var(--dim)" }}>
             {countsBar(data) ? t("รวมบาร์", "bar included") : t("น้ำหนักแผ่นรวม", "plates only")} · kg
           </div>
         </div>
@@ -77,7 +77,7 @@ export default function PlateCard() {
         </p>
       ) : list.length ? (
         <>
-          <div className="font-mono2 text-[9px] uppercase tracking-[.16em] mb-2" style={{ color: "var(--mut)" }}>
+          <div className="font-mono2 text-[11px] mb-2" style={{ color: "var(--mut)" }}>
             {t(`ใส่ข้างละ ${perSide} kg`, `${perSide} kg per side`)}
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -97,7 +97,7 @@ export default function PlateCard() {
             ))}
           </div>
           {leftover > 0.01 && (
-            <p className="text-[10.5px] mt-2" style={{ color: "var(--warn)" }}>
+            <p className="text-[11px] mt-2" style={{ color: "var(--warn)" }}>
               {t(
                 `ขาดอีก ${(leftover * 2).toFixed(1)} kg — แผ่นที่มีใส่ได้ไม่ลงตัวพอดี`,
                 `${(leftover * 2).toFixed(1)} kg short — your plates can't hit this exactly`,

@@ -6,7 +6,7 @@ import { Kicker } from "./ui";
 
 // ระดับความเข้มของ heatmap อิงสี accent (color-mix ให้เปลี่ยนสีตามธีม)
 const LEVEL_FILL = [
-  "rgba(125,180,255,.07)",
+  "var(--edge)",
   "color-mix(in srgb, var(--acc) 25%, transparent)",
   "color-mix(in srgb, var(--acc) 45%, transparent)",
   "color-mix(in srgb, var(--acc) 72%, transparent)",
@@ -34,7 +34,7 @@ export default function StreakCard() {
 
   return (
     <div className="glass p-4 mb-3">
-      <Kicker right={<span className="font-mono2 text-[9.5px]" style={{ color: "var(--dim)" }}>{t(`${WEEKS} สัปดาห์ล่าสุด`, `Last ${WEEKS} weeks`)}</span>}>
+      <Kicker right={<span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>{t(`${WEEKS} สัปดาห์ล่าสุด`, `Last ${WEEKS} weeks`)}</span>}>
         {t("สตรีคการฝึก", "Training streak")}
       </Kicker>
 
@@ -46,9 +46,8 @@ export default function StreakCard() {
               ? {
                   background: "linear-gradient(160deg, var(--acc-18), color-mix(in srgb, var(--blue) 6%, transparent))",
                   border: "1px solid color-mix(in srgb, var(--acc) 24%, transparent)",
-                  boxShadow: "0 0 22px -6px var(--acc-40), inset 0 1px 0 #bfe6ff1a",
                 }
-              : { background: "#08111ccc", border: "1px solid var(--edge)" }
+              : { background: "var(--well)", border: "1px solid var(--edge)" }
           }
         >
           <div
@@ -60,12 +59,12 @@ export default function StreakCard() {
           >
             {streak.current}
           </div>
-          <div className="font-mono2 text-[9px] mt-1.5" style={{ color: "var(--mut)" }}>
+          <div className="font-mono2 text-[11px] mt-1.5" style={{ color: "var(--mut)" }}>
             {t("วันต่อเนื่อง", "day streak")}
             {streak.current > 0 ? " 🔥" : ""}
           </div>
         </div>
-        <div className="flex-1 text-[11.5px] leading-relaxed" style={{ color: "var(--mut)" }}>
+        <div className="flex-1 text-[12.5px] leading-relaxed" style={{ color: "var(--mut)" }}>
           <div>
             {t("สถิติสูงสุด", "Best")} <b style={{ color: "var(--ink)" }}>{streak.best}</b> {plural(streak.best, "วัน", "day")}
           </div>
@@ -73,7 +72,7 @@ export default function StreakCard() {
             {t("สัปดาห์นี้ฝึกแล้ว", "This week")} <b style={{ color: "var(--cyan)" }}>{streak.trainedThisWeek}</b>{" "}
             {plural(streak.trainedThisWeek, "วัน", "day")}
           </div>
-          <div className="text-[10px] mt-1 leading-relaxed" style={{ color: "var(--dim)" }}>
+          <div className="text-[11px] mt-1 leading-relaxed" style={{ color: "var(--dim)" }}>
             {t(
               "นับเฉพาะวันที่ฝึกจริง · วันพักไม่บวกแต่ไม่ตัด · พลาดวันฝึกแล้วชดเชยครบทีหลัง ถือว่าไม่ขาด",
               "Only real training days count · rest days neither add nor break it · make up a missed day in full and the streak holds",
@@ -91,7 +90,7 @@ export default function StreakCard() {
               y={9}
               fontSize={8.5}
               fill="var(--dim)"
-              fontFamily="JetBrains Mono, monospace"
+              fontFamily="Saira Semi Condensed, sans-serif"
             >
               {m.label}
             </text>
@@ -103,7 +102,7 @@ export default function StreakCard() {
               y={18 + 9 + d.row * (CELL + GAP)}
               fontSize={8.5}
               fill="var(--dim)"
-              fontFamily="JetBrains Mono, monospace"
+              fontFamily="Saira Semi Condensed, sans-serif"
             >
               {d.label}
             </text>
@@ -132,7 +131,7 @@ export default function StreakCard() {
           )}
         </svg>
       </div>
-      <div className="flex items-center justify-end gap-1.5 mt-2 font-mono2 text-[9px]" style={{ color: "var(--dim)" }}>
+      <div className="flex items-center justify-end gap-1.5 mt-2 font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>
         {t("น้อย", "Less")}
         {LEVEL_FILL.map((f, i) => (
           <span key={i} className="inline-block w-[10px] h-[10px] rounded-[3px]" style={{ background: f }} />

@@ -72,11 +72,11 @@ export default function DayNote({ date = todayStr() }: { date?: string }) {
     <div className="glass p-4 mb-2.5">
       <div className="panel-head">
         <span className="mark" />
-        <span className="font-mono2 text-[8.5px] uppercase tracking-[.28em] shrink-0" style={{ color: "#c9d6ff" }}>
+        <span className="panel-title shrink-0">
           {t("โน้ตของวัน", "Session note")}
         </span>
         <span className="flex-1 min-w-[6px]" />
-        <span className="font-mono2 text-[8.5px]" style={{ color: "var(--dim)" }}>
+        <span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>
           {text.length}/2000
         </span>
         {/* ลบโน้ตของวันนี้ทิ้ง — ถามยืนยันก่อนเพราะกู้กลับไม่ได้ */}
@@ -117,7 +117,7 @@ export default function DayNote({ date = todayStr() }: { date?: string }) {
         onChange={(e) => onChange(e.target.value)}
         onBlur={commit}
       />
-      <p className="text-[10.5px] mt-1.5 leading-relaxed" style={{ color: "var(--dim)" }}>
+      <p className="text-[11px] mt-1.5 leading-relaxed" style={{ color: "var(--dim)" }}>
         {t(
           "บันทึกอัตโนมัติระหว่างพิมพ์ · ปิดช่องได้โดยโน้ตไม่หาย · ย้อนดูได้ที่แท็บก้าวหน้า",
           "Saves as you type · closing the box keeps the note · read them back on the Progress tab",

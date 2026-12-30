@@ -272,12 +272,12 @@ const RestTimer = forwardRef<RestTimerHandle>((_props, ref) => {
         {/* แถบหัว = ที่จับสำหรับลากด้วย (ลากได้ทั้งใบอยู่แล้ว แต่หัวเป็นจุดที่นิ้วหาเจอง่ายสุด) */}
         <div className="panel-head flush">
           <span className="mark" />
-          <span className="font-mono2 text-[8.5px] uppercase tracking-[.28em] shrink-0" style={{ color: "#c9d6ff" }}>
+          <span className="panel-title shrink-0">
             Rest Timer
           </span>
           <span className="flex-1 min-w-[6px]" />
           {label && (
-            <span className="font-mono2 text-[8.5px] max-w-[110px] truncate" style={{ color: "var(--dim)" }}>
+            <span className="font-mono2 text-[11px] max-w-[110px] truncate" style={{ color: "var(--dim)" }}>
               {label}
             </span>
           )}
@@ -293,10 +293,10 @@ const RestTimer = forwardRef<RestTimerHandle>((_props, ref) => {
 
         <div className="px-3 pt-2.5 pb-3">
           <div className="text-center">
-            <div className="font-mono2 text-[7.5px] tracking-[.3em]" style={{ color: "var(--dim)" }}>
+            <div className="font-mono2 text-[7.5px] " style={{ color: "var(--dim)" }}>
               REMAINING
             </div>
-            <div className="font-mono2 font-bold text-[34px] leading-none mt-1 num-glow" style={{ color: "var(--ink)" }}>
+            <div className="font-mono2 font-bold text-[34px] leading-none mt-1" style={{ color: "var(--ink)" }}>
               {mins}:{String(remainingSec % 60).padStart(2, "0")}
             </div>
           </div>

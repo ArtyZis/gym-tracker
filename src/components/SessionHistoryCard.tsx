@@ -74,7 +74,7 @@ export default function SessionHistoryCard() {
     <div className="glass p-4 mb-3">
       <Kicker
         right={
-          <span className="font-mono2 text-[9px]" style={{ color: "var(--dim)" }}>
+          <span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>
             {t(`${days.length} วันที่มีโน้ต`, `${days.length} ${plural(days.length, "วัน", "day")} with notes`)}
           </span>
         }
@@ -90,11 +90,11 @@ export default function SessionHistoryCard() {
             <button
               key={d.date}
               onClick={() => setPicked(d.date)}
-              className="font-mono2 text-[10.5px] shrink-0 cut-sm"
+              className="font-mono2 text-[11px] shrink-0 cut-sm"
               style={{
                 padding: "6px 10px",
-                background: on ? "linear-gradient(180deg, var(--acc), var(--acc-2))" : "rgba(10,20,31,.6)",
-                color: on ? "#050a18" : "var(--mut)",
+                background: on ? "var(--acc)" : "var(--well)",
+                color: on ? "var(--on-acc)" : "var(--mut)",
                 border: on ? "none" : "1px solid var(--edge)",
               }}
             >
@@ -109,7 +109,7 @@ export default function SessionHistoryCard() {
           <span className="font-mono2 text-[11px]" style={{ color: "var(--acc)" }}>
             {fmtFull(sel.date)}
           </span>
-          <span className="font-mono2 text-[10px]" style={{ color: "var(--mut)" }}>
+          <span className="font-mono2 text-[11px]" style={{ color: "var(--mut)" }}>
             {sel.sets > 0
               ? `${setsText(sel.sets)}${sel.volume > 0 ? ` · ${Math.round(sel.volume).toLocaleString()} kg` : ""}`
               : t("ไม่ได้ฝึก", "No training")}

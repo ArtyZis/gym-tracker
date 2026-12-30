@@ -2,7 +2,7 @@
 //
 // ทำไมต้องเทสต์: การ์ดวาดด้วย canvas ไม่มี layout engine มาช่วย ทุกพิกัดคือตัวเลขที่เขียนเอง
 // ถ้าคำนวณผิดจะเห็นก็ต่อเมื่อผู้ใช้แชร์รูปออกไปแล้ว — สายเกินแก้
-// เคสจริงที่พลาดมาแล้ว: ชื่อแรงค์ทับดาวใต้ตรา และรายการท่าล้นออกนอกการ์ด
+// เคสจริงที่พลาดมาแล้ว: ชื่อแรงค์ทับตรา และรายการท่าล้นออกนอกการ์ด
 //
 // รัน: .\node_modules\.bin\esbuild.cmd scripts/test-sharecard.mjs --bundle --platform=node --format=esm --outfile=t.mjs; node t.mjs
 
@@ -21,6 +21,7 @@ function makeCtx() {
     fillStyle: "", strokeStyle: "", font: "", textAlign: "", textBaseline: "",
     shadowColor: "", shadowBlur: 0, globalAlpha: 1, lineWidth: 1,
     createLinearGradient: () => grad,
+    arc() {},
     createRadialGradient: () => grad,
     fillText: (t, x, y) => texts.push({ t, x, y }),
     fillRect: noop, strokeRect: noop, beginPath: noop, moveTo: noop, lineTo: noop, closePath: noop,
@@ -53,7 +54,7 @@ function mk(names, bodyweight = 61.6) {
 }
 
 // ขอบเขตจริงของตรา (ต้องตรงกับค่าใน drawRankCard: EMB_CY / EMB_R)
-const EMB_BOTTOM = 320 + 118 + 118 * 0.36 + (118 / 44) * 6; // ดาวใต้ตรา + ระยะปลายดาว
+const EMB_BOTTOM = 320 + 150; // ขอบล่างของตราแผ่นน้ำหนัก (EMB_CY + EMB_R ใน share.ts)
 
 // สัดส่วนที่โซเชียลไม่ครอปทิ้ง — การ์ดต้องเป็นหนึ่งในนี้เท่านั้น
 const OK_RATIOS = [1.25, 1.3333]; // 4:5 · 3:4
@@ -67,7 +68,7 @@ function check(label, data) {
   console.log(`\n── ${label} · การ์ด ${c.width}×${c.height} · ข้อความล่างสุด y=${lowest} ──`);
   const ratio = c.height / c.width;
   ok(`${label}: ข้อความไม่ล้นการ์ด`, lowest <= c.height - 40, `y=${lowest} สูง=${c.height}`);
-  ok(`${label}: ไม่มีข้อความทับตรา/ดาว`, firstBelowEmblem > EMB_BOTTOM, `ข้อความแรกใต้ตรา y=${firstBelowEmblem} ตราจบที่ ${EMB_BOTTOM.toFixed(1)}`);
+  ok(`${label}: ไม่มีข้อความทับตรา`, firstBelowEmblem > EMB_BOTTOM, `ข้อความแรกใต้ตรา y=${firstBelowEmblem} ตราจบที่ ${EMB_BOTTOM.toFixed(1)}`);
   ok(`${label}: สัดส่วนเป็นค่ามาตรฐาน`, OK_RATIOS.some((r) => Math.abs(ratio - r) < 0.01), `ได้ ${ratio.toFixed(3)}`);
   return c.height;
 }

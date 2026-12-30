@@ -25,8 +25,8 @@ function Pick({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       className="font-mono2 text-[11px] px-3 py-2 rounded-full transition-all"
       style={
         on
-          ? { background: "linear-gradient(180deg, var(--acc), var(--acc-2))", color: "#03131C", fontWeight: 700, boxShadow: "0 0 10px var(--acc-40)" }
-          : { background: "rgba(120,180,255,.05)", border: "1px solid var(--edge)", color: "var(--mut)" }
+          ? { background: "var(--acc)", color: "var(--on-acc)", fontWeight: 700 }
+          : { background: "var(--edge)", border: "1px solid var(--edge)", color: "var(--mut)" }
       }
     >
       {children}
@@ -46,7 +46,7 @@ export default function ProfileCard() {
 
   return (
     <div className="glass p-4 mb-3">
-      <Kicker right={<span className="font-mono2 text-[9px]" style={{ color: "var(--dim)" }}>{t("ใช้ตอนวิเคราะห์", "used by the analyzer")}</span>}>
+      <Kicker right={<span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>{t("ใช้ตอนวิเคราะห์", "used by the analyzer")}</span>}>
         {t("โปรไฟล์การฝึก", "Training profile")}
       </Kicker>
 
@@ -103,7 +103,7 @@ export default function ProfileCard() {
         <div className="text-[12.5px] mb-2" style={{ color: "var(--ink)" }}>{t("ข้อจำกัดต่อครั้ง", "Per-session limits")}</div>
         <div className="flex gap-2">
           <label className="flex-1">
-            <span className="block font-mono2 text-[9.5px] mb-1" style={{ color: "var(--mut)" }}>{t("เวลาสูงสุด (นาที)", "Max time (min)")}</span>
+            <span className="block font-mono2 text-[11px] mb-1" style={{ color: "var(--mut)" }}>{t("เวลาสูงสุด (นาที)", "Max time (min)")}</span>
             <NumberField
               className="w-full px-3 py-2 text-[14px]"
               value={timeCap}
@@ -113,7 +113,7 @@ export default function ProfileCard() {
             />
           </label>
           <label className="flex-1">
-            <span className="block font-mono2 text-[9.5px] mb-1" style={{ color: "var(--mut)" }}>{t("เซตสูงสุด", "Max sets")}</span>
+            <span className="block font-mono2 text-[11px] mb-1" style={{ color: "var(--mut)" }}>{t("เซตสูงสุด", "Max sets")}</span>
             <NumberField
               className="w-full px-3 py-2 text-[14px]"
               value={maxSets}
@@ -124,7 +124,7 @@ export default function ProfileCard() {
           </label>
         </div>
         <button
-          className="btn-gh w-full !py-2 !text-[11.5px] mt-2.5"
+          className="btn-gh w-full !py-2 !text-[12.5px] mt-2.5"
           onClick={() => {
             update((d) => { d.profile = undefined; d.constraints = undefined; });
             toast(t("คืนค่าเริ่มต้นแล้ว", "Reset to defaults"));
@@ -162,14 +162,14 @@ export function DayEquipmentCard() {
     <div className="glass p-4 mb-3">
       <Kicker
         right={
-          <span className="font-mono2 text-[9px]" style={{ color: "var(--dim)" }}>
+          <span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>
             {t(`${days.length} วันฝึก`, `${days.length} training ${days.length === 1 ? "day" : "days"}`)}
           </span>
         }
       >
         {t("อุปกรณ์แต่ละวัน", "Equipment by day")}
       </Kicker>
-      <p className="text-[11.5px] -mt-1 mb-3 leading-relaxed" style={{ color: "var(--mut)" }}>
+      <p className="text-[12.5px] -mt-1 mb-3 leading-relaxed" style={{ color: "var(--mut)" }}>
         {t(
           "บอกว่าวันไหนอยู่ยิม วันไหนอยู่บ้าน — ระบบจะไม่เสนอท่าที่วันนั้นไม่มีอุปกรณ์ทำ",
           "Tell it which days you're at the gym and which you're home — it won't suggest lifts you can't do that day",
@@ -194,21 +194,21 @@ export function DayEquipmentCard() {
             >
               <span
                 className="font-mono2 text-[11px] font-bold shrink-0 rounded-lg px-2 py-1"
-                style={{ color: "#031420", background: "linear-gradient(180deg, var(--acc), var(--acc-2))" }}
+                style={{ color: "var(--on-acc)", background: "var(--acc)" }}
               >
                 {slotName(data, day)}
               </span>
               <span className="flex-1 min-w-0 text-[12px] truncate" style={{ color: isDefault ? "var(--dim)" : "var(--ink)" }}>
                 {isDefault ? t("มีครบทุกอย่าง (ค่าเริ่มต้น)", "Everything available (default)") : equipPresetLabel(equip)}
               </span>
-              <span className="font-mono2 text-[10px] shrink-0" style={{ color: "var(--acc)" }}>
+              <span className="font-mono2 text-[11px] shrink-0" style={{ color: "var(--acc)" }}>
                 {open ? t("ปิด", "Close") : t("แก้", "Edit")}
               </span>
             </button>
 
             {open && (
               <div className="glass-inset mt-1 p-3">
-                <div className="font-mono2 text-[9px] uppercase tracking-[.16em] mb-2" style={{ color: "var(--mut)" }}>
+                <div className="font-mono2 text-[11px] mb-2" style={{ color: "var(--mut)" }}>
                   {t("เลือกชุดสำเร็จรูป", "Pick a preset")}
                 </div>
                 <div className="flex flex-wrap gap-1.5 mb-3">
@@ -228,7 +228,7 @@ export function DayEquipmentCard() {
                   ))}
                 </div>
 
-                <div className="font-mono2 text-[9px] uppercase tracking-[.16em] mb-2" style={{ color: "var(--mut)" }}>
+                <div className="font-mono2 text-[11px] mb-2" style={{ color: "var(--mut)" }}>
                   {t("หรือเลือกเอง", "Or pick your own")}
                 </div>
                 <div className="flex flex-wrap gap-1.5">

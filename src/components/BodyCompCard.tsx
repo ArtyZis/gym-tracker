@@ -58,10 +58,10 @@ export default function BodyCompCard() {
 
   return (
     <div className="glass p-4 mb-3">
-      <div className="font-mono2 text-[9px] uppercase tracking-[.2em] mb-2.5" style={{ color: "var(--cyan-dim)" }}>
+      <div className="font-mono2 text-[11px] mb-2.5" style={{ color: "var(--cyan-dim)" }}>
         {t("สแกนร่างกาย · Body Composition", "Body composition scan")}
       </div>
-      <p className="text-[11.5px] mb-2.5" style={{ color: "var(--mut)" }}>
+      <p className="text-[12.5px] mb-2.5" style={{ color: "var(--mut)" }}>
         {t("กรอกจากเครื่องสแกน (Inbody, Accuniq ฯลฯ) — เก็บแยกจากน้ำหนักตัวเฉยๆ", "From a body scanner (InBody, Accuniq, etc.) — kept separate from plain bodyweight")}
       </p>
       <div className="grid grid-cols-2 gap-2 mb-2">
@@ -98,24 +98,24 @@ export default function BodyCompCard() {
 
       {musclePts.length > 0 && (
         <div className="mb-2">
-          <div className="flex justify-between font-mono2 text-[10px] mb-1">
+          <div className="flex justify-between font-mono2 text-[11px] mb-1">
             <span style={{ color: "var(--mut)" }}>{t("กล้ามเนื้อลาย", "Skeletal muscle")}</span>
             <span style={{ color: "var(--good)" }}>{musclePts[musclePts.length - 1]} kg</span>
           </div>
-          <Spark pts={musclePts.slice(-12)} color="#4ADE9C" />
+          <Spark pts={musclePts.slice(-12)} color="var(--good)" />
         </div>
       )}
       {fatPts.length > 0 && (
         <div>
-          <div className="flex justify-between font-mono2 text-[10px] mb-1">
+          <div className="flex justify-between font-mono2 text-[11px] mb-1">
             <span style={{ color: "var(--mut)" }}>{t("ไขมัน", "Body fat")}</span>
             <span style={{ color: "var(--warn)" }}>{fatPts[fatPts.length - 1]}%</span>
           </div>
-          <Spark pts={fatPts.slice(-12)} color="#FFC15E" />
+          <Spark pts={fatPts.slice(-12)} color="var(--warn)" />
         </div>
       )}
       {scans.length === 0 && (
-        <p className="text-center text-[11.5px] py-1" style={{ color: "var(--dim)" }}>
+        <p className="text-center text-[12.5px] py-1" style={{ color: "var(--dim)" }}>
           {t("ยังไม่มีผลสแกน — บันทึกครั้งแรกเพื่อเริ่มดูแนวโน้ม", "No scans yet — save your first one to start seeing a trend")}
         </p>
       )}
@@ -124,7 +124,7 @@ export default function BodyCompCard() {
 }
 
 const Label = ({ children }: { children: string }) => (
-  <label className="block font-mono2 text-[9.5px] uppercase tracking-[.1em] mb-1" style={{ color: "var(--mut)" }}>
+  <label className="block font-mono2 text-[11px] mb-1" style={{ color: "var(--mut)" }}>
     {children}
   </label>
 );

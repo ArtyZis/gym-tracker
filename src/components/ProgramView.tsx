@@ -30,20 +30,20 @@ export default function ProgramView() {
               <div className="flex items-center gap-2.5 min-w-0">
                 <span
                   className="font-mono2 text-[11px] font-bold shrink-0 rounded-lg px-2.5 py-[5px]"
-                  style={{ color: "#031420", background: "linear-gradient(180deg, var(--acc), var(--acc-2))", boxShadow: "0 0 12px -3px var(--acc)" }}
+                  style={{ color: "var(--on-acc)", background: "var(--acc)" }}
                 >
                   {slotShort(data, d)}
                 </span>
                 <div className="min-w-0">
                   <div className="font-disp font-bold text-[15px] leading-none">{slotName(data, d)}</div>
                   {data.dayLabels[d] && (
-                    <div className="text-[11px] mt-[2px]" style={{ color: "#7fb0d0" }}>
+                    <div className="text-[11px] mt-[2px]" style={{ color: "var(--mut)" }}>
                       {data.dayLabels[d]}
                     </div>
                   )}
                 </div>
               </div>
-              <span className="font-mono2 text-[9.5px] text-right shrink-0 leading-snug" style={{ color: "var(--cyan-dim)" }}>
+              <span className="font-mono2 text-[11px] text-right shrink-0 leading-snug" style={{ color: "var(--cyan-dim)" }}>
                 {exText(exs.length)}
                 <br />
                 {setsText(sets)}
@@ -56,7 +56,7 @@ export default function ProgramView() {
                   className="flex items-baseline gap-2.5 py-2"
                   style={i ? { borderTop: "1px dashed var(--edge)" } : undefined}
                 >
-                  <span className="text-[13.5px]" style={{ color: "#dbe9f7" }}>
+                  <span className="text-[13.5px]" style={{ color: "var(--ink)" }}>
                     {e.name}
                   </span>
                   <span className="flex-1 border-b border-dotted" style={{ borderColor: "var(--edge)", transform: "translateY(-3px)" }} />
@@ -73,7 +73,7 @@ export default function ProgramView() {
         <div className="glass-inset flex items-center justify-center gap-2" style={{ padding: "12px 14px" }}>
           <span className="text-[13px]">🌙</span>
           <span className="text-[12px]" style={{ color: "var(--mut)" }}>
-            {t("วันพัก", "Rest days")} · <b style={{ color: "#dbe9f7" }}>{restDays.map((d) => slotName(data, d)).join(" · ")}</b>
+            {t("วันพัก", "Rest days")} · <b style={{ color: "var(--ink)" }}>{restDays.map((d) => slotName(data, d)).join(" · ")}</b>
           </span>
         </div>
       )}
@@ -83,11 +83,11 @@ export default function ProgramView() {
           ซึ่งน่ากลัวเพราะผู้ใช้เห็นท่าหายไปเฉยๆ แล้วนึกว่าโดนลบ
           แสดงไว้ตรงนี้ให้รู้ว่ายังอยู่ พร้อมบอกวิธีเอากลับมาใช้ */}
       {outsideDays.length > 0 && (
-        <div className="glass p-4 mt-3" style={{ borderColor: "rgba(255,193,94,.32)" }}>
-          <Kicker right={<span className="font-mono2 text-[9px]" style={{ color: "var(--warn)" }}>{t("ไม่ถูกนับ", "not counted")}</span>}>
+        <div className="glass p-4 mt-3" style={{ borderColor: "color-mix(in srgb, var(--warn) 38%, transparent)" }}>
+          <Kicker right={<span className="font-mono2 text-[11px]" style={{ color: "var(--warn)" }}>{t("ไม่ถูกนับ", "not counted")}</span>}>
             {t("ท่าที่อยู่นอกรอบ", "Exercises outside the cycle")}
           </Kicker>
-          <p className="text-[11.5px] -mt-1 mb-2.5 leading-relaxed" style={{ color: "var(--mut)" }}>
+          <p className="text-[12.5px] -mt-1 mb-2.5 leading-relaxed" style={{ color: "var(--mut)" }}>
             {t(
               `รอบตอนนี้ยาว ${cycleLen(data)} วัน — ท่าเหล่านี้อยู่ช่องที่เกินรอบ ยังไม่หายไปไหน แต่จะไม่ถูกนับในคะแนนและไม่ขึ้นในแท็บวันนี้ · ขยายรอบหรือย้ายท่าได้ที่แท็บจัดการ`,
               `Your cycle is ${cycleLen(data)} days long — these sit in slots past the end. Nothing is deleted, but they don't count toward your score and won't show up on Today · lengthen the cycle or move them on the Manage tab.`,
@@ -95,7 +95,7 @@ export default function ProgramView() {
           </p>
           {outsideDays.map((d) => (
             <div key={d} className="mb-2 last:mb-0">
-              <div className="font-mono2 text-[10px] mb-1" style={{ color: "var(--warn)" }}>
+              <div className="font-mono2 text-[11px] mb-1" style={{ color: "var(--warn)" }}>
                 {t(`วันที่ ${DAYS.indexOf(d) + 1}`, `Day ${DAYS.indexOf(d) + 1}`)}
               </div>
               {exercisesForDay(data, d).map((ex) => (
@@ -103,7 +103,7 @@ export default function ProgramView() {
                   <span className="truncate" style={{ color: "var(--mut)" }}>
                     {ex.name}
                   </span>
-                  <span className="font-mono2 text-[10px] shrink-0" style={{ color: "var(--dim)" }}>
+                  <span className="font-mono2 text-[11px] shrink-0" style={{ color: "var(--dim)" }}>
                     {repTargetText(ex)}
                   </span>
                 </div>

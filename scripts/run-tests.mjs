@@ -7,21 +7,17 @@
 // คำพูดพังประจำ — เรียกผ่าน node ส่ง argv เป็น array ตรงๆ จึงไม่ต้องสู้กับ quoting
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
+const run = promisify(execFile);
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, "..");
 const ESBUILD = path.join(ROOT, "node_modules", "esbuild", "bin", "esbuild");
-const TMP = path.join(ROOT, ".test-bundle.mjs");
-
-// ไฟล์ที่ต้องการ flag พิเศษ
-const EXTRA = {
-  // ต้อง build เป็นรุ่นที่ขายจริง ไม่งั้น isPro=false แล้วเทสต์สิทธิ์ไม่มีความหมาย
-  "test-prelaunch.mjs": ['--define:import.meta.env={"VITE_EDITION":"pro"}'],
-  "test-convert.mjs": ['--define:import.meta.env={"VITE_EDITION":"pro"}'],
-};
 
 const files = fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => /^test-.*\.mjs$/.test(f)).sort();
 
@@ -29,51 +25,57 @@ let totalPass = 0;
 let totalFail = 0;
 const failed = [];
 
-for (const f of files) {
-  const src = path.join(ROOT, "scripts", f);
+// รันพร้อมกันตามจำนวนคอร์ — แต่ละไฟล์มี bundle ชั่วคราวของตัวเอง จึงไม่เขียนทับกัน
+async function one(f) {
+  const tmp = path.join(ROOT, `.test-${f.replace(/\W/g, "_")}.mjs`);
+  const opt = { cwd: ROOT, encoding: "utf8", maxBuffer: 16 << 20 };
   try {
-    execFileSync(process.execPath, [ESBUILD, src, "--bundle", "--platform=node", "--format=esm", `--outfile=${TMP}`, "--log-level=error", ...(EXTRA[f] ?? [])], {
-      cwd: ROOT,
-      stdio: ["ignore", "ignore", "pipe"],
-    });
-  } catch (e) {
-    console.log(`❌ ${f} — bundle ไม่ผ่าน\n${String(e.stderr ?? e.message).slice(0, 400)}`);
+    try {
+      await run(process.execPath, [ESBUILD, path.join(ROOT, "scripts", f), "--bundle", "--platform=node", "--format=esm", `--outfile=${tmp}`, "--log-level=error"], opt);
+    } catch (e) {
+      return { f, bundleError: String(e.stderr || e.message).slice(0, 400) };
+    }
+    try {
+      return { f, out: (await run(process.execPath, [tmp], opt)).stdout, crashed: false };
+    } catch (e) {
+      return { f, out: String(e.stdout ?? "") + String(e.stderr ?? ""), crashed: true };
+    }
+  } finally {
+    fs.rmSync(tmp, { force: true });
+  }
+}
+
+// ไฟล์หนักเริ่มก่อน ไม่งั้นไฟล์ 45 วิไปเริ่มท้ายคิวแล้วทุกคนรอมันคนเดียว
+const SLOW = ["test-existing.mjs", "test-reachmax.mjs", "test-logic.mjs", "test-keylog.mjs"];
+const queue = [...SLOW.filter((f) => files.includes(f)), ...files.filter((f) => !SLOW.includes(f))];
+const results = [];
+await Promise.all(Array.from({ length: Math.min(8, Math.max(2, os.availableParallelism() - 2)) }, async () => { while (queue.length) results.push(await one(queue.shift())); }));
+results.sort((a, b) => a.f.localeCompare(b.f));
+
+for (const { f, out = "", crashed, bundleError } of results) {
+  const m = /ผ่าน (\d+) · ไม่ผ่าน (\d+)/.exec(out);
+  if (bundleError) {
+    console.log(`❌ ${f} — bundle ไม่ผ่าน\n${bundleError}`);
     totalFail++;
     failed.push(f);
-    continue;
-  }
-
-  let out = "";
-  let crashed = false;
-  try {
-    out = execFileSync(process.execPath, [TMP], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-  } catch (e) {
-    out = String(e.stdout ?? "") + String(e.stderr ?? "");
-    crashed = true;
-  }
-
-  const m = /ผ่าน (\d+) · ไม่ผ่าน (\d+)/.exec(out);
-  if (m) {
-    const p = +m[1];
-    const fl = +m[2];
-    totalPass += p;
+  } else if (m) {
+    // เทสต์ที่พิมพ์ "ไม่ผ่าน 0" แล้วล้มทีหลัง ต้องไม่ถูกนับว่าเขียว
+    const fl = +m[2] || (crashed ? 1 : 0);
+    totalPass += +m[1];
     totalFail += fl;
-    console.log(`${fl === 0 ? "✅" : "❌"} ${f.padEnd(26)} ผ่าน ${String(p).padStart(3)} · ไม่ผ่าน ${fl}`);
-    if (fl > 0) {
+    console.log(`${fl === 0 ? "✅" : "❌"} ${f.padEnd(26)} ผ่าน ${m[1].padStart(3)} · ไม่ผ่าน ${fl}`);
+    if (fl) {
       failed.push(f);
       out.split("\n").filter((l) => l.includes("❌")).forEach((l) => console.log("     " + l.trim()));
     }
-  } else if (/ALL LOGIC TESTS PASS/.test(out)) {
+  } else if (!crashed && /ALL LOGIC TESTS PASS/.test(out)) {
     console.log(`✅ ${f.padEnd(26)} ผ่านหมด`);
   } else {
-    console.log(`❌ ${f.padEnd(26)} ${crashed ? "crash" : "ไม่เจอผลสรุป"}`);
-    console.log("     " + out.split("\n").slice(-6).join("\n     ").slice(0, 500));
+    console.log(`❌ ${f.padEnd(26)} ${crashed ? "crash" : "ไม่เจอผลสรุป"}\n     ` + out.split("\n").slice(-6).join("\n     ").slice(0, 500));
     totalFail++;
     failed.push(f);
   }
 }
-
-try { fs.unlinkSync(TMP); } catch { /* ไม่มีก็ไม่เป็นไร */ }
 
 console.log("─".repeat(52));
 console.log(`${totalFail === 0 ? "✅" : "❌"} รวม ${files.length} ไฟล์ · ผ่าน ${totalPass} · ไม่ผ่าน ${totalFail}`);

@@ -100,7 +100,7 @@ export default function ImportProgramCard() {
     <div className="glass p-4 mb-3">
       <button className="w-full flex items-center justify-between" onClick={() => setOpen((o) => !o)}>
         <div className="text-left">
-          <div className="font-mono2 text-[9px] uppercase tracking-[.2em] mb-0.5" style={{ color: "var(--cyan-dim)" }}>
+          <div className="font-mono2 text-[11px] mb-0.5" style={{ color: "var(--cyan-dim)" }}>
             {t("นำเข้าโปรแกรมทีเดียว", "Import a whole program")}
           </div>
           <div className="text-[12px]" style={{ color: "var(--mut)" }}>
@@ -114,7 +114,7 @@ export default function ImportProgramCard() {
 
       {open && (
         <div className="mt-3">
-          <p className="text-[11.5px] leading-relaxed mb-2" style={{ color: "var(--mut)" }}>
+          <p className="text-[12.5px] leading-relaxed mb-2" style={{ color: "var(--mut)" }}>
             {t("พิมพ์วันเป็นหัวข้อ แล้วท่าบรรทัดละท่า เช่น", "Put the day as a heading, then one exercise per line — e.g.")}{" "}
             <b style={{ color: "var(--ink)" }}>Bench Press 4x8</b>, <b style={{ color: "var(--ink)" }}>Squat 5x5 100kg</b>,{" "}
             <b style={{ color: "var(--ink)" }}>Plank 3x45s</b>, <b style={{ color: "var(--ink)" }}>Pull-up 3xAMRAP</b>{" "}
@@ -122,22 +122,22 @@ export default function ImportProgramCard() {
           </p>
           <textarea
             className="w-full px-3 py-2.5 text-[12px] min-h-[130px] mb-2"
-            style={{ fontFamily: "JetBrains Mono", lineHeight: 1.5 }}
+            style={{ fontFamily: "Saira Semi Condensed, sans-serif", lineHeight: 1.5 }}
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder={example()}
           />
-          <button className="btn-gh w-full !py-2 !text-[11.5px] mb-3" onClick={() => setText(example())}>
+          <button className="btn-gh w-full !py-2 !text-[12.5px] mb-3" onClick={() => setText(example())}>
             {t("ลองใส่ตัวอย่าง", "Fill in an example")}
           </button>
 
           {parsed && (
             <div className="glass-inset p-3 mb-3">
               <div className="flex items-baseline justify-between mb-2">
-                <span className="font-mono2 text-[10px] uppercase tracking-[.15em]" style={{ color: "var(--cyan-dim)" }}>
+                <span className="font-mono2 text-[11px] " style={{ color: "var(--cyan-dim)" }}>
                   {t("พรีวิว", "Preview")}
                 </span>
-                <span className="font-mono2 text-[10px]" style={{ color: "var(--cyan)" }}>
+                <span className="font-mono2 text-[11px]" style={{ color: "var(--cyan)" }}>
                   {exText(parsed.exercises.length)} · {daysText(byDay.length)}
                 </span>
               </div>
@@ -154,7 +154,7 @@ export default function ImportProgramCard() {
                   {exs.map((ex, i) => (
                     <div key={i} className="flex items-baseline gap-2 py-0.5 text-[12px]">
                       <span className="flex-1 truncate">{ex.name}</span>
-                      <span className="font-mono2 text-[10.5px]" style={{ color: "var(--cyan)" }}>
+                      <span className="font-mono2 text-[11px]" style={{ color: "var(--cyan)" }}>
                         {ex.sets}×{repTargetText(ex as any)}
                         {ex.type === "weight" && ex.unit ? ` · ${ex.unit}` : ""}
                       </span>
@@ -181,7 +181,7 @@ export default function ImportProgramCard() {
               </button>
               <button
                 className="btn-gh flex-1 !py-2.5 !text-[12.5px]"
-                style={{ color: "var(--warn)", borderColor: "rgba(255,193,94,.4)" }}
+                style={{ color: "var(--warn)", borderColor: "color-mix(in srgb, var(--warn) 38%, transparent)" }}
                 onClick={() => {
                   if (
                     confirm(

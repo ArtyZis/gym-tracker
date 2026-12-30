@@ -105,7 +105,7 @@ export function Kicker({ children, right }: { children: ReactNode; right?: React
   return (
     <div className="panel-head">
       <span className="mark" />
-      <span className="font-mono2 text-[8.5px] uppercase tracking-[.28em] shrink-0" style={{ color: "#c9d6ff" }}>
+      <span className="panel-title min-w-0">
         {children}
       </span>
       <span className="flex-1 min-w-[6px]" />

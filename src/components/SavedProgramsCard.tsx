@@ -54,10 +54,10 @@ export default function SavedProgramsCard() {
   return (
     <div className="glass p-4 mb-3">
       <div className="flex items-center justify-between mb-2.5">
-        <div className="font-mono2 text-[9px] uppercase tracking-[.2em]" style={{ color: "var(--cyan-dim)" }}>
+        <div className="font-mono2 text-[11px] " style={{ color: "var(--cyan-dim)" }}>
           {t("โปรแกรมที่บันทึก", "Saved programs")}
         </div>
-        <span className="font-mono2 text-[10px]" style={{ color: "var(--dim)" }}>
+        <span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>
           {t(`${saved.length} ชุด`, `${saved.length} saved`)}
         </span>
       </div>
@@ -67,7 +67,7 @@ export default function SavedProgramsCard() {
       </button>
 
       {saved.length === 0 ? (
-        <p className="text-[11.5px]" style={{ color: "var(--dim)" }}>
+        <p className="text-[12.5px]" style={{ color: "var(--dim)" }}>
           {t(
             "บันทึกโปรแกรมที่ใช้อยู่ไว้เป็นชุด แล้วสลับไปมาได้ — เปลี่ยนโปรแกรมกี่ครั้งประวัติการฝึกก็ไม่หาย",
             "Save the program you're on and switch between them freely — swapping never loses your training history",
@@ -81,17 +81,17 @@ export default function SavedProgramsCard() {
             <div key={p.id} className="flex items-center gap-2.5 py-2.5 hairline first:border-0">
               <div className="flex-1 min-w-0">
                 <div className="text-[13.5px] font-semibold truncate">{p.name}</div>
-                <div className="font-mono2 text-[9.5px] mt-0.5" style={{ color: "var(--dim)" }}>
+                <div className="font-mono2 text-[11px] mt-0.5" style={{ color: "var(--dim)" }}>
                   {exText(p.exercises.length)} ·{" "}
                   {new Date(p.savedAt).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "2-digit" })}
                 </div>
               </div>
-              <button className="btn-gh !py-2 !px-3 !text-[11.5px] shrink-0" onClick={() => load(p)}>
+              <button className="btn-gh !py-2 !px-3 !text-[12.5px] shrink-0" onClick={() => load(p)}>
                 {t("ใช้", "Use")}
               </button>
               <button
                 className="w-8 h-8 rounded-lg shrink-0 text-[12.5px] flex items-center justify-center"
-                style={{ background: "rgba(6,12,22,.55)", border: "1px solid var(--edge)", color: "var(--bad)" }}
+                style={{ background: "var(--well)", border: "1px solid var(--edge)", color: "var(--bad)" }}
                 onClick={() => remove(p)}
               >
                 ✕

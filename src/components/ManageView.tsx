@@ -13,7 +13,6 @@ import { activeDays as slotsOf, slotName } from "../lib/loop";
 import { Kicker, NumberField, selectAllOnFocus } from "./ui";
 import { ACCENTS, accentUnlocked, resolveAccent } from "../lib/accent";
 import { computeStreak } from "../lib/streak";
-import { isPro } from "../lib/edition";
 import UpgradeCard from "./UpgradeCard";
 import { EXERCISE_COUNT, findTemplate, incFor, isMachineEx, searchExercises, tipOf, unitFor } from "../lib/exerciseDB";
 import { daysText, exText, isEN, setsText, t } from "../lib/i18n";
@@ -50,7 +49,7 @@ export default function ManageView() {
 
   return (
     <div className="rise">
-      {isPro && <UpgradeCard />}
+      <UpgradeCard />
 
       {/* เรียงจาก "ใช้บ่อย" ไป "ตั้งครั้งเดียวแล้วลืม"
           เดิมของที่ตั้งครั้งเดียว (นำเข้าโปรแกรม ตารางแบบรอบ ประเมินน้ำหนัก) อยู่บนสุด
@@ -86,7 +85,7 @@ export default function ManageView() {
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
             />
             {findTemplate(draft.name || "") && (
-              <p className="text-[11.5px] -mt-1.5 mb-2.5 leading-relaxed" style={{ color: "var(--mut)" }}>
+              <p className="text-[12.5px] -mt-1.5 mb-2.5 leading-relaxed" style={{ color: "var(--mut)" }}>
                 💡 {tipOf(findTemplate(draft.name || "")!)}
               </p>
             )}
@@ -276,7 +275,7 @@ export default function ManageView() {
                 <div key={ex.id} className="flex items-center gap-2 py-2 hairline first:border-0">
                   <div className="flex-1 min-w-0">
                     <span className="block text-[13.5px] leading-snug">{ex.name}</span>
-                    <span className="font-mono2 text-[9.5px]" style={{ color: "var(--dim)" }}>
+                    <span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>
                       {setsText(ex.sets)} · {repTargetText(ex)}
                     </span>
                   </div>
@@ -430,7 +429,7 @@ export default function ManageView() {
 
       <div className="glass p-4 mb-3">
         <Kicker>{t("แผ่นน้ำหนักที่ยิมคุณมี", "Plates your gym has")}</Kicker>
-        <p className="text-[11.5px] -mt-1 mb-3 leading-relaxed" style={{ color: "var(--mut)" }}>
+        <p className="text-[12.5px] -mt-1 mb-3 leading-relaxed" style={{ color: "var(--mut)" }}>
           {t(
             "ใช้กำหนดว่าระบบจะแนะนำให้ขึ้นน้ำหนักทีละเท่าไหร่ — ต้องเป็นตัวเลขที่ใส่แผ่นได้จริง",
             "Sets how big a jump we suggest — it has to be a number you can actually load",
@@ -443,10 +442,10 @@ export default function ManageView() {
             return (
               <button
                 key={p}
-                className="flex-1 font-mono2 text-[11.5px] py-2"
+                className="flex-1 font-mono2 text-[12.5px] py-2"
                 style={{
-                  color: on ? "#050a18" : "var(--mut)",
-                  background: on ? "linear-gradient(180deg, var(--acc), var(--acc-2))" : "rgba(10,20,31,.5)",
+                  color: on ? "var(--on-acc)" : "var(--mut)",
+                  background: on ? "var(--acc)" : "var(--well)",
                   border: on ? "none" : "1px solid var(--edge)",
                   clipPath: "var(--cut-path-sm)",
                 }}
@@ -461,7 +460,7 @@ export default function ManageView() {
             );
           })}
         </div>
-        <p className="text-[10.5px] mb-3 leading-relaxed" style={{ color: "var(--dim)" }}>
+        <p className="text-[11px] mb-3 leading-relaxed" style={{ color: "var(--dim)" }}>
           {t(
             `ใส่แผ่นทีละคู่เสมอ — เลือก ${data.settings.minPlateKg ?? 1.25} kg แปลว่าท่าบาร์เบลขยับได้ทีละ`,
             `Plates always go on in pairs — picking ${data.settings.minPlateKg ?? 1.25} kg means barbell lifts move in steps of`,
@@ -566,7 +565,7 @@ export default function ManageView() {
         </div>
         <textarea
           className="w-full px-3 py-2.5 text-[11px] min-h-[70px] mb-2"
-          style={{ fontFamily: "JetBrains Mono" }}
+          style={{ fontFamily: "Saira Semi Condensed, sans-serif" }}
           value={transferCode}
           onChange={(e) => setTransferCode(e.target.value)}
           placeholder={t("โค้ดจะขึ้นที่นี่ หรือวางโค้ดจากเครื่องอื่นเพื่อกู้คืน", "Your code appears here — or paste one from another device to restore")}
@@ -599,7 +598,7 @@ export default function ManageView() {
 
       <div className="glass p-4">
         <Kicker>{t("เริ่มใหม่หมด", "Start over")}</Kicker>
-        <p className="text-[11.5px] mb-2.5" style={{ color: "var(--mut)" }}>
+        <p className="text-[12.5px] mb-2.5" style={{ color: "var(--mut)" }}>
           {t(
             "ล้างท่า ประวัติ และข้อมูลทั้งหมดให้ว่างเปล่า (โปรแกรมที่บันทึกไว้ยังอยู่) — เริ่มสร้างโปรแกรมเองจากศูนย์",
             "Wipes every exercise, log, and setting back to empty (saved programs stay) — build your own from scratch",
@@ -627,7 +626,7 @@ export default function ManageView() {
 
       {/* เวอร์ชันที่กำลังใช้อยู่ — PWA อาจค้างเวอร์ชันเก่าไว้โดยผู้ใช้ไม่รู้ตัว
           มีตัวเลขให้ดูจะได้ตรวจได้ว่าที่เห็นตรงกับที่เพิ่ง deploy ไปไหม */}
-      <p className="text-center font-mono2 text-[9px] mt-4 mb-1" style={{ color: "var(--dim)" }}>
+      <p className="text-center font-mono2 text-[11px] mt-4 mb-1" style={{ color: "var(--dim)" }}>
         RANKFORGE v{__APP_VERSION__} · build {__BUILD_DATE__}
       </p>
     </div>
@@ -690,16 +689,15 @@ function AppearanceCard() {
   const { data, update, toast } = useApp();
   const current = resolveAccent(data.settings.accent).toLowerCase();
   const coachOn = data.settings.showCoachNotes !== false;
-  // สีล็อกเฉพาะรุ่นที่ขาย — รุ่นส่วนตัวเปิดหมดเหมือนเดิม
   const best = useMemo(() => computeStreak(data).best, [data]);
-  const nextLock = ACCENTS.find((a) => isPro && a.unlockStreak > best);
+  const nextLock = ACCENTS.find((a) => a.unlockStreak > best);
 
   return (
     <div className="glass p-4 mb-3">
       <Kicker
         right={
-          isPro ? (
-            <span className="font-mono2 text-[9px]" style={{ color: "var(--acc)" }}>
+          nextLock ? (
+            <span className="font-mono2 text-[11px]" style={{ color: "var(--acc)" }}>
               {t(`สตรีคสูงสุด ${best} วัน`, `Best streak ${daysText(best)}`)}
             </span>
           ) : undefined
@@ -714,7 +712,7 @@ function AppearanceCard() {
       <div className="flex gap-2.5">
         {ACCENTS.map((a) => {
           const on = a.color.toLowerCase() === current;
-          const open = accentUnlocked(a, best, isPro);
+          const open = accentUnlocked(a, best, true);
           return (
             <button
               key={a.color}
@@ -736,7 +734,7 @@ function AppearanceCard() {
               }}
               className="flex-1 flex flex-col items-center gap-1.5 py-2.5 rounded-xl transition-all"
               style={{
-                background: on ? `color-mix(in srgb, ${a.color} 14%, transparent)` : "rgba(120,180,255,.05)",
+                background: on ? `color-mix(in srgb, ${a.color} 14%, transparent)` : "var(--edge)",
                 border: on ? `1px solid ${a.color}` : "1px solid var(--edge)",
                 boxShadow: on ? `0 0 14px -3px ${a.color}` : "none",
                 opacity: open ? 1 : 0.5,
@@ -752,15 +750,15 @@ function AppearanceCard() {
                 className="w-6 h-6 rounded-full flex items-center justify-center text-[11px]"
                 style={{
                   background: open
-                    ? `linear-gradient(180deg, ${a.color}, color-mix(in srgb, ${a.color} 70%, #06121f))`
-                    : "rgba(10,20,31,.8)",
+                    ? `linear-gradient(180deg, ${a.color}, color-mix(in srgb, ${a.color} 70%, var(--on-acc)))`
+                    : "var(--well)",
                   border: open ? "none" : `1px dashed color-mix(in srgb, ${a.color} 45%, transparent)`,
                   boxShadow: on ? `0 0 10px ${a.color}` : "none",
                 }}
               >
                 {open ? "" : "🔒"}
               </span>
-              <span className="font-mono2 text-[9px]" style={{ color: on ? a.color : "var(--mut)" }}>
+              <span className="font-mono2 text-[11px]" style={{ color: on ? a.color : "var(--mut)" }}>
                 {open ? a.label() : daysText(a.unlockStreak)}
               </span>
             </button>
@@ -768,7 +766,7 @@ function AppearanceCard() {
         })}
       </div>
       {nextLock && (
-        <p className="text-[10.5px] mt-2 leading-relaxed" style={{ color: "var(--dim)" }}>
+        <p className="text-[11px] mt-2 leading-relaxed" style={{ color: "var(--dim)" }}>
           {t(
             `อีก ${nextLock.unlockStreak - best} วันต่อเนื่องจะปลดล็อกสี${nextLock.label()} — นับจากสตรีคสูงสุดที่เคยทำได้ ปลดแล้วอยู่ถาวร ขาดวันก็ไม่หาย`,
             `${nextLock.unlockStreak - best} more days unlocks ${nextLock.label()} — counted from your best-ever streak. Once unlocked it's yours for good, even if you miss a day.`,
@@ -818,8 +816,8 @@ function LanguageRow() {
               }
               className="font-mono2 text-[11px] px-3 py-1.5"
               style={{
-                color: on ? "#050a18" : "var(--mut)",
-                background: on ? "linear-gradient(180deg, var(--acc), var(--acc-2))" : "rgba(10,20,31,.5)",
+                color: on ? "var(--on-acc)" : "var(--mut)",
+                background: on ? "var(--acc)" : "var(--well)",
                 border: on ? "none" : "1px solid var(--edge)",
                 clipPath: "var(--cut-path-sm)",
               }}
@@ -846,7 +844,7 @@ const ToggleRow = ({ label, desc, on, onToggle }: { label: string; desc: string;
       onClick={onToggle}
       className="w-[46px] h-[27px] rounded-full shrink-0 relative transition-all"
       style={{
-        background: on ? "linear-gradient(180deg, var(--acc), var(--acc-2))" : "rgba(120,180,255,.12)",
+        background: on ? "var(--acc)" : "var(--edge)",
         border: on ? "none" : "1px solid var(--edge)",
         boxShadow: on ? "0 0 12px var(--acc-40)" : "none",
       }}
@@ -854,7 +852,7 @@ const ToggleRow = ({ label, desc, on, onToggle }: { label: string; desc: string;
     >
       <span
         className="absolute top-[3px] w-[21px] h-[21px] rounded-full transition-all"
-        style={{ left: on ? "22px" : "3px", background: on ? "#03131C" : "var(--mut)" }}
+        style={{ left: on ? "22px" : "3px", background: on ? "var(--on-acc)" : "var(--mut)" }}
       />
     </button>
   </div>
@@ -909,11 +907,11 @@ function ExerciseSearchField({ onPick }: { onPick: (patch: Partial<ExerciseDraft
               {/* ชื่อไทยมีไว้ให้คนไทยรู้ว่าท่านี้คือท่าอะไร — โหมดอังกฤษไม่ต้องแสดง
                   เพราะชื่ออังกฤษด้านบนคือชื่อจริงอยู่แล้ว บรรทัดนี้จะกลายเป็นขยะ */}
               {!isEN() && (
-                <span className="block text-[11.5px]" style={{ color: "var(--mut)" }}>
+                <span className="block text-[12.5px]" style={{ color: "var(--mut)" }}>
                   {tpl.th}
                 </span>
               )}
-              <span className="block font-mono2 text-[9.5px] mt-0.5" style={{ color: "var(--dim)" }}>
+              <span className="block font-mono2 text-[11px] mt-0.5" style={{ color: "var(--dim)" }}>
                 {tpl.pri.map((m) => muscleName(m)).join("/")} ·{" "}
                 {tpl.equip.map((e) => equipName(e)).slice(0, 2).join("+")} · {tpl.sets}×
                 {tpl.amrap ? t("สุดแรง", "AMRAP") : `${tpl.rmin}-${tpl.rmax}`}
@@ -923,7 +921,7 @@ function ExerciseSearchField({ onPick }: { onPick: (patch: Partial<ExerciseDraft
         </div>
       )}
       {open && q.trim() && results.length === 0 && (
-        <p className="text-[11.5px] mt-1.5" style={{ color: "var(--dim)" }}>
+        <p className="text-[12.5px] mt-1.5" style={{ color: "var(--dim)" }}>
           {t("ไม่เจอในคลัง — พิมพ์ชื่อเองในช่องด้านล่างได้", "Not in the library — just type your own name below")}
         </p>
       )}
@@ -932,7 +930,7 @@ function ExerciseSearchField({ onPick }: { onPick: (patch: Partial<ExerciseDraft
 }
 
 const FieldLabel = ({ children }: { children: ReactNode }) => (
-  <label className="block font-mono2 text-[9.5px] uppercase tracking-[.1em] mb-1" style={{ color: "var(--mut)" }}>
+  <label className="block font-mono2 text-[11px] mb-1" style={{ color: "var(--mut)" }}>
     {children}
   </label>
 );
@@ -944,12 +942,11 @@ const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; chi
     style={
       on
         ? {
-            background: "linear-gradient(180deg, var(--acc), var(--acc-2))",
-            color: "#03131C",
+            background: "var(--acc)",
+            color: "var(--on-acc)",
             fontWeight: 700,
-            boxShadow: "0 0 10px var(--acc-40)",
           }
-        : { background: "rgba(120,180,255,.05)", border: "1px solid var(--edge)", color: "var(--mut)" }
+        : { background: "var(--edge)", border: "1px solid var(--edge)", color: "var(--mut)" }
     }
   >
     {children}
@@ -972,7 +969,7 @@ const IconBtn = ({
     disabled={dis}
     className="w-8 h-8 rounded-lg shrink-0 text-[12.5px] flex items-center justify-center"
     style={{
-      background: "rgba(6,12,22,.55)",
+      background: "var(--well)",
       border: "1px solid var(--edge)",
       color: danger ? "var(--bad)" : "var(--mut)",
       opacity: dis ? 0.25 : 1,

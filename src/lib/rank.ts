@@ -37,26 +37,27 @@ export const RANK_EN: Record<Rank, string> = {
 
 export const rankName = (r: Rank): string => pick(RANK_TH, RANK_EN, r);
 
+// แรงค์ = อุณหภูมิของเหล็ก ยิ่งแข็งแรงยิ่งร้อน (สเกลเดียวกับแถบความคืบหน้าใน index.css)
 export const RANK_COLOR: Record<Rank, string> = {
-  E: "#7c8aa8",
-  D: "#3fd0a8",
-  C: "#4fd8ff",
-  B: "#7b8cff",
-  A: "#c46bff",
-  S: "#ffc14d",
+  E: "#a69a8c",
+  D: "#d2553a",
+  C: "#f0691f",
+  B: "#ff9a2e",
+  A: "#ffc94f",
+  S: "#fff3d2",
 };
 
-// สีคู่สำหรับไล่เฉดบนตราแรงค์ — ทำให้โลหะดูมีมิติ ไม่แบน
+// ปลายที่เย็นกว่าของเฉดเดียวกัน — ทำให้เหล็กดูมีมิติ
 export const RANK_COLOR2: Record<Rank, string> = {
-  E: "#4a5670",
-  D: "#1f9a86",
-  C: "#2f8fd6",
-  B: "#4b4fd0",
-  A: "#7b3fd6",
-  S: "#ff8a2b",
+  E: "#5e544a",
+  D: "#7d2c17",
+  C: "#a83a14",
+  B: "#d65d14",
+  A: "#e88a1c",
+  S: "#ffc35a",
 };
 
-// จำนวนดาวใต้ตรา — บอกระดับแบบที่เกมใช้กัน อ่านเร็วกว่าตัวอักษรอย่างเดียว
+// จำนวนช่องบนขอบตราที่ติดไฟ — อ่านได้ก่อนเห็นตัวอักษร
 export const RANK_STARS: Record<Rank, number> = { E: 0, D: 1, C: 2, B: 3, A: 4, S: 5 };
 
 // ท่าหลักที่ใช้ตัดสินแรงค์ + เกณฑ์อัตราส่วน 1RM ต่อน้ำหนักตัว สำหรับ [D, C, B, A, S]

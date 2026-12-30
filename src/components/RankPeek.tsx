@@ -40,41 +40,39 @@ export default function RankPeek({
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center px-6"
       style={{
-        background: "radial-gradient(70% 50% at 50% 45%, #0a0f2ae6, #01030af2 70%)",
-        backdropFilter: "blur(3px)",
+        background: "rgba(10,8,6,.84)",
         opacity: closing ? 0 : 1,
         transition: "opacity .2s",
       }}
       onClick={() => setClosing(true)}
       role="dialog"
     >
-      <div className="sys-win relative w-full" style={{ maxWidth: 360 }} onClick={(e) => e.stopPropagation()}>
+      <div className="rise relative w-full" style={{ maxWidth: 360 }} onClick={(e) => e.stopPropagation()}>
         <div
           className="relative"
           style={{
             padding: 1.5,
             clipPath: "var(--cut-path)",
-            background: `linear-gradient(150deg, ${c}, ${c}55 55%, ${c})`,
-            boxShadow: `0 0 40px ${c}59`,
+            background: "var(--edge-hi)",
           }}
         >
           <div
             className="relative overflow-hidden px-5 pt-4 pb-4 text-center"
-            style={{ clipPath: "var(--cut-path)", background: "linear-gradient(168deg, #0b1130fa, #04061198)" }}
+            style={{ clipPath: "var(--cut-path)", background: "var(--plate)" }}
           >
-            <div className="font-mono2 text-[9.5px] tracking-[.36em]" style={{ color: c }}>
-              RANK {rank}
+            <div className="font-mono2 text-[11px] " style={{ color: c }}>
+              {t("แรงค์", "Rank")} {rank}
             </div>
 
             <div className="flex justify-center my-1">
               <RankEmblem rank={rank} size={124} />
             </div>
 
-            <div className="font-disp font-bold text-[22px] leading-none" style={{ color: "#fff", textShadow: `0 0 22px ${c}b3` }}>
+            <div className="font-disp font-bold text-[22px] leading-none" style={{ color: "var(--ink)" }}>
               {rankName(rank)}
             </div>
             {isMine && (
-              <div className="font-mono2 text-[9px] tracking-[.2em] mt-1.5" style={{ color: c }}>
+              <div className="font-mono2 text-[11px] mt-1.5" style={{ color: c }}>
                 {t("ระดับของคุณตอนนี้", "Your current level")}
               </div>
             )}
@@ -82,12 +80,12 @@ export default function RankPeek({
             <div style={{ height: 1, margin: "12px 0 10px", background: `linear-gradient(90deg, transparent, ${c}, transparent)` }} />
 
             {reqs.length === 0 ? (
-              <p className="text-[11.5px] leading-relaxed" style={{ color: "var(--mut)" }}>
+              <p className="text-[12.5px] leading-relaxed" style={{ color: "var(--mut)" }}>
                 {t("ระดับเริ่มต้น — ทุกคนเริ่มจากตรงนี้ ยังไม่มีเกณฑ์ที่ต้องผ่าน", "The starting level — everyone begins here. Nothing to hit yet.")}
               </p>
             ) : (
               <>
-                <div className="font-mono2 text-[8.5px] uppercase tracking-[.2em] mb-1.5 text-left" style={{ color: "var(--mut)" }}>
+                <div className="font-mono2 text-[11px] mb-1.5 text-left" style={{ color: "var(--mut)" }}>
                   {t("เกณฑ์ 1RM ที่ต้องถึง", "1RM you need to hit")}
                 </div>
                 {reqs.map((q) => {
@@ -109,7 +107,7 @@ export default function RankPeek({
                     </div>
                   );
                 })}
-                <p className="text-[10px] mt-2 leading-relaxed text-left" style={{ color: "var(--dim)" }}>
+                <p className="text-[11px] mt-2 leading-relaxed text-left" style={{ color: "var(--dim)" }}>
                   {bw
                     ? t(
                         `คิดจากน้ำหนักตัว ${bw} kg · แรงค์รวมใช้ค่าเฉลี่ยของท่าหลักที่มีข้อมูล ไม่ต้องผ่านครบทุกท่า`,
@@ -125,9 +123,9 @@ export default function RankPeek({
               {RANKS.map((r) => (
                 <button
                   key={r}
-                  className="flex-1 font-mono2 text-[10px] py-1.5"
+                  className="flex-1 font-mono2 text-[11px] py-1.5"
                   style={{
-                    color: r === rank ? "#050a18" : RANK_COLOR[r],
+                    color: r === rank ? "var(--on-acc)" : RANK_COLOR[r],
                     background: r === rank ? RANK_COLOR[r] : `color-mix(in srgb, ${RANK_COLOR[r]} 12%, transparent)`,
                     border: `1px solid color-mix(in srgb, ${RANK_COLOR[r]} 34%, transparent)`,
                     clipPath: "var(--cut-path-sm)",
@@ -140,7 +138,7 @@ export default function RankPeek({
             </div>
 
             <button
-              className="font-mono2 text-[9.5px] tracking-[.24em] mt-3 px-4 py-2"
+              className="font-mono2 text-[11px] mt-3 px-4 py-2"
               style={{
                 color: c,
                 background: "transparent",
@@ -149,7 +147,7 @@ export default function RankPeek({
               }}
               onClick={() => setClosing(true)}
             >
-              CLOSE
+              {t("ปิด", "Close")}
             </button>
           </div>
         </div>

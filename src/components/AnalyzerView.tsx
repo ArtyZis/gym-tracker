@@ -50,7 +50,7 @@ export default function AnalyzerView() {
     return (
       <div className="rise">
         <div className="glass p-6 text-center">
-          <div className="font-mono2 text-[9px] tracking-[.3em] mb-2" style={{ color: "var(--acc)" }}>
+          <div className="font-mono2 text-[11px] mb-2" style={{ color: "var(--acc)" }}>
             NO PROGRAM
           </div>
           <div className="font-disp font-bold text-[17px] mb-2" style={{ color: "var(--ink)" }}>
@@ -81,7 +81,7 @@ export default function AnalyzerView() {
             background: `radial-gradient(120px 120px at 22% 50%, color-mix(in srgb, ${scoreColor} 26%, transparent), transparent 70%)`,
           }}
         />
-        <Kicker right={<span className="font-mono2 text-[9px]" style={{ color: "var(--dim)" }}>{t(`เพดาน ${analysis.ceiling}`, `Ceiling ${analysis.ceiling}`)}</span>}>
+        <Kicker right={<span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>{t(`เพดาน ${analysis.ceiling}`, `Ceiling ${analysis.ceiling}`)}</span>}>
           Program Status
         </Kicker>
         <div className="flex items-center gap-4 relative">
@@ -91,14 +91,14 @@ export default function AnalyzerView() {
               <span className="font-disp font-bold text-[30px]" style={{ color: scoreColor, textShadow: `0 0 18px ${scoreColor}` }}>
                 {analysis.execution}
               </span>
-              <span className="font-mono2 text-[8px] tracking-[.2em] mt-1" style={{ color: "var(--dim)" }}>
+              <span className="font-mono2 text-[11px] mt-1" style={{ color: "var(--dim)" }}>
                 SCORE
               </span>
             </div>
           </div>
           <div className="min-w-0 flex-1">
             <h2 className="font-disp font-bold text-[16px] leading-snug">{analysis.headline}</h2>
-            <p className="text-[11.5px] mt-1.5 leading-relaxed" style={{ color: "var(--mut)" }}>
+            <p className="text-[12.5px] mt-1.5 leading-relaxed" style={{ color: "var(--mut)" }}>
               {atCeiling
                 ? t("ตารางนี้ทำได้เต็มที่แล้วภายใต้วันฝึกและเวลาที่มี", "This is as good as it gets with the days and time you have")
                 : t(`ยังปรับได้อีก ${analysis.ceiling - analysis.execution} คะแนน`, `${analysis.ceiling - analysis.execution} points still on the table`)}
@@ -122,7 +122,7 @@ export default function AnalyzerView() {
         </PremiumLock>
       ) : recommendations.length > 0 ? (
         <div className="glass p-4 mb-3">
-          <Kicker right={<span className="font-mono2 text-[9px]" style={{ color: "var(--dim)" }}>{t("ไม่ทำก็ได้", "optional")}</span>}>
+          <Kicker right={<span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>{t("ไม่ทำก็ได้", "optional")}</span>}>
             {t("ปรับตารางให้ดีขึ้น", "Improve your program")}
           </Kicker>
           <p className="text-[11px] -mt-1 mb-2" style={{ color: "var(--dim)" }}>
@@ -154,17 +154,17 @@ export default function AnalyzerView() {
                     <span className="w-[6px] h-[6px] rounded-full shrink-0" style={{ background: accent }} />
                     <b className="text-[13.5px] font-semibold">{rec.title}</b>
                   </div>
-                  <span className="block text-[11.5px] mt-1 leading-relaxed" style={{ color: "var(--mut)" }}>
+                  <span className="block text-[12.5px] mt-1 leading-relaxed" style={{ color: "var(--mut)" }}>
                     {rec.detail}
                   </span>
-                  <span className="block font-mono2 text-[10px] mt-1" style={{ color: "var(--dim)" }}>
+                  <span className="block font-mono2 text-[11px] mt-1" style={{ color: "var(--dim)" }}>
                     {rec.reason}
                   </span>
                 </div>
                 <button
                   className="btn-cy !py-2.5 !px-4 !text-[12px] shrink-0"
                   style={{
-                    background: `linear-gradient(180deg, ${accent}, color-mix(in srgb, ${accent} 78%, #06121f))`,
+                    background: `linear-gradient(180deg, ${accent}, color-mix(in srgb, ${accent} 78%, var(--on-acc)))`,
                     boxShadow: `0 6px 14px -6px ${accent}`,
                   }}
                   onClick={() => applyRec(rec)}
@@ -191,17 +191,17 @@ export default function AnalyzerView() {
 
       {/* ── ปัญหาที่ตารางนี้แก้เองไม่ได้ — เป็นต้นเหตุจริง ไม่ใช่สิ่งที่กดปุ่มแล้วหาย ── */}
       {premium && analysis.blockedInsights.length > 0 && (
-        <div className="glass p-4 mb-3" style={{ borderColor: "rgba(255,193,94,.28)" }}>
+        <div className="glass p-4 mb-3" style={{ borderColor: "color-mix(in srgb, var(--warn) 38%, transparent)" }}>
           <Kicker>{t("ติดข้อจำกัดของตาราง", "Limits of this program")}</Kicker>
           {analysis.blockedInsights.map((b, i) => (
             <div key={i} className="py-2 hairline first:border-0">
               <b className="block text-[12.5px]" style={{ color: "var(--warn)" }}>
                 {b.issue}
               </b>
-              <span className="block text-[11.5px] mt-1 leading-relaxed" style={{ color: "var(--mut)" }}>
+              <span className="block text-[12.5px] mt-1 leading-relaxed" style={{ color: "var(--mut)" }}>
                 {b.whyCannotFix}
               </span>
-              <span className="block text-[11.5px] mt-1 leading-relaxed" style={{ color: "var(--ink)" }}>
+              <span className="block text-[12.5px] mt-1 leading-relaxed" style={{ color: "var(--ink)" }}>
                 {t("ทางแก้จริง:", "Real fix:")} {b.realSolution}
               </span>
             </div>
@@ -214,7 +214,7 @@ export default function AnalyzerView() {
         <div className="glass p-4 mb-3">
           <Kicker
             right={
-              <span className="font-mono2 text-[9px]" style={{ color: "var(--dim)" }}>
+              <span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>
                 {t(`เป้า ${target.min}-${target.max} เซต/สัปดาห์`, `Target ${target.min}-${target.max} sets/week`)}
               </span>
             }
@@ -226,7 +226,7 @@ export default function AnalyzerView() {
               const c = s.status === "good" ? "var(--acc)" : s.status === "high" ? "var(--good)" : "var(--warn)";
               return (
                 <div key={s.muscle} className="min-w-0">
-                  <div className="flex items-baseline justify-between gap-2 text-[11.5px]">
+                  <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
                     <span className="truncate" style={{ color: "var(--mut)" }}>
                       {muscleName(s.muscle)}
                     </span>
@@ -234,7 +234,7 @@ export default function AnalyzerView() {
                       {s.sets.toFixed(1)}
                     </span>
                   </div>
-                  <div className="mt-[3px]" style={{ height: 3, background: "#ffffff12" }}>
+                  <div className="mt-[3px]" style={{ height: 3, background: "var(--edge)" }}>
                     <div
                       style={{
                         width: `${Math.min(100, (s.sets / target.max) * 100)}%`,
@@ -266,7 +266,7 @@ export default function AnalyzerView() {
               <div className="glass p-4 mb-3">
                 <Kicker
                   right={
-                    <span className="font-mono2 text-[9px]" style={{ color: "var(--dim)" }}>
+                    <span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>
                       {t(`สูงสุด ${maxSets} เซต · ${timeCap} นาที`, `Max ${maxSets} sets · ${timeCap} min`)}
                     </span>
                   }
@@ -303,7 +303,7 @@ export default function AnalyzerView() {
                 <div className="glass p-4 mb-3">
                   <Kicker>{t("จุดที่ตรวจพบ", "What we found")}</Kicker>
                   {analysis.issues.map((s, i) => (
-                    <div key={i} className="text-[11.5px] py-[5px] leading-relaxed" style={{ color: "var(--mut)" }}>
+                    <div key={i} className="text-[12.5px] py-[5px] leading-relaxed" style={{ color: "var(--mut)" }}>
                       · {s}
                     </div>
                   ))}
@@ -339,7 +339,7 @@ function ScoreGauge({ score, ceiling, color }: { score: number; ceiling: number;
         y1={cy + Math.sin(ang) * rIn}
         x2={cx + Math.cos(ang) * r2}
         y2={cy + Math.sin(ang) * r2}
-        stroke={lit ? color : within ? `color-mix(in srgb, ${color} 22%, transparent)` : "rgba(255,255,255,.07)"}
+        stroke={lit ? color : within ? `color-mix(in srgb, ${color} 22%, transparent)` : "var(--edge)"}
         strokeWidth={lit ? 2.6 : 2}
         strokeLinecap="round"
         style={lit ? { filter: `drop-shadow(0 0 3px ${color})` } : undefined}

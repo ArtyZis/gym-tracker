@@ -1,8 +1,6 @@
-// สีธีม (accent) — ผู้ใช้เลือกได้ในแท็บจัดการ, undefined = cyan (ค่าเดิมของแบรนด์)
-// เก็บเป็น hex string ใน settings.accent แล้ว set ลง CSS var --acc ที่ระดับ :root
-// ทำไมเก็บเป็น hex ตรงๆ ไม่ใช่ id: กันข้อมูลเก่าพัง — undefined ก็ยัง = cyan เสมอ
-// ธีม SYSTEM — ม่วง monarch เป็นค่าเริ่มต้น (เดิมเป็นฟ้า #4fd8ff ซึ่งยังเลือกได้อยู่)
-export const DEFAULT_ACCENT = "#8b6bff";
+// สีธีม (accent) — เก็บเป็น hex ใน settings.accent แล้ว set ลง --acc ที่ :root
+// ไม่ตั้ง = ส้มถ่านไฟ ซึ่งเป็นสีประจำแบรนด์ RANKFORGE
+export const DEFAULT_ACCENT = "#ff7a1a";
 
 import { t } from "./i18n";
 
@@ -14,31 +12,37 @@ export interface AccentOption {
   unlockStreak: number;
 }
 
-// เรียงตามโทนที่เข้ากับพื้นดำอมน้ำเงินของธีม SYSTEM
+// ทุกสีเป็นโลหะหรือความร้อน จะเลือกอันไหนก็ยังดูเป็นโรงตีเหล็ก
 //
-// สีตั้งแต่ฟ้าขึ้นไปต้องปลดล็อกด้วยสตรีค — เป็นรางวัลของคนที่ฝึกต่อเนื่องจริง
-// เลือกล็อก "สี" เพราะเป็นของประดับล้วน ไม่ใช่ของที่ต้องใช้ทำงาน
-// (ล็อกของจำเป็นคนเลิกใช้ ล็อกของอวดคนอยากได้ — คนละผลลัพธ์กันคนละขั้ว)
+// สีที่ล็อกเป็นรางวัลของคนฝึกต่อเนื่อง — ล็อกแค่ของประดับ ไม่ล็อกของที่ต้องใช้ทำงาน
 export const ACCENTS: AccentOption[] = [
-  { color: "#8b6bff", label: () => t("ม่วง", "Violet"), unlockStreak: 0 },
-  { color: "#3f8dff", label: () => t("น้ำเงิน", "Blue"), unlockStreak: 0 },
-  { color: "#4fd8ff", label: () => t("ฟ้า", "Cyan"), unlockStreak: 7 },
-  { color: "#5fe6b0", label: () => t("เขียว", "Green"), unlockStreak: 20 },
-  { color: "#ffb454", label: () => t("อำพัน", "Amber"), unlockStreak: 40 },
-  { color: "#ff5c7a", label: () => t("แดง", "Red"), unlockStreak: 75 },
+  { color: "#ff7a1a", label: () => t("ถ่านไฟ", "Ember"), unlockStreak: 0 },
+  { color: "#8fb3cc", label: () => t("เหล็กกล้า", "Steel"), unlockStreak: 0 },
+  { color: "#d9946a", label: () => t("ทองแดง", "Copper"), unlockStreak: 7 },
+  { color: "#74b89c", label: () => t("สนิมเขียว", "Patina"), unlockStreak: 20 },
+  { color: "#e6b93f", label: () => t("ทอง", "Gold"), unlockStreak: 40 },
+  { color: "#f2594a", label: () => t("แดงเพลิง", "Cherry red"), unlockStreak: 75 },
 ];
+
+// สีของธีมเก่า -> ช่องเดียวกันในธีมใหม่ คนที่ปลดล็อกไว้แล้วต้องไม่เสียสิ่งที่ปลดมา
+const LEGACY: Record<string, string> = {
+  "#8b6bff": ACCENTS[0].color,
+  "#3f8dff": ACCENTS[1].color,
+  "#4fd8ff": ACCENTS[2].color,
+  "#5fe6b0": ACCENTS[3].color,
+  "#ffb454": ACCENTS[4].color,
+  "#ff5c7a": ACCENTS[5].color,
+};
 
 /**
  * เลือกสีนี้ได้ไหม — ใช้ "สตรีคสูงสุดที่เคยทำได้" ไม่ใช่สตรีคปัจจุบัน
- *
- * ถ้าใช้สตรีคปัจจุบัน ขาดวันเดียวสีที่อุตส่าห์ปลดได้จะหายไปเอง แล้วธีมทั้งแอป
- * เปลี่ยนกลางคันโดยผู้ใช้ไม่ได้สั่ง — เป็นการลงโทษที่ไม่มีใครยอมรับ
- * ปลดได้แล้วต้องอยู่ถาวร
+ * ไม่งั้นขาดวันเดียวธีมทั้งแอปเปลี่ยนเองโดยผู้ใช้ไม่ได้สั่ง
  */
 export const accentUnlocked = (opt: AccentOption, bestStreak: number, locked: boolean): boolean =>
   !locked || opt.unlockStreak === 0 || bestStreak >= opt.unlockStreak;
 
-// รับค่าที่ปลอดภัยเสมอ — ค่าแปลก/undefined = cyan
+/** ค่าที่ปลอดภัยเสมอ — ค่าแปลก/ไม่ตั้ง = สีแบรนด์ · สีธีมเก่าแปลงให้ */
 export function resolveAccent(a?: string): string {
-  return a && /^#[0-9a-fA-F]{6}$/.test(a) ? a : DEFAULT_ACCENT;
+  if (!a || !/^#[0-9a-fA-F]{6}$/.test(a)) return DEFAULT_ACCENT;
+  return LEGACY[a.toLowerCase()] ?? a;
 }

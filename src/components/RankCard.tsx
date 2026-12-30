@@ -58,7 +58,7 @@ export default function RankCard() {
 
   return (
     <div className="glass p-4 mb-3">
-      <Kicker right={<span className="font-mono2 text-[9px]" style={{ color: "var(--dim)" }}>{exText(lifts.length)}</span>}>
+      <Kicker right={<span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>{exText(lifts.length)}</span>}>
         {t("แรงค์ความแข็งแรง", "Strength rank")}
       </Kicker>
 
@@ -80,7 +80,7 @@ export default function RankCard() {
               </div>
             </>
           ) : (
-            <div className="text-[11.5px] leading-relaxed" style={{ color: "var(--mut)" }}>
+            <div className="text-[12.5px] leading-relaxed" style={{ color: "var(--mut)" }}>
               {t(
                 "ยังประเมินแรงค์ไม่ได้ — ต้องมีน้ำหนักตัวและท่าหลักอย่างน้อย 2 ท่า",
                 "Can't rank you yet — needs your bodyweight and at least 2 of the main lifts",
@@ -99,10 +99,10 @@ export default function RankCard() {
           return (
             <button
               key={r}
-              className="flex-1 text-center font-mono2 text-[10px] py-1"
+              className="flex-1 text-center font-mono2 text-[11px] py-1"
               style={{
-                color: on ? "#050a18" : passed ? RANK_COLOR[r] : "var(--dim)",
-                background: on ? RANK_COLOR[r] : passed ? `color-mix(in srgb, ${RANK_COLOR[r]} 16%, transparent)` : "rgba(10,20,31,.5)",
+                color: on ? "var(--on-acc)" : passed ? RANK_COLOR[r] : "var(--dim)",
+                background: on ? RANK_COLOR[r] : passed ? `color-mix(in srgb, ${RANK_COLOR[r]} 16%, transparent)` : "var(--well)",
                 border: `1px solid ${passed ? `color-mix(in srgb, ${RANK_COLOR[r]} 40%, transparent)` : "var(--edge)"}`,
               }}
               onClick={() => setPeek(r)}
@@ -113,13 +113,13 @@ export default function RankCard() {
           );
         })}
       </div>
-      <p className="text-[10px] mb-3 text-center" style={{ color: "var(--dim)" }}>
+      <p className="text-[11px] mb-3 text-center" style={{ color: "var(--dim)" }}>
         {t("กดที่ตัวอักษรเพื่อดูตราและเกณฑ์ของแต่ละระดับ", "Tap a letter to see its emblem and requirements")}
       </p>
 
       {res.lifts.length > 0 && (
         <div className="glass-inset p-3 mb-2.5">
-          <div className="font-mono2 text-[9px] uppercase tracking-[.16em] mb-2" style={{ color: "var(--mut)" }}>
+          <div className="font-mono2 text-[11px] mb-2" style={{ color: "var(--mut)" }}>
             {t("ท่าหลัก · 1RM ประเมิน / น้ำหนักตัว", "Main lifts · est. 1RM / bodyweight")}
           </div>
           {res.lifts.map((l) => (
@@ -136,14 +136,14 @@ export default function RankCard() {
       <button className="btn-cy w-full !py-2.5 !text-[12.5px] mb-1" onClick={() => share("rank")} disabled={busy}>
         {busy ? t("กำลังสร้างรูป…", "Building image…") : t("แชร์แรงค์ + ท่าหลัก", "Share rank + main lifts")}
       </button>
-      <p className="text-[10px] mb-3 text-center leading-relaxed" style={{ color: "var(--dim)" }}>
+      <p className="text-[11px] mb-3 text-center leading-relaxed" style={{ color: "var(--dim)" }}>
         {t(
           "การ์ดจะโชว์จำนวนวันที่ฝึกจริงคู่ไปด้วย — คนดูจะได้แยกออกว่าใครฝึกมาจริง",
           "The card shows how many days you've actually trained — so people can tell the real ones apart",
         )}
       </p>
 
-      <div className="font-mono2 text-[9px] uppercase tracking-[.16em] mb-1.5" style={{ color: "var(--mut)" }}>
+      <div className="font-mono2 text-[11px] mb-1.5" style={{ color: "var(--mut)" }}>
         {t("สถิติสูงสุดที่เคยทำ", "All-time bests")}
       </div>
       {(all ? lifts : lifts.slice(0, SHOW)).map((l) => (
@@ -151,7 +151,7 @@ export default function RankCard() {
           <span className="truncate flex-1 min-w-0" style={{ color: "var(--ink)" }}>
             {l.name}
           </span>
-          <span className="font-mono2 text-[10.5px] shrink-0" style={{ color: "var(--acc)" }}>
+          <span className="font-mono2 text-[11px] shrink-0" style={{ color: "var(--acc)" }}>
             {l.weight} {l.unit} × {l.reps} · {setsText(l.sets)}
           </span>
           {/* ลบสถิติที่กรอกผิดออกทีละอัน — ไม่ต้องทิ้งประวัติทั้งท่าเหมือนเมื่อก่อน */}
@@ -166,7 +166,7 @@ export default function RankCard() {
         </div>
       ))}
       {lifts.length > SHOW && (
-        <button className="btn-gh w-full !py-2 !text-[11.5px] mt-2" onClick={() => setAll((v) => !v)}>
+        <button className="btn-gh w-full !py-2 !text-[12.5px] mt-2" onClick={() => setAll((v) => !v)}>
           {all ? t("ย่อ", "Show less") : t(`ดูทั้งหมด ${lifts.length} ท่า`, `Show all ${lifts.length}`)}
         </button>
       )}
@@ -180,7 +180,7 @@ export default function RankCard() {
           {t("บันทึกน้ำหนักตัวก่อนถึงจะประเมินแรงค์ได้", "Log your bodyweight to get ranked")}
         </button>
       )}
-      <p className="text-[10.5px] mt-2 leading-relaxed" style={{ color: "var(--dim)" }}>
+      <p className="text-[11px] mt-2 leading-relaxed" style={{ color: "var(--dim)" }}>
         {t(
           "แรงค์เป็นค่าประเมินจากมาตรฐานความแข็งแรงที่ใช้อ้างอิงกันทั่วไป (อิงผู้ชายเป็นหลัก) ไม่ใช่การวัดที่แม่นยำ — ใช้ดูพัฒนาการของตัวเองเทียบกับตัวเองดีที่สุด",
           "Rank is an estimate based on commonly used strength standards (which skew male), not a precise measurement — it's most useful for tracking yourself against yourself.",

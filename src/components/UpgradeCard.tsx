@@ -76,7 +76,7 @@ export default function UpgradeCard() {
       <div className="glass p-4 mb-3">
         <Kicker
           right={
-            <span className="font-mono2 text-[9.5px]" style={{ color: "var(--good)" }}>
+            <span className="font-mono2 text-[11px]" style={{ color: "var(--good)" }}>
               {lic.kind === "active" ? t(`เหลือ ${lic.daysLeft} วัน ✓`, `${daysText(lic.daysLeft)} left ✓`) : t("ปลดล็อกถาวร ✓", "Lifetime ✓")}
             </span>
           }
@@ -95,7 +95,7 @@ export default function UpgradeCard() {
           {formatKey(savedKey() ?? "")}
         </div>
         <button
-          className="btn-gh w-full !py-2 !text-[11.5px] mt-2"
+          className="btn-gh w-full !py-2 !text-[12.5px] mt-2"
           onClick={() => {
             if (!confirm(t("เอารหัสออกจากเครื่องนี้? (ประวัติการฝึกยังอยู่ครบ)", "Remove the key from this device? Your training history stays."))) return;
             clearKey();
@@ -115,11 +115,11 @@ export default function UpgradeCard() {
   return (
     <div
       className="glass p-4 mb-3"
-      style={{ borderColor: trialing ? "var(--acc-24)" : "rgba(255,193,94,.35)" }}
+      style={{ borderColor: trialing ? "var(--acc-24)" : "color-mix(in srgb, var(--warn) 38%, transparent)" }}
     >
       <Kicker
         right={
-          <span className="font-mono2 text-[9.5px]" style={{ color: trialing ? "var(--acc)" : "var(--warn)" }}>
+          <span className="font-mono2 text-[11px]" style={{ color: trialing ? "var(--acc)" : "var(--warn)" }}>
             {trialing ? t(`เหลือ ${left} วัน`, `${daysText(left)} left`) : t("หมดช่วงทดลอง", "Trial over")}
           </span>
         }
@@ -166,19 +166,19 @@ export default function UpgradeCard() {
                 key={p.months}
                 className="flex-1 px-3 py-2.5 text-center"
                 style={{
-                  background: best ? "var(--acc-08)" : "rgba(10,20,31,.5)",
+                  background: best ? "var(--acc-08)" : "var(--well)",
                   border: `1px solid ${best ? "color-mix(in srgb, var(--acc) 42%, transparent)" : "var(--edge)"}`,
                   clipPath: "var(--cut-path-sm)",
                 }}
               >
-                <div className="font-mono2 text-[9px] uppercase tracking-[.16em]" style={{ color: "var(--mut)" }}>
+                <div className="font-mono2 text-[11px] " style={{ color: "var(--mut)" }}>
                   {p.label()}
                 </div>
                 <div className="font-disp font-bold text-[24px] leading-none mt-1" style={{ color: best ? "var(--acc)" : "var(--ink)" }}>
                   {p.price}฿
                 </div>
                 {p.note && (
-                  <div className="text-[10px] mt-1 leading-snug" style={{ color: best ? "var(--acc)" : "var(--dim)" }}>
+                  <div className="text-[11px] mt-1 leading-snug" style={{ color: best ? "var(--acc)" : "var(--dim)" }}>
                     {p.note()}
                   </div>
                 )}
@@ -194,7 +194,7 @@ export default function UpgradeCard() {
           </a>
         ) : null}
 
-        <p className="text-[11.5px] leading-relaxed mb-2.5" style={{ color: "var(--mut)" }}>
+        <p className="text-[12.5px] leading-relaxed mb-2.5" style={{ color: "var(--mut)" }}>
           {channel.kind !== "none"
             ? t(`หรือติดต่อที่ ${channel.display} เอง`, `Or reach us at ${channel.display}`)
             : t("ทักมาขอรหัสได้จากช่องทางที่ประกาศไว้", "Message us on the channel we've listed to get a key")}{" "}

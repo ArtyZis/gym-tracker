@@ -113,14 +113,14 @@ export default function ExercisePicker({
   return (
     <div className="glass-inset p-3 mb-3 rise">
       <div className="flex items-center justify-between mb-2">
-        <div className="font-mono2 text-[9px] uppercase tracking-[.18em]" style={{ color: "var(--cyan-dim)" }}>
+        <div className="font-mono2 text-[11px] " style={{ color: "var(--cyan-dim)" }}>
           {mode === "swap"
             ? t("เปลี่ยนท่าเฉพาะวันนี้", "Swap for today only")
             : mode === "program" && day
               ? t(`เพิ่มเข้าตาราง${slotName(data, day)}`, `Add to ${slotName(data, day)}`)
               : t("เพิ่มท่าเฉพาะวันนี้", "Add for today only")}
         </div>
-        <button className="font-mono2 text-[10px]" style={{ color: "var(--dim)" }} onClick={onClose}>
+        <button className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }} onClick={onClose}>
           {t("ปิด ✕", "Close ✕")}
         </button>
       </div>
@@ -155,17 +155,17 @@ export default function ExercisePicker({
                   {o.machine ? " ⚙" : ""}
                 </span>
                 {o.th && (
-                  <span className="block text-[11.5px] truncate" style={{ color: "var(--mut)" }}>
+                  <span className="block text-[12.5px] truncate" style={{ color: "var(--mut)" }}>
                     {o.th}
                   </span>
                 )}
-                <span className="block font-mono2 text-[9.5px] mt-0.5" style={{ color: "var(--dim)" }}>
+                <span className="block font-mono2 text-[11px] mt-0.5" style={{ color: "var(--dim)" }}>
                   {o.from} · {o.muscles} · {o.sets}×{o.amrap ? t("สุดแรง", "AMRAP") : `${o.rmin}-${o.rmax}`}
                 </span>
               </button>
               {o.tip && (
                 <button
-                  className="w-6 h-6 rounded-lg shrink-0 text-[10px] font-mono2"
+                  className="w-6 h-6 rounded-lg shrink-0 text-[11px] font-mono2"
                   style={{
                     background: openTip === o.name ? "var(--acc-18)" : "transparent",
                     border: "1px solid var(--edge)",
@@ -178,7 +178,7 @@ export default function ExercisePicker({
                 </button>
               )}
               <button
-                className="font-mono2 text-[10px] shrink-0 px-1"
+                className="font-mono2 text-[11px] shrink-0 px-1"
                 style={{ color: "var(--acc)" }}
                 onClick={() => pick(o)}
               >
@@ -187,8 +187,8 @@ export default function ExercisePicker({
             </div>
             {openTip === o.name && o.tip && (
               <p
-                className="text-[11.5px] leading-relaxed px-2 pb-2.5 -mt-0.5"
-                style={{ color: "#cfe0f0" }}
+                className="text-[12.5px] leading-relaxed px-2 pb-2.5 -mt-0.5"
+                style={{ color: "var(--ink)" }}
               >
                 💡 {o.tip}
               </p>
@@ -196,7 +196,7 @@ export default function ExercisePicker({
           </div>
         ))}
         {options.length === 0 && (
-          <p className="text-[11.5px] py-2" style={{ color: "var(--dim)" }}>
+          <p className="text-[12.5px] py-2" style={{ color: "var(--dim)" }}>
             {t('ไม่เจอท่านี้ในคลัง — กด "ใช้ชื่อนี้" ด้านล่างเพื่อเพิ่มเองได้', 'Not in the library — hit "Use this name" below to add it yourself')}
           </p>
         )}
@@ -230,7 +230,7 @@ export default function ExercisePicker({
 
       {mode === "swap" && ex?.swapped && (
         <button
-          className="btn-gh w-full !py-2 !text-[11.5px] mt-2.5"
+          className="btn-gh w-full !py-2 !text-[12.5px] mt-2.5"
           onClick={() => {
             update((d) => clearSwap(d, ex.origId));
             toast(t("กลับไปใช้ท่าเดิมแล้ว", "Back to the original exercise"));
@@ -242,8 +242,8 @@ export default function ExercisePicker({
       )}
       {mode === "swap" && ex?.extra && (
         <button
-          className="btn-gh w-full !py-2 !text-[11.5px] mt-2.5"
-          style={{ color: "var(--bad)", borderColor: "rgba(255,107,107,.35)" }}
+          className="btn-gh w-full !py-2 !text-[12.5px] mt-2.5"
+          style={{ color: "var(--bad)", borderColor: "color-mix(in srgb, var(--bad) 38%, transparent)" }}
           onClick={() => {
             update((d) => removeExtra(d, ex.name));
             toast(t("เอาท่าออกจากวันนี้แล้ว", "Removed from today"));

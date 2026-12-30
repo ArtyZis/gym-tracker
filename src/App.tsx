@@ -15,6 +15,7 @@ import ProgramView from "./components/ProgramView";
 import AnalyzerView from "./components/AnalyzerView";
 import ProgressView from "./components/ProgressView";
 import ManageView from "./components/ManageView";
+import ForgeMark from "./components/ForgeMark";
 import RestTimer from "./components/RestTimer";
 import SystemNotice from "./components/SystemNotice";
 import type { SystemNoticeData } from "./components/SystemNotice";
@@ -143,29 +144,10 @@ export default function App() {
           style={{ paddingTop: "calc(18px + env(safe-area-inset-top))" }}
         >
           <div className="min-w-0 flex-1 flex items-center gap-2.5">
-            {/* โลโก้ tile + glow — ไอคอนบาร์เบลชุดเดียวกับ favicon */}
-            <div
-              className="w-[38px] h-[38px] rounded-xl shrink-0 flex items-center justify-center"
-              style={{
-                background: "linear-gradient(150deg,#0e1a2e,#060b14)",
-                border: "1px solid color-mix(in srgb, var(--acc) 22%, transparent)",
-                boxShadow: "0 0 16px var(--acc-18), inset 0 1px 0 #bfe6ff26",
-              }}
-            >
-              <svg viewBox="0 0 180 180" width="22" height="22">
-                <g stroke="var(--acc)" strokeWidth="12" strokeLinecap="round" fill="none" style={{ filter: "drop-shadow(0 0 3px var(--acc))" }}>
-                  <path d="M50 70v40M130 70v40M32 82v16M148 82v16M50 90h80" />
-                </g>
-              </svg>
-            </div>
-            <div className="min-w-0">
-              <div className="font-mono2 text-[8.5px] tracking-[.28em] uppercase" style={{ color: "#4b8bb0" }}>
-                Hypertrophy System
-              </div>
-              <h1 className="font-disp font-bold text-[17px] leading-none tracking-wide" style={{ color: "var(--ink)" }}>
-                RANK<span style={{ color: "var(--acc)" }}>FORGE</span>
-              </h1>
-            </div>
+            <ForgeMark size={34} />
+            <h1 className="font-disp font-bold text-[24px] leading-none" style={{ color: "var(--ink)" }}>
+              RANK<span style={{ color: "var(--acc)" }}>FORGE</span>
+            </h1>
           </div>
           {/* สลับภาษาอยู่บนหัวแอป ไม่ได้ซ่อนในหน้าตั้งค่า —
               คนที่เปิดมาแล้วอ่านไทยไม่ออกจะหาปุ่มที่อยู่ใต้เมนูชื่อ "จัดการ" ไม่เจอ
@@ -176,13 +158,13 @@ export default function App() {
                 d.settings.lang = (d.settings.lang ?? "th") === "th" ? "en" : "th";
               })
             }
-            className="font-mono2 text-[10px] font-bold shrink-0 px-2.5 py-[7px] tracking-wider"
+            className="font-mono2 text-[11px] font-bold shrink-0 px-2.5 py-[7px] tracking-wider"
             style={{
               clipPath: "var(--cut-path-sm)",
-              background: "rgba(10,20,31,.5)",
+              background: "var(--well)",
               border: "1px solid var(--edge)",
               color: "var(--mut)",
-              backdropFilter: "blur(8px)",
+              
             }}
             /* ป้ายบอกว่ากดแล้วจะได้ภาษาอะไร จึงเขียนด้วย "ภาษาปลายทาง" ไม่ใช่ภาษาปัจจุบัน */
             aria-label={t("Switch to English", "เปลี่ยนเป็นภาษาไทย")} // i18n-ok
@@ -195,9 +177,9 @@ export default function App() {
             style={{
               padding: "6px 11px",
               clipPath: "var(--cut-path-sm)",
-              background: "rgba(10,20,31,.5)",
+              background: "var(--well)",
               border: "1px solid var(--edge)",
-              backdropFilter: "blur(8px)",
+              
             }}
           >
             <div className="font-disp font-bold text-[14px] leading-none" style={{ color: "var(--ink)" }}>
@@ -205,7 +187,7 @@ export default function App() {
                 ? t(`วันที่ ${DAYS.indexOf(todaySlot(data)) + 1}/${cycleLen(data)}`, `Day ${DAYS.indexOf(todaySlot(data)) + 1}/${cycleLen(data)}`)
                 : dayName(JS_DAYS[now.getDay()])}
             </div>
-            <div className="font-mono2 text-[8.5px] mt-[3px]" style={{ color: "var(--dim)" }}>
+            <div className="font-mono2 text-[11px] mt-[3px]" style={{ color: "var(--dim)" }}>
               {now.toLocaleDateString(locale(), { day: "numeric", month: "short", year: "2-digit" })}
             </div>
           </div>
@@ -214,7 +196,7 @@ export default function App() {
         {!storageOk && (
           <div
             className="mx-4 mb-2 px-4 py-2.5 rounded-xl text-[12px] leading-relaxed"
-            style={{ background: "rgba(255,107,107,.10)", border: "1px solid rgba(255,107,107,.35)", color: "#FFC9C9" }}
+            style={{ background: "color-mix(in srgb, var(--bad) 12%, transparent)", border: "1px solid color-mix(in srgb, var(--bad) 38%, transparent)", color: "var(--ink)" }}
           >
             {t(
               "เบราว์เซอร์นี้เก็บข้อมูลไม่ได้ (อาจอยู่ในโหมดส่วนตัว) — ข้อมูลจะหายเมื่อปิดหน้า",
@@ -251,10 +233,9 @@ export default function App() {
                     on
                       ? {
                           color: "var(--acc)",
-                          background: "linear-gradient(180deg, var(--acc-24), color-mix(in srgb, var(--blue) 7%, transparent))",
-                          boxShadow: "inset 0 0 0 1px var(--acc-40), 0 0 16px -2px var(--acc-40)",
+                          background: "var(--acc-12)",
                         }
-                      : { color: "#48607e" }
+                      : { color: "var(--mut)" }
                   }
                 >
                   <svg
@@ -268,7 +249,7 @@ export default function App() {
                   >
                     {tb.icon}
                   </svg>
-                  <span className="font-mono2 text-[8px] tracking-[.02em]">{tb.label()}</span>
+                  <span className="font-mono2 text-[11px] tracking-[.02em]">{tb.label()}</span>
                 </button>
               );
             })}
@@ -285,8 +266,8 @@ export default function App() {
             <div
               className={`px-5 py-2.5 rounded-full font-disp font-semibold text-[13px] text-center rise ${toastState.glow ? "edge-glow" : ""}`}
               style={{
-                background: toastState.glow ? "linear-gradient(180deg, var(--acc), var(--acc-2))" : "rgba(10,20,34,.94)",
-                color: toastState.glow ? "#03131C" : "var(--cyan)",
+                background: toastState.glow ? "var(--acc)" : "var(--well)",
+                color: toastState.glow ? "var(--on-acc)" : "var(--cyan)",
                 border: toastState.glow ? "none" : "1px solid var(--edge-hi)",
                 backdropFilter: "blur(10px)",
                 maxWidth: "100%",

@@ -11,7 +11,6 @@
 import { useState } from "react";
 import { useApp } from "../AppContext";
 import { isPaid, trialDaysLeft } from "../lib/premium";
-import { isPro } from "../lib/edition";
 import { daysText, t } from "../lib/i18n";
 import { todayStr } from "../lib/store";
 
@@ -30,8 +29,8 @@ export default function TrialBanner() {
   const { data, goTab } = useApp();
   const [hidden, setHidden] = useState(dismissedToday);
 
-  // รุ่นส่วนตัวไม่มีช่วงทดลอง · จ่ายแล้วไม่ต้องเตือน
-  if (!isPro || isPaid()) return null;
+  // จ่ายแล้วไม่ต้องเตือน
+  if (isPaid()) return null;
 
   const left = trialDaysLeft(data);
   // ยังไม่เคยบันทึกเซตแรก = ยังไม่เริ่มนับ ไม่มีอะไรให้เตือน
@@ -56,7 +55,7 @@ export default function TrialBanner() {
       className="glass px-3.5 py-3 mb-3 flex items-center gap-3"
       style={{
         borderColor: "color-mix(in srgb, var(--warn) 40%, transparent)",
-        background: "linear-gradient(160deg, color-mix(in srgb, var(--warn) 8%, transparent), rgba(6,12,22,.6))",
+        background: "linear-gradient(160deg, color-mix(in srgb, var(--warn) 8%, transparent), var(--well))",
       }}
     >
       <div className="min-w-0 flex-1">
@@ -81,11 +80,11 @@ export default function TrialBanner() {
         </p>
       </div>
       <div className="flex flex-col gap-1.5 shrink-0">
-        <button className="btn-cy !py-2 !px-3 !text-[11.5px] whitespace-nowrap" onClick={() => goTab("manage")}>
+        <button className="btn-cy !py-2 !px-3 !text-[12.5px] whitespace-nowrap" onClick={() => goTab("manage")}>
           {over ? t("ปลดล็อก", "Unlock") : t("ดูราคา", "See pricing")}
         </button>
         {!over && (
-          <button className="btn-gh !py-1.5 !px-3 !text-[10.5px] whitespace-nowrap" onClick={dismiss}>
+          <button className="btn-gh !py-1.5 !px-3 !text-[11px] whitespace-nowrap" onClick={dismiss}>
             {t("ปิด", "Dismiss")}
           </button>
         )}

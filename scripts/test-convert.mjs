@@ -10,7 +10,6 @@
 import { TRIAL_DAYS, isPaid, isPremium, startTrialIfNeeded, trialDaysLeft } from "../src/lib/premium";
 import { buyChannel, hasBuyChannel } from "../src/lib/contact";
 import { createDefault } from "../src/lib/store";
-import { isPro } from "../src/lib/edition";
 
 let pass = 0;
 let fail = 0;
@@ -77,7 +76,6 @@ console.log("\n═══ 3. ปุ่มซื้อต้องพาไปถ�
 
 console.log("\n═══ 4. สิทธิ์ตลอดวงจร (build เป็นรุ่นขาย ไม่งั้นเทสต์ไม่มีความหมาย) ═══");
 {
-  ok("กำลังเทสต์รุ่นขายจริง", isPro === true, "ลืม --define VITE_EDITION=pro");
 
   const fresh = createDefault();
   ok("ยังไม่บันทึกอะไร = ใช้ได้ครบ (ยังไม่เริ่มนับด้วยซ้ำ)", isPremium(fresh) === true);

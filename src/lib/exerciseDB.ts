@@ -330,7 +330,17 @@ export function searchExercises(query: string, limit = 60): ExTemplate[] {
     .map((s) => s.t);
 }
 
+// จำผลไว้ — ตัววิเคราะห์ถามชื่อเดิมซ้ำเป็นหมื่นครั้งต่อการกดหนึ่งที และคลังไม่เปลี่ยนระหว่างใช้งาน
+const FOUND = new Map<string, ExTemplate | undefined>();
 export function findTemplate(name: string): ExTemplate | undefined {
+  if (!FOUND.has(name)) {
+    if (FOUND.size > 2000) FOUND.clear(); // ชื่อที่พิมพ์ค้างระหว่างแก้ท่าก็เข้ามา กันโตไม่จบ
+    FOUND.set(name, lookupTemplate(name));
+  }
+  return FOUND.get(name);
+}
+
+function lookupTemplate(name: string): ExTemplate | undefined {
   const n = name.trim().toLowerCase();
 
   // 1) ตรงตัวเป๊ะ — เร็วสุดและแม่นสุด

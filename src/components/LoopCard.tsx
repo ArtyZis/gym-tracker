@@ -32,8 +32,8 @@ export default function LoopCard() {
 
   const pill = (active: boolean) =>
     ({
-      background: active ? "linear-gradient(180deg, var(--acc), var(--acc-2))" : "rgba(10,20,31,.6)",
-      color: active ? "#050a18" : "var(--mut)",
+      background: active ? "var(--acc)" : "var(--well)",
+      color: active ? "var(--on-acc)" : "var(--mut)",
       border: active ? "none" : "1px solid var(--edge)",
       clipPath: "var(--cut-path-sm)",
       padding: "7px 10px",
@@ -45,7 +45,7 @@ export default function LoopCard() {
       <Kicker
         right={
           on ? (
-            <span className="font-mono2 text-[9px]" style={{ color: "var(--acc)" }}>
+            <span className="font-mono2 text-[11px]" style={{ color: "var(--acc)" }}>
               {t(`วันนี้ = วันที่ ${cur}/${len}`, `Today = day ${cur}/${len}`)}
             </span>
           ) : undefined
@@ -53,7 +53,7 @@ export default function LoopCard() {
       >
         {t("ตารางแบบรอบ", "Rotating cycle")}
       </Kicker>
-      <p className="text-[11.5px] -mt-1 mb-3 leading-relaxed" style={{ color: "var(--mut)" }}>
+      <p className="text-[12.5px] -mt-1 mb-3 leading-relaxed" style={{ color: "var(--mut)" }}>
         {on
           ? t(
               "ตารางหมุนเป็นรอบ ไม่ผูกกับวันในสัปดาห์ — วันฝึกจะเลื่อนไปเองทุกวันตามรอบ",
@@ -71,7 +71,7 @@ export default function LoopCard() {
         </button>
       ) : (
         <>
-          <div className="font-mono2 text-[9px] uppercase tracking-[.16em] mb-2" style={{ color: "var(--mut)" }}>
+          <div className="font-mono2 text-[11px] mb-2" style={{ color: "var(--mut)" }}>
             {t("ความยาวรอบ", "Cycle length")}
           </div>
           <div className="flex flex-wrap gap-1.5 mb-3">
@@ -88,7 +88,7 @@ export default function LoopCard() {
               t(` · ช่องวันที่ ${len + 1}-7 จะถูกซ่อนไว้ ท่าที่อยู่ในนั้นไม่หาย`, ` · slots ${len + 1}-7 are hidden, but nothing in them is deleted`)}
           </p>
 
-          <div className="font-mono2 text-[9px] uppercase tracking-[.16em] mb-2" style={{ color: "var(--mut)" }}>
+          <div className="font-mono2 text-[11px] mb-2" style={{ color: "var(--mut)" }}>
             {t("วันนี้อยู่วันที่เท่าไหร่ของรอบ", "Which day of the cycle is today")}
           </div>
           <div className="flex flex-wrap gap-1.5 mb-3">
@@ -107,7 +107,7 @@ export default function LoopCard() {
               </button>
             ))}
           </div>
-          <p className="text-[10.5px] mb-3 leading-relaxed" style={{ color: "var(--dim)" }}>
+          <p className="text-[11px] mb-3 leading-relaxed" style={{ color: "var(--dim)" }}>
             {t(
               'ระบบจำเป็น "วันที่จริง" ไม่ใช่ตัวนับ จึงเลื่อนรอบเองถูกต้องแม้ไม่ได้เปิดแอปหลายวัน',
               "It anchors to a real calendar date, not a counter — so the cycle stays correct even if you don't open the app for days",

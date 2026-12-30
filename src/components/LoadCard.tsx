@@ -32,7 +32,7 @@ export default function LoadCard() {
     <div className="glass p-4 mb-3">
       <Kicker
         right={
-          <span className="font-mono2 text-[9px]" style={{ color: "var(--dim)" }}>
+          <span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>
             {t("8 สัปดาห์ล่าสุด", "last 8 weeks")}
           </span>
         }
@@ -50,7 +50,7 @@ export default function LoadCard() {
           const solid = newest || (running && weeks.length === 1);
           return (
             <div key={w.start} className="flex-1 flex flex-col items-center justify-end gap-1" title={`${w.start} · ${setsText(w.sets)} · ${w.volume.toLocaleString()} kg`}>
-              <span className="font-mono2 text-[9px] leading-none" style={{ color: solid ? "var(--acc)" : "var(--dim)" }}>
+              <span className="font-mono2 text-[11px] leading-none" style={{ color: solid ? "var(--acc)" : "var(--dim)" }}>
                 {w.sets}
               </span>
               <div
@@ -58,7 +58,7 @@ export default function LoadCard() {
                 style={{
                   height: h,
                   borderRadius: 2,
-                  background: solid ? "linear-gradient(180deg, var(--acc), var(--acc-2))" : running ? "var(--acc-08)" : "rgba(120,180,255,.18)",
+                  background: solid ? "var(--acc)" : running ? "var(--acc-08)" : "var(--edge)",
                   border: solid ? "none" : running ? "1px dashed color-mix(in srgb, var(--acc) 50%, transparent)" : "1px solid var(--edge)",
                 }}
               />
@@ -68,7 +68,7 @@ export default function LoadCard() {
       </div>
       <div className="flex gap-1.5 mb-3">
         {weeks.map((w) => (
-          <span key={w.start} className="flex-1 text-center font-mono2 text-[8.5px]" style={{ color: "var(--dim)" }}>
+          <span key={w.start} className="flex-1 text-center font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>
             {shortDate(w.start)}
           </span>
         ))}
@@ -79,7 +79,7 @@ export default function LoadCard() {
         const last = weeks[weeks.length - 1];
         const running = last.start === thisWeek;
         return (
-          <div className="glass-inset px-3 py-2.5 flex justify-between text-[11.5px]" style={{ color: "var(--mut)" }}>
+          <div className="glass-inset px-3 py-2.5 flex justify-between text-[12.5px]" style={{ color: "var(--mut)" }}>
             <span>
               {running ? t("สัปดาห์นี้ (ยังไม่จบ)", "This week (in progress)") : t("สัปดาห์ล่าสุด", "Latest week")} · {daysText(last.days)}
             </span>
@@ -118,7 +118,7 @@ function Advice({ status }: { status: ReturnType<typeof loadStatus> }) {
         <b className="block text-[12.5px]" style={{ color: "var(--ink)" }}>
           {title}
         </b>
-        <span className="block text-[11.5px] leading-relaxed mt-0.5" style={{ color: "var(--mut)" }}>
+        <span className="block text-[12.5px] leading-relaxed mt-0.5" style={{ color: "var(--mut)" }}>
           {body}
         </span>
       </span>

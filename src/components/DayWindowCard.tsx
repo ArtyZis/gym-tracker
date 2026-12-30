@@ -23,7 +23,7 @@ function TimePick({ value, onChange }: { value: string; onChange: (v: string) =>
   const [h, m] = value.split(":").map((x) => parseInt(x, 10));
   const set = (nh: number, nm: number) => onChange(`${String(nh).padStart(2, "0")}:${String(nm).padStart(2, "0")}`);
   const sel = {
-    background: "rgba(10,20,31,.6)",
+    background: "var(--well)",
     border: "1px solid var(--edge)",
     color: "var(--ink)",
     borderRadius: 9,
@@ -62,14 +62,14 @@ export default function DayWindowCard() {
     <div className="glass p-4 mb-3">
       <Kicker
         right={
-          <span className="font-mono2 text-[9px]" style={{ color: "var(--dim)" }}>
+          <span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>
             {t(`ค่ากลาง ${getTimeCap(data)} นาที`, `Default ${minText(getTimeCap(data))}`)}
           </span>
         }
       >
         {t("เวลาเข้ายิมแต่ละวัน", "Gym time per day")}
       </Kicker>
-      <p className="text-[11.5px] -mt-1 mb-3 leading-relaxed" style={{ color: "var(--mut)" }}>
+      <p className="text-[12.5px] -mt-1 mb-3 leading-relaxed" style={{ color: "var(--mut)" }}>
         {t("บอกว่าวันไหนมีเวลาแค่ไหน — ระบบจะไม่เสนอเพิ่มท่าในวันที่ทำจริงไม่ทัน", "Tell it how long you have each day — it won't suggest adding lifts to a day you can't finish")}
         {!data.dayWindows && (
           <span style={{ color: "var(--warn)" }}>
@@ -98,8 +98,8 @@ export default function DayWindowCard() {
                 className="font-mono2 text-[11px] font-bold shrink-0 rounded-lg px-2 py-1"
                 style={
                   isTrain
-                    ? { color: "#031420", background: "linear-gradient(180deg, var(--acc), var(--acc-2))" }
-                    : { color: "var(--dim)", background: "rgba(10,20,31,.6)", border: "1px solid var(--edge)" }
+                    ? { color: "var(--on-acc)", background: "var(--acc)" }
+                    : { color: "var(--dim)", background: "var(--well)", border: "1px solid var(--edge)" }
                 }
               >
                 {slotName(data, day)}
@@ -107,13 +107,13 @@ export default function DayWindowCard() {
               <span className="flex-1 min-w-0 text-[12px] truncate" style={{ color: w ? "var(--ink)" : "var(--dim)" }}>
                 {w ? `${w.start}–${w.end}` : t("ยังไม่ตั้ง (ใช้ค่ากลาง)", "Not set (using default)")}
                 {usable != null && (
-                  <span className="font-mono2 text-[10px] ml-1.5" style={{ color: tight ? "var(--warn)" : "var(--mut)" }}>
+                  <span className="font-mono2 text-[11px] ml-1.5" style={{ color: tight ? "var(--warn)" : "var(--mut)" }}>
                     {t(`ยกได้ ${usable} น.`, `${usable} min usable`)}
                     {isTrain ? t(` · ใช้ ${used} น.`, ` · ${used} min used`) : ""}
                   </span>
                 )}
               </span>
-              <span className="font-mono2 text-[10px] shrink-0" style={{ color: "var(--acc)" }}>
+              <span className="font-mono2 text-[11px] shrink-0" style={{ color: "var(--acc)" }}>
                 {open ? t("ปิด", "Close") : w ? t("แก้", "Edit") : t("ตั้ง", "Set")}
               </span>
             </button>
@@ -121,7 +121,7 @@ export default function DayWindowCard() {
             {open && (
               <div className="glass-inset mt-1 p-3">
                 <div className="flex items-center gap-2 flex-wrap mb-2.5">
-                  <span className="font-mono2 text-[10px] w-9" style={{ color: "var(--mut)" }}>
+                  <span className="font-mono2 text-[11px] w-9" style={{ color: "var(--mut)" }}>
                     {t("เข้า", "In")}
                   </span>
                   <TimePick
@@ -133,7 +133,7 @@ export default function DayWindowCard() {
                       })
                     }
                   />
-                  <span className="font-mono2 text-[10px] w-9 text-right" style={{ color: "var(--mut)" }}>
+                  <span className="font-mono2 text-[11px] w-9 text-right" style={{ color: "var(--mut)" }}>
                     {t("ออก", "Out")}
                   </span>
                   <TimePick
@@ -147,7 +147,7 @@ export default function DayWindowCard() {
                   />
                 </div>
 
-                <p className="text-[10.5px] leading-relaxed mb-2" style={{ color: "var(--mut)" }}>
+                <p className="text-[11px] leading-relaxed mb-2" style={{ color: "var(--mut)" }}>
                   {t(`หักเวลาเดินทางในยิม/เปลี่ยนชุด/รอเครื่องออก ${w?.bufferMin ?? 10} นาทีอัตโนมัติ`, `Automatically subtracts ${minText(w?.bufferMin ?? 10)} for changing, walking, and waiting on machines`)}
                   {usable != null && t(` → เหลือยกจริง ${usable} นาที`, ` → ${minText(usable)} of actual lifting`)}
                 </p>
@@ -160,8 +160,8 @@ export default function DayWindowCard() {
 
                 {w && (
                   <button
-                    className="font-mono2 text-[10px] px-2.5 py-1.5 rounded-lg"
-                    style={{ color: "var(--warn)", background: "rgba(10,20,31,.6)", border: "1px solid var(--edge)" }}
+                    className="font-mono2 text-[11px] px-2.5 py-1.5 rounded-lg"
+                    style={{ color: "var(--warn)", background: "var(--well)", border: "1px solid var(--edge)" }}
                     onClick={() => {
                       update((d) => {
                         if (!d.dayWindows) return;

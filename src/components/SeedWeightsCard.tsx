@@ -34,7 +34,7 @@ export default function SeedWeightsCard() {
 
   const numCls = "font-mono2 text-[13px] text-center";
   const numStyle = {
-    background: "rgba(10,20,31,.6)",
+    background: "var(--well)",
     border: "1px solid var(--edge)",
     color: "var(--ink)",
     borderRadius: 9,
@@ -46,14 +46,14 @@ export default function SeedWeightsCard() {
     <div className="glass p-4 mb-3">
       <Kicker
         right={
-          <span className="font-mono2 text-[9px]" style={{ color: "var(--dim)" }}>
+          <span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>
             {t(`${untouched.length} ท่ายังไม่มีน้ำหนัก`, `${untouched.length} without a starting weight`)}
           </span>
         }
       >
         {t("ตั้งน้ำหนักเริ่มต้น", "Set starting weights")}
       </Kicker>
-      <p className="text-[11.5px] -mt-1 mb-3 leading-relaxed" style={{ color: "var(--mut)" }}>
+      <p className="text-[12.5px] -mt-1 mb-3 leading-relaxed" style={{ color: "var(--mut)" }}>
         {t(
           "กรอกท่าหลักที่ยกได้จริง 4 ท่า แล้วระบบจะประเมินจุดตั้งต้นให้ท่าอื่นๆ — ไม่ต้องเดาเองทีละท่า",
           "Enter what you actually lift on the 4 main lifts and it estimates a starting point for everything else — no guessing lift by lift",
@@ -84,7 +84,7 @@ export default function SeedWeightsCard() {
                     placeholder={t("กก.", "kg")}
                     onChange={(e) => setField(k, "weight", parseFloat(e.target.value) || 0)}
                   />
-                  <span className="font-mono2 text-[10px]" style={{ color: "var(--dim)" }}>
+                  <span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>
                     ×
                   </span>
                   <input
@@ -96,13 +96,13 @@ export default function SeedWeightsCard() {
                     placeholder={t("ครั้ง", "reps")}
                     onChange={(e) => setField(k, "reps", parseInt(e.target.value, 10) || 0)}
                   />
-                  <span className="font-mono2 text-[10px] w-[62px] text-right shrink-0" style={{ color: est ? "var(--acc)" : "var(--dim)" }}>
+                  <span className="font-mono2 text-[11px] w-[62px] text-right shrink-0" style={{ color: est ? "var(--acc)" : "var(--dim)" }}>
                     {est ? `~${Math.round(est)}` : "—"}
                   </span>
                 </div>
               );
             })}
-            <p className="font-mono2 text-[9.5px] mt-1.5" style={{ color: "var(--dim)" }}>
+            <p className="font-mono2 text-[11px] mt-1.5" style={{ color: "var(--dim)" }}>
               {t(
                 "ขวาสุด = 1RM ที่ประเมินได้ (สูตร Epley) กรอกเท่าที่รู้ ไม่ต้องครบทั้ง 4",
                 "Right column = estimated 1RM (Epley formula) · fill in what you know, all four aren't required",
@@ -112,7 +112,7 @@ export default function SeedWeightsCard() {
 
           {preview.length > 0 && (
             <div className="glass-inset p-3 mb-3">
-              <div className="font-mono2 text-[9px] uppercase tracking-[.16em] mb-2" style={{ color: "var(--mut)" }}>
+              <div className="font-mono2 text-[11px] mb-2" style={{ color: "var(--mut)" }}>
                 {t(`จะตั้งให้ ${preview.length} ท่า`, `Will set ${exText(preview.length)}`)}
               </div>
               <div style={{ maxHeight: 168, overflowY: "auto" }}>
@@ -127,7 +127,7 @@ export default function SeedWeightsCard() {
                   </div>
                 ))}
               </div>
-              <p className="text-[10.5px] mt-2 leading-relaxed" style={{ color: "var(--warn)" }}>
+              <p className="text-[11px] mt-2 leading-relaxed" style={{ color: "var(--warn)" }}>
                 {t("ทั้งหมดนี้เป็น", "These are all ")}
                 <strong>{t("ค่าประมาณ", "estimates")}</strong>
                 {t(

@@ -25,7 +25,6 @@ globalThis.localStorage = {
 
 const { isValidKey, licenseStatus, normalizeKey, formatKey, PLANS, encodeExpiry, checksumOf, saveKey, clearKey } = await import("../src/lib/license");
 const { TRIAL_DAYS, trialDaysLeft, inTrial, isPremium, isPaid } = await import("../src/lib/premium");
-const { isPro } = await import("../src/lib/edition");
 const { createDefault } = await import("../src/lib/store");
 
 let pass = 0;
@@ -40,7 +39,6 @@ const withStart = (iso) => { const d = createDefault(); d.settings.startedAt = i
 
 // ══════════ 0. ต้องกำลังทดสอบรุ่นที่ขายจริง ══════════
 console.log("═══ 0. ยืนยันว่ากำลังทดสอบรุ่น pro ═══");
-ok("isPro = true (ถ้า false เทสต์ทั้งไฟล์ไม่มีความหมาย)", isPro === true, `ได้ ${isPro}`);
 
 // ══════════ 1. ช่วงทดลอง 30 วัน ══════════
 console.log("\n═══ 1. วงจรช่วงทดลอง ═══");

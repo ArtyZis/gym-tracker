@@ -40,7 +40,7 @@ export default function IncomingProgram({ code, onClose }: { code: string; onClo
   return (
     <div
       className="fixed inset-0 z-[60] flex items-end justify-center"
-      style={{ background: "rgba(2,5,12,.72)", backdropFilter: "blur(6px)" }}
+      style={{ background: "rgba(10,8,6,.8)", backdropFilter: "blur(6px)" }}
     >
       <div
         className="w-full max-w-[520px] glass rise-up flex flex-col"
@@ -51,7 +51,7 @@ export default function IncomingProgram({ code, onClose }: { code: string; onClo
         }}
       >
         <div className="px-5 pt-5 pb-3">
-          <div className="font-mono2 text-[9px] uppercase tracking-[.2em] mb-1.5" style={{ color: "var(--acc)" }}>
+          <div className="font-mono2 text-[11px] mb-1.5" style={{ color: "var(--acc)" }}>
             {t("โปรแกรมจากโค้ช", "Program from your coach")}
           </div>
           {program ? (
@@ -79,17 +79,17 @@ export default function IncomingProgram({ code, onClose }: { code: string; onClo
                       <span style={{ color: "var(--mut)" }}> · {program.dayLabels[day]}</span>
                     ) : null}
                   </span>
-                  <span className="font-mono2 text-[9.5px]" style={{ color: "var(--dim)" }}>
+                  <span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>
                     {exText(exs.length)}
                   </span>
                 </div>
                 {exs.map((ex, i) => (
                   <div key={i} className="flex items-baseline gap-2 py-[3px]">
-                    <span className="text-[12.5px]" style={{ color: "#dbe9f7" }}>
+                    <span className="text-[12.5px]" style={{ color: "var(--ink)" }}>
                       {ex.name}
                     </span>
                     <span className="flex-1 border-b border-dotted" style={{ borderColor: "var(--edge)", transform: "translateY(-3px)" }} />
-                    <span className="font-mono2 text-[10.5px] shrink-0" style={{ color: "var(--mut)" }}>
+                    <span className="font-mono2 text-[11px] shrink-0" style={{ color: "var(--mut)" }}>
                       {ex.sets}×{repTargetText({ ...ex, id: "", order: 0 })}
                     </span>
                   </div>
@@ -98,7 +98,7 @@ export default function IncomingProgram({ code, onClose }: { code: string; onClo
             ))}
 
             {hadProgram && (
-              <p className="text-[11.5px] leading-relaxed mb-2 px-1" style={{ color: "var(--warn)" }}>
+              <p className="text-[12.5px] leading-relaxed mb-2 px-1" style={{ color: "var(--warn)" }}>
                 {t(
                   "⚠️ รับแล้วโปรแกรมเดิมของคุณจะถูกแทนที่ — ประวัติการฝึกเก่ายังอยู่ ถ้าท่าชื่อเดิมกลับมาในโปรแกรมใหม่",
                   "⚠️ Accepting replaces your current program — old history stays and comes back if the same exercise names appear again",
