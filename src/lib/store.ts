@@ -87,6 +87,7 @@ export interface Settings {
   accent?: string; // สีธีม (accent) — undefined = cyan #4fd8ff (ค่าเดิมของแบรนด์)
   lang?: "th" | "en"; // ภาษา UI — undefined = ไทย (ผู้ใช้เดิมทุกคนต้องไม่เห็นอะไรเปลี่ยน)
   showCoachNotes?: boolean; // โน้ตโค้ชในการ์ดท่า — undefined = แสดง (default)
+  shareLifts?: boolean; // ให้เพื่อนเห็น 1RM ท่าหลัก — undefined = ให้เห็น (บอกไว้ตอนสมัคร)
   // วันเริ่มใช้แอป (ISO) — ใช้นับช่วงทดลองรุ่น pro เท่านั้น
   // จงใจเก็บรวมในก้อนข้อมูลเดียวกับประวัติ: ใครล้างเพื่อรีเซ็ตช่วงทดลอง ประวัติฝึกจะหายไปด้วย
   startedAt?: string;
