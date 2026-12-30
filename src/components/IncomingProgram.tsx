@@ -32,7 +32,7 @@ export default function IncomingProgram({ code, onClose }: { code: string; onClo
     update((d) => applyProgram(d, program.exercises, program.dayLabels));
     clearProgramFromUrl();
     onClose();
-    toast(t("รับโปรแกรมแล้ว เริ่มฝึกได้เลย 💪", "Program loaded — go lift 💪"), true);
+    toast(t("รับโปรแกรมแล้ว เริ่มฝึกได้เลย", "Program loaded — go lift"), true);
   }
 
   const hadProgram = data.exercises.length > 0;
@@ -43,7 +43,7 @@ export default function IncomingProgram({ code, onClose }: { code: string; onClo
       style={{ background: "rgba(6,8,8,.8)", backdropFilter: "blur(6px)" }}
     >
       <div
-        className="w-full max-w-[520px] glass rise-up flex flex-col"
+        className="w-full max-w-[520px] tile rise-up flex flex-col"
         style={{
           borderRadius: "22px 22px 0 0",
           maxHeight: "88dvh",
@@ -100,8 +100,8 @@ export default function IncomingProgram({ code, onClose }: { code: string; onClo
             {hadProgram && (
               <p className="text-[12.5px] leading-relaxed mb-2 px-1" style={{ color: "var(--warn)" }}>
                 {t(
-                  "⚠️ รับแล้วโปรแกรมเดิมของคุณจะถูกแทนที่ — ประวัติการฝึกเก่ายังอยู่ ถ้าท่าชื่อเดิมกลับมาในโปรแกรมใหม่",
-                  "⚠️ Accepting replaces your current program — old history stays and comes back if the same exercise names appear again",
+                  "รับแล้วโปรแกรมเดิมของคุณจะถูกแทนที่ — ประวัติการฝึกเก่ายังอยู่ ถ้าท่าชื่อเดิมกลับมาในโปรแกรมใหม่",
+                  "Accepting replaces your current program — old history stays and comes back if the same exercise names appear again",
                 )}
               </p>
             )}

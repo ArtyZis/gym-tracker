@@ -118,7 +118,7 @@ export default function ExercisePicker({
               : t("เพิ่มท่าเฉพาะวันนี้", "Add for today only")}
         </div>
         <button className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }} onClick={onClose}>
-          {t("ปิด ✕", "Close ✕")}
+          {t("ปิด", "Close")}
         </button>
       </div>
       <p className="text-[11px] mb-2" style={{ color: "var(--mut)" }}>
@@ -149,7 +149,7 @@ export default function ExercisePicker({
               <button onClick={() => pick(o)} className="flex-1 min-w-0 text-left active:scale-[.99] transition-transform">
                 <span className="block text-[13px] truncate">
                   {o.name}
-                  {o.machine ? " ⚙" : ""}
+                  {o.machine ? t(" · เครื่อง", " · machine") : ""}
                 </span>
                 {o.th && (
                   <span className="block text-[12.5px] truncate" style={{ color: "var(--mut)" }}>
@@ -233,7 +233,7 @@ export default function ExercisePicker({
             onClose();
           }}
         >
-          {t("✕ เอาท่านี้ออกจากวันนี้", "✕ Remove from today")}
+          {t("เอาท่านี้ออกจากวันนี้", "Remove from today")}
         </button>
       )}
     </div>

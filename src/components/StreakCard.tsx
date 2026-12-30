@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useApp } from "../AppContext";
 import { computeStreak, heatmapGrid } from "../lib/streak";
 import { plural, setsText, t } from "../lib/i18n";
-import { Kicker } from "./ui";
+import { CountUp, Kicker } from "./ui";
 
 // ระดับความเข้มของ heatmap อิงสี accent (color-mix ให้เปลี่ยนสีตามธีม)
 const LEVEL_FILL = [
@@ -22,7 +22,7 @@ export default function StreakCard() {
   const streak = useMemo(() => computeStreak(data), [data]);
   const { grid, monthLabels } = useMemo(() => heatmapGrid(data, WEEKS), [data]);
 
-  const width = WEEKS * (CELL + GAP) + 22;
+  const width = WEEKS * (CELL + GAP) + 26;
   const height = 7 * (CELL + GAP) + 18;
   // ป้ายซ้ายของ heatmap — โชว์แค่ 4 แถวเว้นแถว ให้พออ่านออกโดยไม่เบียดตาราง
   const dayLabels: { row: number; label: string }[] = [
@@ -39,29 +39,15 @@ export default function StreakCard() {
       </Kicker>
 
       <div className="flex items-center gap-4 mb-3.5">
-        <div
-          className="text-center px-4 py-2.5 rounded-2xl shrink-0"
-          style={
-            streak.current > 0
-              ? {
-                  background: "linear-gradient(160deg, var(--acc-18), color-mix(in srgb, var(--blue) 6%, transparent))",
-                  border: "1px solid color-mix(in srgb, var(--acc) 24%, transparent)",
-                }
-              : { background: "var(--well)", border: "1px solid var(--edge)" }
-          }
-        >
-          <div
-            className="font-disp font-bold text-[32px] leading-none"
-            style={{
-              color: streak.current > 0 ? "var(--acc)" : "var(--dim)",
-            }}
-          >
-            {streak.current}
-          </div>
-          <div className="font-mono2 text-[11px] mt-1.5" style={{ color: "var(--mut)" }}>
-            {t("วันต่อเนื่อง", "day streak")}
-            {streak.current > 0 ? " 🔥" : ""}
-          </div>
+        <div className="shrink-0 flex items-end gap-2">
+          <span className="font-disp font-bold text-[76px] leading-[.78]" style={{ color: streak.current > 0 ? "var(--acc)" : "var(--dim)" }}>
+            <CountUp to={streak.current} />
+          </span>
+          <span className="text-[13px] leading-tight" style={{ color: "var(--mut)" }}>
+            {t("วัน", "day")}
+            <br />
+            {t("ต่อเนื่อง", "streak")}
+          </span>
         </div>
         <div className="flex-1 text-[12.5px] leading-relaxed" style={{ color: "var(--mut)" }}>
           <div>
@@ -85,9 +71,9 @@ export default function StreakCard() {
           {monthLabels.map((m) => (
             <text
               key={m.col + m.label}
-              x={22 + m.col * (CELL + GAP)}
-              y={9}
-              fontSize={8.5}
+              x={26 + m.col * (CELL + GAP)}
+              y={11}
+              fontSize={11.5}
               fill="var(--dim)"
               fontFamily="Saira Semi Condensed, sans-serif"
             >
@@ -98,8 +84,8 @@ export default function StreakCard() {
             <text
               key={d.label}
               x={0}
-              y={18 + 9 + d.row * (CELL + GAP)}
-              fontSize={8.5}
+              y={18 + 11 + d.row * (CELL + GAP)}
+              fontSize={11.5}
               fill="var(--dim)"
               fontFamily="Saira Semi Condensed, sans-serif"
             >
@@ -111,7 +97,7 @@ export default function StreakCard() {
               cell.inFuture ? null : (
                 <rect
                   key={cell.date}
-                  x={22 + c * (CELL + GAP)}
+                  x={26 + c * (CELL + GAP)}
                   y={18 + r * (CELL + GAP)}
                   width={CELL}
                   height={CELL}

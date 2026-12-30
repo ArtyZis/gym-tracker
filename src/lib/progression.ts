@@ -134,6 +134,17 @@ export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
   const last = sessions[sessions.length - 1];
   const done: SetLog[] = last ? (last.sets.filter(Boolean) as SetLog[]) : [];
 
+  // น้ำหนักที่กดรับจากหน้าวิเคราะห์มาก่อนตรรกะปกติ — ไม่งั้นสองหน้าจะบอกคนละตัวเลข
+  if (ex.nextTarget && ex.type === "weight" && (!last || last.date < ex.nextTarget.from))
+    return {
+      weight: ex.nextTarget.kg,
+      kind: "settle",
+      msg: t(
+        `ตามแผนที่ปรับไว้: ${ex.nextTarget.kg} ${ex.unit || "kg"} × ${ex.rmin === ex.rmax ? ex.rmax : `${ex.rmin}-${ex.rmax}`} ครั้ง`,
+        `From your adjusted plan: ${ex.nextTarget.kg} ${ex.unit || "kg"} × ${ex.rmin === ex.rmax ? ex.rmax : `${ex.rmin}-${ex.rmax}`} reps`,
+      ),
+    };
+
   if (!done.length) {
     // ยังไม่เคยเล่นท่านี้ — ถ้าเคยประเมินไว้จากท่าหลัก ใช้เป็นจุดตั้งต้น
     // ต้องบอกชัดว่าเป็น "ค่าประมาณ" ไม่ใช่ตัวเลขที่รู้แน่ ผู้ใช้จะได้ปรับตามจริงตั้งแต่เซตแรก
@@ -458,6 +469,15 @@ export const barbellStep = (data: Data): number => minPlate(data) * 2;
 
 /** ตัวเลขที่ผู้ใช้บันทึกรวมน้ำหนักบาร์ไว้ด้วยไหม — ไม่ตั้ง = ไม่รวม (บันทึกแค่แผ่น) */
 export const countsBar = (data: Data): boolean => data.settings.countBarWeight === true;
+
+/** กก. ของบาร์ที่ต้องบวกเข้าไป — ตัวเลขที่จดเป็นแผ่นล้วนถ้าไม่ได้เปิด countBarWeight */
+export function barExtra(data: Data, ex: Pick<Exercise, "name"> & Partial<Exercise>): number {
+  if (countsBar(data)) return 0;
+  // ท่าที่พิมพ์ชื่อเองไม่รู้ว่าใช้บาร์ไหม — ไม่บวก ดีกว่าแถมน้ำหนักให้ฟรี 20 กก.
+  if (!findTemplate(ex.name)) return 0;
+  const full = { type: "weight", ...ex } as Exercise;
+  return usesPlates(data, full) ? barKgFor(data, full) : 0;
+}
 
 // ข้อความสั้นบอกว่าต้องใส่แผ่นอะไรข้างละกี่แผ่น
 //

@@ -1,6 +1,6 @@
 // เตือนช่วงทดลองใกล้หมด / หมดแล้ว — ขึ้นในหน้าวันนี้ ที่ที่คนอยู่จริง
 //
-// เดิมตัวเลข "เหลือกี่วัน" อยู่ใน UpgradeCard ในแท็บจัดการที่เดียว ซึ่งคนไม่มีเหตุให้เข้า
+// เดิมตัวเลข "เหลือกี่วัน" อยู่ใน UpgradeCard ในหน้าตั้งค่าที่เดียว ซึ่งคนไม่มีเหตุให้เข้า
 // ผลคือวันที่ 31 ฟีเจอร์หายไปเฉยๆ โดยไม่มีใครเตือนล่วงหน้าสักครั้ง
 // คนที่โดนแบบนั้นไม่ได้รู้สึกว่า "หมดทดลองแล้ว" แต่รู้สึกว่า "แอปพัง" แล้วก็ไม่ซื้อ
 //
@@ -52,11 +52,7 @@ export default function TrialBanner() {
 
   return (
     <div
-      className="glass px-3.5 py-3 mb-3 flex items-center gap-3"
-      style={{
-        borderColor: "color-mix(in srgb, var(--warn) 40%, transparent)",
-        background: "linear-gradient(160deg, color-mix(in srgb, var(--warn) 8%, transparent), var(--well))",
-      }}
+      className="tile px-3.5 py-3 mb-3 flex items-center gap-3"
     >
       <div className="min-w-0 flex-1">
         <div className="font-disp font-bold text-[13px] leading-snug" style={{ color: "var(--ink)" }}>
@@ -80,7 +76,7 @@ export default function TrialBanner() {
         </p>
       </div>
       <div className="flex flex-col gap-1.5 shrink-0">
-        <button className="btn-cy !py-2 !px-3 !text-[12.5px] whitespace-nowrap" onClick={() => goTab("manage")}>
+        <button className="btn-cy !py-2 !px-3 !text-[12.5px] whitespace-nowrap" onClick={() => goTab("settings")}>
           {over ? t("ปลดล็อก", "Unlock") : t("ดูราคา", "See pricing")}
         </button>
         {!over && (

@@ -1,140 +1,218 @@
+// ตารางของฉัน — ดูและแก้ที่เดียวกัน กด "แก้" แล้วปุ่มโผล่ข้างท่าแต่ละท่าเลย
+// เดิมต้องออกไปแก้ในแท็บจัดการ ซึ่งเป็นรายการท่าซ้ำอีกชุดหนึ่ง
+
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { useApp } from "../AppContext";
-import type { DayKey } from "../lib/store";
-import ExercisePicker from "./ExercisePicker";
-import { DAYS, exercisesForDay, repTargetText } from "../lib/store";
-import { activeDays as slotsOf, cycleLen, slotName, slotShort } from "../lib/loop";
+import type { DayKey, Exercise } from "../lib/store";
+import { DAYS, archiveOne, exercisesForDay, repTargetText } from "../lib/store";
+import { activeDays as slotsOf, cycleLen, slotName, todaySlot } from "../lib/loop";
 import { exText, setsText, t } from "../lib/i18n";
-import { Kicker } from "./ui";
+import { Beetle } from "./Brand";
+import ExerciseEditor from "./ExerciseEditor";
+import type { ExerciseDraft } from "./ExerciseEditor";
+import ExercisePicker from "./ExercisePicker";
+import ProgramTools from "./ProgramTools";
+import type { Tool } from "./ProgramTools";
+import { Icon, Kicker } from "./ui";
+
+const blank = (day: DayKey): ExerciseDraft => ({ name: "", day, type: "weight", sets: 3, rmin: 8, rmax: 12, inc: 2.5, unit: "kg", amrap: false });
 
 export default function ProgramView() {
-  const { data, guide, goTab } = useApp();
+  const { data, update, toast, guide, goTab } = useApp();
   const [addTo, setAddTo] = useState<DayKey | null>(null);
-  const activeDays = slotsOf(data).filter((d) => exercisesForDay(data, d).length > 0);
-  const restDays = slotsOf(data).filter((d) => !exercisesForDay(data, d).length);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<ExerciseDraft | null>(null);
+  const [tools, setTools] = useState<{ open?: Tool } | null>(null);
+  const slots = slotsOf(data);
+  const filled = slots.filter((d) => exercisesForDay(data, d).length > 0);
+  const shown = editing ? slots : filled;
+  const restDays = slots.filter((d) => !exercisesForDay(data, d).length);
   // ช่องที่อยู่นอกรอบแต่ยังมีท่าค้างอยู่ — ต้องให้เห็น ไม่งั้นผู้ใช้นึกว่าท่าโดนลบ
-  const inCycle = new Set(slotsOf(data));
-  const outsideDays = DAYS.filter((d) => !inCycle.has(d) && exercisesForDay(data, d).length > 0);
+  const outsideDays = DAYS.filter((d) => !slots.includes(d) && exercisesForDay(data, d).length > 0);
 
-  if (!activeDays.length && !outsideDays.length)
+  const sheets = (
+    <>
+      {draft && <ExerciseEditor initial={draft} onClose={() => setDraft(null)} />}
+      {tools && <ProgramTools open={tools.open} onClose={() => setTools(null)} />}
+    </>
+  );
+
+  if (!data.exercises.length)
     return (
-      <div className="glass p-6 text-center rise">
-        <div className="font-disp font-bold text-[17px]">{t("ยังไม่มีตารางฝึก", "No program yet")}</div>
-        <p className="text-[13px] mt-2 mb-4 leading-relaxed" style={{ color: "var(--mut)" }}>
-          {t("เปิดคลังท่า แตะท่าที่สนใจ แล้วเลือกวันที่จะฝึก", "Open the library, tap an exercise, then pick the day you'll train it.")}
+      <div className="rise text-center pt-6">
+        <div className="flex justify-center mb-4">
+          <Beetle size={120} pose="sleep" />
+        </div>
+        <h2 className="font-disp font-bold text-[28px] leading-tight">{t("ยังไม่มีตารางฝึก", "No program yet")}</h2>
+        <p className="text-[14px] mt-2 mb-5 leading-relaxed" style={{ color: "var(--mut)" }}>
+          {t("แตะท่าที่สนใจในคลัง แล้วเลือกวันที่จะฝึก", "Tap an exercise in the library, then pick the day you'll train it.")}
         </p>
-        <button className="btn-cy w-full !py-2.5 !text-[13px]" onClick={() => goTab("program", "library")}>
+        <button className="btn-cy w-full" onClick={() => goTab("program", "library")}>
           {t("เปิดคลังท่า", "Open the library")}
         </button>
-        <button className="btn-gh w-full !py-2.5 !text-[13px] mt-2" onClick={() => goTab("manage")}>
-          {t("มีตารางอยู่แล้ว นำเข้าเลย", "I have a program — import it")}
+        <button className="btn-gh w-full mt-2" onClick={() => setTools({ open: "import" })}>
+          {t("มีตารางอยู่แล้ว วางเลย", "I have a program, paste it in")}
         </button>
+        {sheets}
       </div>
     );
 
+  function reorder(ex: Exercise, dir: number) {
+    update((d) => {
+      const list = exercisesForDay(d, ex.day);
+      const i = list.findIndex((e) => e.id === ex.id);
+      if (!list[i + dir]) return;
+      [list[i], list[i + dir]] = [list[i + dir], list[i]];
+      // เขียนเลขลำดับใหม่ทั้งวัน — สลับค่ากันเฉยๆ ไม่ขยับถ้าสองท่าบังเอิญมีเลขเดียวกัน
+      list.forEach((e, k) => (d.exercises.find((x) => x.id === e.id)!.order = k));
+    });
+  }
+
+  function remove(ex: Exercise) {
+    if (!confirm(t(`ลบ "${ex.name}" ออกจากตาราง? ประวัติยังเก็บไว้`, `Remove "${ex.name}" from the program? Its history is kept.`))) return;
+    update((d) => {
+      archiveOne(d, ex); // เก็บประวัติไว้ กู้กลับได้ถ้าเพิ่มท่าชื่อเดิม
+      d.exercises = d.exercises.filter((e) => e.id !== ex.id);
+      delete d.history[ex.id];
+    });
+    toast(t("ลบแล้ว", "Removed"));
+  }
+
+  const total = filled.flatMap((d) => exercisesForDay(data, d)).reduce((a, e) => a + e.sets, 0);
+
   return (
     <div className="rise">
-      {activeDays.map((d) => {
+      <div className="flex items-end justify-between gap-3 pb-4">
+        <div>
+          <div className="font-disp font-bold text-[34px] leading-none">{setsText(total)}</div>
+          <div className="text-[13px] mt-1" style={{ color: "var(--mut)" }}>
+            {cycleLen(data) === 7
+              ? t(`ฝึก ${filled.length} วันต่อสัปดาห์`, `${filled.length} days a week`)
+              : t(`ฝึก ${filled.length} วันในรอบ ${cycleLen(data)} วัน`, `${filled.length} days in a ${cycleLen(data)}-day cycle`)}
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <button className="btn-gh !py-2.5 !px-4 !text-[13px]" onClick={() => setTools({})}>
+            {t("เครื่องมือ", "Tools")}
+          </button>
+          <button className={`${editing ? "btn-cy" : "btn-gh"} !py-2.5 !px-4 !text-[13px]`} aria-pressed={editing} onClick={() => setEditing((v) => !v)}>
+            {editing ? t("เสร็จ", "Done") : t("แก้", "Edit")}
+          </button>
+        </div>
+      </div>
+
+      {shown.map((d) => {
         const exs = exercisesForDay(data, d);
-        const sets = exs.reduce((a, e) => a + e.sets, 0);
+        const now = d === todaySlot(data);
+        const name = data.dayLabels[d]?.trim();
         return (
-          <div key={d} className="glass p-4 mb-3">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span
-                  className="font-mono2 text-[11px] font-bold shrink-0 rounded-lg px-2.5 py-[5px]"
-                  style={{ color: "var(--on-acc)", background: "var(--acc)" }}
-                >
-                  {slotShort(data, d)}
-                </span>
-                <div className="min-w-0">
-                  <div className="font-disp font-bold text-[15px] leading-none">{slotName(data, d)}</div>
-                  {data.dayLabels[d] && (
-                    <div className="text-[11px] mt-[2px]" style={{ color: "var(--mut)" }}>
-                      {data.dayLabels[d]}
-                    </div>
-                  )}
+          <section key={d} className="glass">
+            <div className="flex items-end gap-3 mb-2">
+              <div className="min-w-0 flex-1">
+                <div className="text-[13px]" style={{ color: now ? "var(--acc)" : "var(--mut)" }}>
+                  {slotName(data, d)}
+                  {now && t(" · วันนี้", " · today")}
                 </div>
+                {editing ? (
+                  <input
+                    className="w-full px-3 py-2 mt-1 text-[16px]"
+                    value={data.dayLabels[d]}
+                    aria-label={t(`ชื่อของ${slotName(data, d)}`, `Name for ${slotName(data, d)}`)}
+                    placeholder={t("ตั้งชื่อวัน เช่น วันขา", "Name this day, e.g. Legs")}
+                    onChange={(e) => update((x) => void (x.dayLabels[d] = e.target.value))}
+                  />
+                ) : (
+                  <h3 className="font-disp font-bold text-[26px] leading-tight truncate">{name || slotName(data, d)}</h3>
+                )}
               </div>
-              <span className="font-mono2 text-[11px] text-right shrink-0 leading-snug" style={{ color: "var(--cyan-dim)" }}>
-                {exText(exs.length)}
-                <br />
-                {setsText(sets)}
-              </span>
+              {!editing && (
+                <span className="font-mono2 text-[13px] pb-1 shrink-0" style={{ color: "var(--mut)" }}>
+                  {setsText(exs.reduce((a, e) => a + e.sets, 0))}
+                </span>
+              )}
             </div>
-            <div className="flex flex-col">
-              {exs.map((e, i) => (
-                <button
-                  key={e.id}
-                  onClick={() => guide(e.name)}
-                  className="flex items-baseline gap-2.5 py-2.5 text-left"
-                  style={i ? { borderTop: "1px dashed var(--edge)" } : undefined}
-                >
-                  <span className="text-[13.5px]" style={{ color: "var(--ink)" }}>
-                    {e.name}
-                  </span>
-                  <span className="flex-1 border-b border-dotted" style={{ borderColor: "var(--edge)", transform: "translateY(-3px)" }} />
-                  <span className="font-mono2 text-[11px] shrink-0" style={{ color: "var(--acc)" }}>
+
+            {exs.map((e, i) => (
+              <div key={e.id} className="flex items-center gap-1.5 hairline first:border-0">
+                <button onClick={() => (editing ? setDraft({ ...e }) : guide(e.name))} className="flex-1 min-w-0 flex items-baseline gap-3 py-3 text-left">
+                  <span className="text-[15px] flex-1 min-w-0">{e.name}</span>
+                  <span className="font-mono2 text-[14px] font-semibold shrink-0" style={{ color: "var(--acc)" }}>
                     {e.sets}×{repTargetText(e)}
                   </span>
                 </button>
-              ))}
-            </div>
-            {addTo === d ? (
-              <div className="mt-2">
-                <ExercisePicker mode="program" day={d} onClose={() => setAddTo(null)} />
+                {editing && (
+                  <>
+                    <RowBtn dis={i === 0} label={t(`เลื่อน ${e.name} ขึ้น`, `Move ${e.name} up`)} onClick={() => reorder(e, -1)}>
+                      <Icon name="up" size={14} />
+                    </RowBtn>
+                    <RowBtn dis={i === exs.length - 1} label={t(`เลื่อน ${e.name} ลง`, `Move ${e.name} down`)} onClick={() => reorder(e, 1)}>
+                      <Icon name="down" size={14} />
+                    </RowBtn>
+                    <RowBtn danger label={t(`ลบ ${e.name}`, `Remove ${e.name}`)} onClick={() => remove(e)}>
+                      <Icon name="trash" size={15} />
+                    </RowBtn>
+                  </>
+                )}
               </div>
-            ) : (
-              <button className="btn-gh w-full !py-2 !text-[12.5px] mt-2" onClick={() => setAddTo(d)}>
-                {t("+ เพิ่มท่า", "+ Add exercise")}
-              </button>
-            )}
-          </div>
+            ))}
+
+            {editing &&
+              (addTo === d ? (
+                <div className="mt-2">
+                  <ExercisePicker mode="program" day={d} onClose={() => setAddTo(null)} />
+                  <button className="w-full py-2.5 text-[13px]" style={{ color: "var(--mut)" }} onClick={() => setDraft(blank(d))}>
+                    {t("ไม่มีในคลัง? ตั้งท่าเอง", "Not in the library? Add your own")}
+                  </button>
+                </div>
+              ) : (
+                <button className="btn-gh w-full !py-2.5 !text-[13px] mt-2" onClick={() => setAddTo(d)}>
+                  {t("+ เพิ่มท่า", "+ Add exercise")}
+                </button>
+              ))}
+          </section>
         );
       })}
-      {restDays.length > 0 && (
-        <div className="glass-inset flex items-center justify-center gap-2" style={{ padding: "12px 14px" }}>
-          <span className="text-[13px]">🌙</span>
-          <span className="text-[12px]" style={{ color: "var(--mut)" }}>
-            {t("วันพัก", "Rest days")} · <b style={{ color: "var(--ink)" }}>{restDays.map((d) => slotName(data, d)).join(" · ")}</b>
+
+      {!editing && restDays.length > 0 && (
+        <div className="glass flex items-center gap-3">
+          <Beetle size={34} color="var(--edge-hi)" pose="sleep" />
+          <span className="text-[14px]" style={{ color: "var(--mut)" }}>
+            {t("พัก", "Rest")} <b style={{ color: "var(--ink)" }}>{restDays.map((d) => slotName(data, d)).join(" · ")}</b>
           </span>
         </div>
       )}
 
       {/* ── ท่าที่อยู่นอกรอบ ──
           โหมดรอบใช้แค่ N ช่องแรก ท่าที่ค้างอยู่ช่องที่เกินจะไม่ถูกนับและไม่โผล่ที่ไหนเลย
-          ซึ่งน่ากลัวเพราะผู้ใช้เห็นท่าหายไปเฉยๆ แล้วนึกว่าโดนลบ
           แสดงไว้ตรงนี้ให้รู้ว่ายังอยู่ พร้อมบอกวิธีเอากลับมาใช้ */}
       {outsideDays.length > 0 && (
-        <div className="glass p-4 mt-3" style={{ borderColor: "color-mix(in srgb, var(--warn) 38%, transparent)" }}>
-          <Kicker right={<span className="font-mono2 text-[11px]" style={{ color: "var(--warn)" }}>{t("ไม่ถูกนับ", "not counted")}</span>}>
-            {t("ท่าที่อยู่นอกรอบ", "Exercises outside the cycle")}
-          </Kicker>
-          <p className="text-[12.5px] -mt-1 mb-2.5 leading-relaxed" style={{ color: "var(--mut)" }}>
+        <div className="glass" style={{ borderColor: "var(--warn)" }}>
+          <Kicker>{t("ท่าที่อยู่นอกรอบ", "Outside the cycle")}</Kicker>
+          <p className="text-[13px] -mt-1 mb-2.5 leading-relaxed" style={{ color: "var(--mut)" }}>
             {t(
-              `รอบตอนนี้ยาว ${cycleLen(data)} วัน — ท่าเหล่านี้อยู่ช่องที่เกินรอบ ยังไม่หายไปไหน แต่จะไม่ถูกนับในคะแนนและไม่ขึ้นในแท็บวันนี้ · ขยายรอบหรือย้ายท่าได้ที่แท็บจัดการ`,
-              `Your cycle is ${cycleLen(data)} days long — these sit in slots past the end. Nothing is deleted, but they don't count toward your score and won't show up on Today · lengthen the cycle or move them on the Manage tab.`,
+              `รอบยาว ${cycleLen(data)} วัน ท่าพวกนี้อยู่เกินรอบจึงไม่ถูกนับและไม่ขึ้นในหน้าวันนี้ ขยายรอบหรือย้ายวันได้ในเครื่องมือ`,
+              `Your cycle is ${cycleLen(data)} days, so these aren't counted or shown on Today. Lengthen the cycle or move them under Tools.`,
             )}
           </p>
-          {outsideDays.map((d) => (
-            <div key={d} className="mb-2 last:mb-0">
-              <div className="font-mono2 text-[11px] mb-1" style={{ color: "var(--warn)" }}>
-                {t(`วันที่ ${DAYS.indexOf(d) + 1}`, `Day ${DAYS.indexOf(d) + 1}`)}
+          {outsideDays.flatMap((d) =>
+            exercisesForDay(data, d).map((ex) => (
+              <div key={ex.id} className="flex items-baseline justify-between gap-2 py-1 text-[13px]" style={{ color: "var(--mut)" }}>
+                <span className="truncate">{ex.name}</span>
+                <span className="shrink-0">{t(`วันที่ ${DAYS.indexOf(d) + 1}`, `Day ${DAYS.indexOf(d) + 1}`)}</span>
               </div>
-              {exercisesForDay(data, d).map((ex) => (
-                <div key={ex.id} className="flex items-baseline justify-between gap-2 py-[3px] text-[12px]">
-                  <span className="truncate" style={{ color: "var(--mut)" }}>
-                    {ex.name}
-                  </span>
-                  <span className="font-mono2 text-[11px] shrink-0" style={{ color: "var(--dim)" }}>
-                    {repTargetText(ex)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ))}
+            )),
+          )}
         </div>
       )}
+      {!editing && <p className="text-[12.5px] text-center pt-1" style={{ color: "var(--dim)" }}>{t(`${exText(data.exercises.length)} · แตะชื่อท่าเพื่อดูวิธีทำ`, `${exText(data.exercises.length)} · tap a name to see how it's done`)}</p>}
+      {sheets}
     </div>
   );
 }
+
+const RowBtn = ({ onClick, children, dis, danger, label }: { onClick: () => void; children: ReactNode; dis?: boolean; danger?: boolean; label: string }) => (
+  <button onClick={onClick} disabled={dis} aria-label={label} className="w-9 h-10 rounded-xl shrink-0 flex items-center justify-center" style={{ background: "var(--plate)", color: danger ? "var(--bad)" : "var(--mut)", opacity: dis ? 0.3 : 1 }}>
+    {children}
+  </button>
+);

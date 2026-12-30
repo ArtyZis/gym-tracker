@@ -64,8 +64,8 @@ function InstallReason() {
     <p className="text-[12.5px] leading-relaxed mt-1" style={{ color: ios ? "var(--warn)" : "var(--mut)" }}>
       {ios
         ? t(
-            "⚠️ ถ้าไม่เพิ่ม ประวัติการฝึกอาจถูกลบเมื่อไม่ได้เปิดแอปเกิน 7 วัน — เป็นข้อจำกัดของ iPhone ไม่ใช่ของแอป",
-            "⚠️ If you don't, iPhone may delete your training history after 7 days without opening the app — that's an iOS limit, not ours.",
+            "ถ้าไม่เพิ่ม ประวัติการฝึกอาจถูกลบเมื่อไม่ได้เปิดแอปเกิน 7 วัน — เป็นข้อจำกัดของ iPhone ไม่ใช่ของแอป",
+            "If you don't, iPhone may delete your training history after 7 days without opening the app — that's an iOS limit, not ours.",
           )
         : t(
             "เปิดเร็วขึ้น ใช้ตอนไม่มีเน็ตได้ และข้อมูลปลอดภัยกว่าเปิดผ่านแท็บเบราว์เซอร์",
@@ -92,14 +92,9 @@ export default function InstallPrompt({ onDone }: { onDone: () => void }) {
 
   return (
     <div
-      className="glass p-4 mb-3 rise"
-      style={{
-        borderColor: "color-mix(in srgb, var(--warn) 40%, transparent)",
-        background: "linear-gradient(160deg, color-mix(in srgb, var(--warn) 7%, transparent), var(--well))",
-      }}
+      className="tile p-4 mb-3"
     >
       <div className="flex items-start gap-2.5 mb-2.5">
-        <span className="text-[18px] leading-none mt-px">📲</span>
         <div className="min-w-0">
           <div className="font-disp font-bold text-[14.5px] leading-snug" style={{ color: "var(--ink)" }}>
             {t("เพิ่ม DYNAST ลงหน้าจอโฮม", "Add DYNAST to your home screen")}
@@ -151,8 +146,8 @@ export function InstallCard() {
   return (
     <div className="glass p-4 mb-3">
       <div className="mb-2.5">
-        <div className="font-disp font-bold text-[13px] tracking-wide" style={{ color: "var(--ink)" }}>
-          📲 {t("เพิ่มลงหน้าจอโฮม", "Add to home screen")}
+        <div className="panel-title">
+          {t("เพิ่มลงหน้าจอโฮม", "Add to home screen")}
         </div>
         <InstallReason />
       </div>

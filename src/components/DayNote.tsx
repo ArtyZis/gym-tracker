@@ -69,7 +69,7 @@ export default function DayNote({ date = todayStr() }: { date?: string }) {
     );
 
   return (
-    <div className="glass p-4 mb-2.5">
+    <div className="tile p-4 mb-2.5">
       <div className="panel-head">
         <span className="mark" />
         <span className="panel-title shrink-0">
@@ -119,8 +119,8 @@ export default function DayNote({ date = todayStr() }: { date?: string }) {
       />
       <p className="text-[11px] mt-1.5 leading-relaxed" style={{ color: "var(--dim)" }}>
         {t(
-          "บันทึกอัตโนมัติระหว่างพิมพ์ · ปิดช่องได้โดยโน้ตไม่หาย · ย้อนดูได้ที่แท็บก้าวหน้า",
-          "Saves as you type · closing the box keeps the note · read them back on the Progress tab",
+          "บันทึกอัตโนมัติระหว่างพิมพ์ · ปิดช่องได้โดยโน้ตไม่หาย · ย้อนดูได้ที่วิเคราะห์ > ประวัติ",
+          "Saves as you type · closing the box keeps the note · read them back under Analyze > History",
         )}
       </p>
     </div>

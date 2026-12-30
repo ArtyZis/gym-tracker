@@ -1,27 +1,25 @@
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { Beetle } from "./Brand";
 import { useApp } from "../AppContext";
 import type { Data, DayKey, EffectiveExercise, Exercise } from "../lib/store";
-import { DAYS, JS_DAYS, addMakeup, dayName, effectiveExercisesForDay, exercisesForDay, makeupSlots, removeExtra, removeMakeup, repTargetText, skippedToday, todayStr, toggleSkip } from "../lib/store";
+import { DAYS, addMakeup, effectiveExercisesForDay, exercisesForDay, isDeloading, makeupSlots, removeExtra, removeMakeup, repTargetText, skippedToday, todayStr, toggleSkip } from "../lib/store";
 import ExercisePicker from "./ExercisePicker";
-import { Icon } from "./ui";
+import { CountUp, Icon, NumberField } from "./ui";
 import DayNote from "./DayNote";
-import PlateCard from "./PlateCard";
-import { plateText, restReason, suggestRest, suggestTarget, warmupRamp } from "../lib/progression";
+import BeetleLift from "./BeetleLift";
+import ProgramTools from "./ProgramTools";
+import { plateText, suggestRest, suggestTarget, warmupRamp } from "../lib/progression";
 import { haptics } from "../lib/haptics";
 import { playExerciseDone, playPR, playTick, unlockAudio } from "../lib/sound";
 import { isPremium, startTrialIfNeeded } from "../lib/premium";
-import { EXERCISE_COUNT, tipFor } from "../lib/exerciseDB";
+import { EXERCISE_COUNT, findTemplate } from "../lib/exerciseDB";
 import { activeDays, isLoop, slotName, slotShort, todaySlot } from "../lib/loop";
 import { exText, repsText, secText, setsText, t } from "../lib/i18n";
 import InstallPrompt from "./InstallPrompt";
 import TrialBanner from "./TrialBanner";
+import { heavyAs } from "../lib/heavy";
 import { shouldPromptInstall } from "../lib/install";
-
-// เวลาพักที่จะใช้จริง: ถ้าเปิด smart rest ใช้ค่าที่แนะนำต่อท่า, ถ้าปิดใช้ค่ากลาง
-function restForExercise(data: Data, ex: Exercise, fallback: number): number {
-  if (data.settings.smartRest === false) return ex.restSec ?? fallback;
-  return suggestRest(ex);
-}
 
 function formatRest(sec: number): string {
   return sec < 60 ? secText(sec) : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
@@ -31,9 +29,6 @@ interface Draft {
   weight: number;
   reps: number;
 }
-
-// จำนวนช่องของแถบพลัง — 10 ช่องอ่านเป็น % ในหัวได้ทันทีโดยไม่ต้องคิดเลข
-const SEG_COUNT = 10;
 
 // เซตxเรปแบบย่อสำหรับแถวท่าที่ยังไม่กาง — สั้นพอให้ชื่อท่าไม่ถูกบีบ
 function setNotation(ex: Exercise): string {
@@ -62,7 +57,8 @@ export default function TodayView() {
   const [day, setDay] = useState(() => todaySlot(data));
   const [openId, setOpenId] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
-  const [restSec, setRestSec] = useState(data.settings.restDefault ?? 90);
+  const [importing, setImporting] = useState(false);
+  const [quip, setQuip] = useState(0);
   const [swapFor, setSwapFor] = useState<string | null>(null); // id ท่าที่กำลังเลือกเปลี่ยน
   const [adding, setAdding] = useState<"extra" | "program" | null>(null); // extra = เฉพาะวันนี้ · program = ถาวร
   const [pickMakeup, setPickMakeup] = useState(false); // กำลังเลือกวันที่จะดึงมาชดเชย
@@ -114,6 +110,15 @@ export default function TodayView() {
   const doneSets = counted.reduce((a, e) => a + Math.min(doneCount(e.id), e.sets), 0);
   const allDone = totalSets > 0 && doneSets >= totalSets;
 
+  // แตะด้วงแล้วมันพูด — บรรทัดแรกคือสิ่งที่มีประโยชน์จริง ที่เหลือมีไว้ให้ยิ้ม
+  const left = totalSets - doneSets;
+  const quips = [
+    left > 0 ? t(`อีก ${left} เซต แบกไหวอยู่แล้ว`, `${left} sets to go. You've got this.`) : t("ครบแล้ว วางบาร์ได้", "All done. Rack it."),
+    t("ด้วงกว่างแบกได้ราว 100 เท่าของตัวเอง", "A rhino beetle carries about 100 times its weight"),
+    t("หนึ่งแผ่นคือหนึ่งท่า ใส่ให้เต็มบาร์", "One plate per exercise. Fill the bar."),
+    t("หายใจก่อนยก อย่าลืม", "Breathe before you lift"),
+  ];
+
   const volume = useMemo(
     () =>
       todayVolume(
@@ -141,14 +146,22 @@ export default function TodayView() {
     };
   }
 
+  function setVal(ex: Exercise, idx: number, field: "weight" | "reps", v: number) {
+    const next = { ...draftFor(ex, idx), [field]: Math.max(0, +v.toFixed(2)) };
+    setDrafts((d) => ({ ...d, [ex.id + "_" + idx]: next }));
+    // ติ๊กไปแล้วค่อยแก้เลข ต้องแก้ในประวัติด้วย ไม่งั้นจอบอกอย่าง ประวัติเก็บอีกอย่าง
+    if (todaySession(ex.id)?.sets[idx])
+      update((d) => {
+        const st = d.history[ex.id]?.find((x) => x.date === todayStr())?.sets[idx];
+        if (!st) return;
+        if (field === "weight") st.weight = next.weight;
+        else if (ex.type === "time") st.duration = next.reps;
+        else st.reps = next.reps;
+      });
+  }
+
   function bump(ex: Exercise, idx: number, field: "weight" | "reps", dir: number) {
-    const key = ex.id + "_" + idx;
-    const cur = draftFor(ex, idx);
-    const next =
-      field === "weight"
-        ? Math.max(0, +(cur.weight + dir * (ex.inc || 2.5)).toFixed(2))
-        : Math.max(0, cur.reps + dir * (ex.type === "time" ? 5 : 1));
-    setDrafts((d) => ({ ...d, [key]: { ...cur, [field]: next } }));
+    setVal(ex, idx, field, draftFor(ex, idx)[field] + dir * (field === "weight" ? ex.inc || 2.5 : ex.type === "time" ? 5 : 1));
   }
 
   function bestPriorWeight(exId: string): number {
@@ -187,6 +200,14 @@ export default function TodayView() {
         }
       }
     });
+  }
+
+  // ข้ามท่านี้วันนี้ — "วันนี้ไม่ไหว" ไม่ใช่ "เลิกเล่นท่านี้" ผูกกับวันที่ พรุ่งนี้จึงกลับมาเอง
+  function skip(ex: Exercise) {
+    const was = isSkipped(ex.id);
+    update((d) => toggleSkip(d, ex.id));
+    setOpenId(null);
+    toast(was ? t(`เอา ${ex.name} กลับมาแล้ว`, `${ex.name} is back`) : t(`ข้าม ${ex.name} แล้ว ครั้งหน้ากลับมาเอง`, `Skipped ${ex.name}. It's back next time.`));
   }
 
   function toggleSet(ex: Exercise, idx: number, override?: Draft) {
@@ -248,11 +269,10 @@ export default function TodayView() {
         notice({
           kind: "pr",
           title: t("สถิติใหม่", "New record"),
+          big: `${top} ${ex.unit || "kg"}`,
           lines: [
-            { label: ex.name, value: `${top} ${ex.unit || "kg"}` },
+            { label: ex.name, value: `+${+(top - best).toFixed(2)} ${ex.unit || "kg"}` },
             { label: t("สถิติเดิม", "Old best"), value: `${best} ${ex.unit || "kg"}` },
-            { label: t("เพิ่มขึ้น", "Gain"), value: `+${+(top - best).toFixed(2)} ${ex.unit || "kg"}`, good: true },
-            { label: t("ทำครบ", "Completed"), value: setsText(ex.sets), good: true },
           ],
         });
       }
@@ -261,153 +281,96 @@ export default function TodayView() {
         notice({
           kind: "complete",
           title: t("จบวันนี้แล้ว", "Day done"),
+          big: volume > 0 ? `${volume.toLocaleString()} kg` : undefined,
           lines: [
-            { label: t("วัน", "Day"), value: label || slotName(data, day) },
-            { label: t("ท่าทั้งหมด", "Exercises"), value: exText(counted.length) },
-            { label: t("เซตที่ทำ", "Sets done"), value: setsText(totalSets), good: true },
-            ...(volume > 0 ? [{ label: t("ยกรวม", "Total volume"), value: `${volume.toLocaleString()} kg` }] : []),
+            { label: label || slotName(data, day), value: `${exText(counted.length)} · ${setsText(totalSets)}` },
+            ...(heavyAs(volume) ? [{ label: t("ที่ยกรวมวันนี้", "Lifted today"), value: heavyAs(volume) }] : []),
           ],
-          footer: t(
-            "ครบทุกเซตตามตาราง — พักให้พอแล้วเจอกันวันฝึกถัดไป",
-            "Every set on the board. Rest up — see you next session.",
-          ),
+          footer: t("กินให้ถึง นอนให้พอ แล้วเจอกันใหม่", "Eat, sleep, and come back for more."),
         });
       // พักอัตโนมัติด้วยเวลาที่เหมาะกับท่านั้น (ไม่พักถ้าเป็นเซตสุดท้ายของท่า)
-      if (data.settings.autoRest && !lastSet) rest.current?.start(restForExercise(data, ex, restSec), ex.name);
+      if (data.settings.autoRest && !lastSet) rest.current?.start(suggestRest(ex), ex.name);
     }
   }
 
   return (
     <div className="rise">
       <TrialBanner />
-      {showInstall && <InstallPrompt onDone={() => setShowInstall(false)} />}
-      <div className="glass p-4 mb-3 relative overflow-hidden">
-        {/* หัวเควสต์ของวัน — ชื่อวันเป็นพระเอก แถบแบ่งช่องอ่านค่าจากระยะไกลง่ายกว่าวงแหวน */}
-        <div className="relative">
-          {/* แอปยังว่างทั้งใบ ห้ามพาดหัวว่า "วันพัก" — คนใหม่จะอ่านว่าระบบบอกไม่ต้องเล่นวันนี้
-              แล้วปิดแอปไปโดยไม่รู้ว่ายังไม่ได้สร้างตาราง */}
-          <div className="text-[13px] mb-1.5" style={{ color: "var(--mut)" }}>
-            {slotName(data, day)}
-            {isToday ? t(" · วันนี้", " · today") : ""}
-          </div>
-          <div className="flex items-center gap-2">
-            <h2 className="font-disp font-bold text-[34px] leading-none tracking-wide">
-              {blankApp ? t("เริ่มต้นที่นี่", "Start here") : exs.length ? label || slotName(data, day) : t("วันพัก", "Rest day")}
+      {/* ── โปสเตอร์ของวัน ── ชื่อวันเป็นพระเอก ด้วงแบกบาร์บอกความคืบหน้า */}
+      <div className={`poster ${exs.length || blankApp ? "" : "calm"}`}>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[14px] font-semibold" style={{ opacity: 0.7 }}>
+              {slotName(data, day)}
+              {isToday ? t(" · วันนี้", " · today") : ""}
+              {isToday && isDeloading(data) ? t(" · สัปดาห์เบา", " · light week") : ""}
+            </div>
+            {/* แอปยังว่างทั้งใบ ห้ามพาดหัวว่า "วันพัก" — คนใหม่จะอ่านว่าระบบบอกไม่ต้องเล่นวันนี้
+                แล้วปิดแอปไปโดยไม่รู้ว่ายังไม่ได้สร้างตาราง */}
+            <h2 className="font-disp font-bold text-[42px] leading-[1.02] mt-0.5" style={{ overflowWrap: "anywhere" }}>
+              {blankApp ? t("เริ่มที่นี่", "Start here") : exs.length ? label || slotName(data, day) : t("วันพัก", "Rest day")}
             </h2>
-            {allDone && (
-              <span
-                className="font-mono2 text-[11px] px-2 py-[3px] shrink-0 cut-sm"
-                style={{ background: "var(--acc-18)", color: "var(--acc)", border: "1px solid color-mix(in srgb, var(--acc) 45%, transparent)" }}
-              >
-                {t("ครบแล้ว ✓", "Done ✓")}
-              </span>
-            )}
           </div>
-          <p className="text-[12px] mt-1.5" style={{ color: "var(--mut)" }}>
-            {blankApp
-              ? t("ตั้งค่าครั้งเดียว ใช้ได้ตลอด", "Set it up once, use it forever")
-              : exs.length
-                ? `${exText(counted.length)} · ${setsText(totalSets)}`
-                : t("พักฟื้นกล้ามเนื้อ", "Muscle recovery")}
-          </p>
-
           {exs.length > 0 && (
-            <>
-              <div className="seg-bar mt-3">
-                {Array.from({ length: SEG_COUNT }, (_, i) => (
-                  <i key={i} className={totalSets && i < Math.round((doneSets / totalSets) * SEG_COUNT) ? "on" : ""} />
-                ))}
+            <div className="text-right shrink-0">
+              <div className="font-disp font-bold text-[42px] leading-[1.02]">
+                {doneSets}
+                <span style={{ opacity: 0.5 }}>/{totalSets}</span>
               </div>
-              <div className="flex justify-between font-mono2 text-[11px] mt-1.5" style={{ color: "var(--mut)" }}>
-                <span>
-                  {doneSets} / {setsText(totalSets)}
-                </span>
-                <span style={{ color: volume > 0 ? "var(--acc)" : undefined }}>
-                  {volume > 0 ? t(`ยกไปแล้ว ${volume.toLocaleString()} kg`, `${volume.toLocaleString()} kg lifted`) : ""}
-                </span>
+              <div className="text-[13px] font-semibold -mt-0.5" style={{ opacity: 0.7 }}>
+                {t("เซต", "sets")}
               </div>
-            </>
+            </div>
           )}
         </div>
-        {exs.length > 0 && (
-          <div className="hairline mt-3.5 pt-3 flex items-center gap-2">
-            <button
-              className={`btn-gh !py-2.5 !text-[11px] font-mono2 shrink-0 ${data.settings.autoRest ? "" : "opacity-50"}`}
-              style={{ flex: "0 0 76px" }}
-              onClick={() => {
-                update((d) => {
-                  d.settings.autoRest = !d.settings.autoRest;
-                });
-                toast(data.settings.autoRest ? t("ปิดจับเวลาอัตโนมัติ", "Auto rest timer off") : t("เปิดจับเวลาอัตโนมัติ", "Auto rest timer on"));
-              }}
-            >
-              {data.settings.autoRest ? t("ออโต้ เปิด", "Auto on") : t("ออโต้ ปิด", "Auto off")}
-            </button>
-            <div className="glass-inset flex items-center px-1 flex-1 justify-between">
-              {[60, 90, 120, 180].map((s) => (
-                <button
-                  key={s}
-                  onClick={() => {
-                    setRestSec(s);
-                    update((d) => {
-                      d.settings.restDefault = s;
-                    });
-                  }}
-                  className="font-mono2 text-[11px] py-[7px] flex-1 cut-sm text-center transition-all"
-                  style={
-                    restSec === s
-                      ? { color: "var(--on-acc)", background: "var(--acc)", fontWeight: 700 }
-                      : { color: "var(--mut)" }
-                  }
-                >
-                  {Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}
-                </button>
-              ))}
+        {exs.length > 0 ? (
+          <>
+            <div className="max-w-[380px] mx-auto mt-3">
+              <BeetleLift
+                plates={counted.map((e) => ({ done: Math.min(1, doneCount(e.id) / e.sets), big: findTemplate(e.name)?.fatigue === "high" }))}
+                pulse={doneSets}
+                label={t(`ทำไป ${doneSets} จาก ${totalSets} เซต`, `${doneSets} of ${totalSets} sets done`)}
+                onTap={() => setQuip((n) => n + 1)}
+              />
             </div>
-            <button
-              className="btn-cy !py-2.5 !px-4 shrink-0 flex items-center justify-center"
-              onClick={() => rest.current?.start(restSec)}
-              aria-label={t("เริ่มจับเวลาพัก", "Start rest timer")}
-            >
-              <Icon name="play" size={11} />
-            </button>
+            <p className="text-center text-[14px] font-semibold mt-2 min-h-[21px]">
+              {quip ? quips[(quip - 1) % quips.length] : volume > 0 ? (
+                <>
+                  {t("ยกไปแล้ว", "Lifted")} <CountUp to={volume} /> kg{heavyAs(volume) && ` · ${heavyAs(volume)}`}
+                </>
+              ) : quips[0]}
+            </p>
+          </>
+        ) : (
+          <div className="flex justify-center pt-3 pb-1">
+            <Beetle size={132} color="currentColor" pose={blankApp ? undefined : "sleep"} />
           </div>
         )}
       </div>
 
-      <div className="flex gap-1.5 mb-3">
+      <div className="flex justify-between py-3.5">
         {activeDays(data).map((d) => {
           const dayExs = exercisesForDay(data, d);
           const has = dayExs.length > 0;
           const isTodayCell = d === todaySlot(data);
-          const cellExs = isTodayCell ? effectiveExercisesForDay(data, d, true).filter((e) => !skippedToday(data).includes(e.id)) : dayExs;
+          const cellExs = isTodayCell ? effectiveExercisesForDay(data, d, true).filter((e) => !skipped.includes(e.id)) : dayExs;
           const complete = has && cellExs.length > 0 && cellExs.every(isDone);
           const selected = d === day;
           return (
             <button
               key={d}
+              aria-pressed={selected}
+              aria-label={slotName(data, d)}
               onClick={() => {
                 setDay(d);
                 setOpenId(null);
               }}
-              className={`flex-1 flex flex-col items-center gap-1 py-2 glass-soft transition-all${selected ? " fill" : ""}`}
-              style={
-                selected
-                  ? {
-                      background: "var(--acc)",
-                      color: "var(--on-acc)",
-                      boxShadow: "0 6px 16px -4px color-mix(in srgb, var(--acc) 56%, transparent)",
-                    }
-                  : { color: has ? "var(--mut)" : "var(--dim)" }
-              }
+              className="flex flex-col items-center gap-1.5 w-11 py-2 rounded-2xl"
+              style={{ background: selected ? "var(--plate-hi)" : "transparent", color: selected ? "var(--ink)" : "var(--mut)", transition: "background .2s" }}
             >
-              <span className="font-mono2 text-[11px] font-bold">{slotShort(data, d)}</span>
-              <span
-                className="w-[5px] h-[5px] rounded-full"
-                style={{
-                  background: selected ? "var(--on-acc)" : complete ? "var(--acc)" : has ? "color-mix(in srgb, var(--acc) 45%, transparent)" : "var(--dim)",
-                }}
-              />
+              <span className="text-[15px] font-semibold">{slotShort(data, d)}</span>
+              {/* ปีกกาง = เล่นครบ · ปีกหุบ = มีท่ารออยู่ · จาง = พัก */}
+              <span className={`wings ${complete ? "open" : ""}`} style={{ color: complete ? "var(--acc)" : isTodayCell && has ? "var(--ink)" : has ? "var(--dim)" : "var(--edge)" }} />
             </button>
           );
         })}
@@ -421,49 +384,23 @@ export default function TodayView() {
           — คนที่ไม่เคยเห็นแอปทำงาน ไม่มีทางอยากจ่ายเงิน */}
       {exs.length === 0 &&
         (blankApp ? (
-          <div
-            className="text-center"
-            style={{ padding: "26px 18px", borderRadius: 16, border: "1px dashed var(--edge-hi)", background: "var(--well)" }}
-          >
-            <div className="font-disp font-bold text-[19px] mt-2 tracking-wide" style={{ color: "var(--ink)" }}>
-              {t("ยังไม่มีตารางฝึก", "No program yet")}
-            </div>
-            <p className="text-[12.5px] mt-2 leading-relaxed" style={{ color: "var(--mut)" }}>
-              {t(
-                "แอปเริ่มจากศูนย์เสมอ ไม่ยัดตารางสำเร็จรูปมาให้ — สร้างของตัวเองก่อนแล้วที่เหลือทำงานเอง",
-                "The app always starts empty — no canned program. Build yours and everything else follows.",
-              )}
+          <div className="pt-1">
+            <p className="text-[15px] leading-relaxed mb-4 text-center">
+              {t("สร้างตารางของคุณเองครั้งเดียว แล้วแอปจะจำน้ำหนัก จับเวลาพัก และบอกว่าครั้งหน้ายกเท่าไหร่", "Build your program once. After that the app remembers your weights, times your rest and tells you what to lift next.")}
             </p>
-            <div className="flex flex-col gap-2 mt-3.5">
-              <button className="btn-cy w-full !py-2.5 !text-[12.5px]" onClick={() => setAdding("program")}>
-                {t(`เลือกท่าแรกจากคลัง ${EXERCISE_COUNT} ท่า`, `Pick your first exercise (${EXERCISE_COUNT} in the library)`)}
-              </button>
-              <button className="btn-gh w-full !py-2.5 !text-[12px]" onClick={() => goTab("manage")}>
-                {t("มีตารางอยู่แล้ว — วางทีเดียวทั้งโปรแกรม", "Already have a program? Paste it all at once")}
-              </button>
-            </div>
+            <button className="btn-cy w-full" onClick={() => setAdding("program")}>
+              {t(`เลือกท่าแรกจาก ${EXERCISE_COUNT} ท่า`, `Pick your first of ${EXERCISE_COUNT} exercises`)}
+            </button>
+            <button className="btn-gh w-full mt-2" onClick={() => setImporting(true)}>
+              {t("มีตารางอยู่แล้ว วางทีเดียว", "I have a program, paste it in")}
+            </button>
           </div>
         ) : (
-          <div
-            className="text-center"
-            style={{ padding: "26px 18px", borderRadius: 16, border: "1px dashed var(--edge-hi)", background: "var(--well)" }}
-          >
-            <div className="font-disp font-bold text-[19px] mt-2 tracking-wide" style={{ color: "var(--ink)" }}>
-              {slotName(data, day)} — {t("พัก", "Rest")}
-            </div>
-            <p className="text-[12.5px] mt-2 leading-relaxed" style={{ color: "var(--mut)" }}>
-              {t("ฟื้นตัว · กินให้ถึงเป้า · นอนให้พอ", "Recover · Eat enough · Sleep enough")}
-            </p>
-            <p className="text-[11px] mt-1 leading-relaxed" style={{ color: "var(--dim)" }}>
-              {t(
-                "เลือกวันอื่นด้านบนเพื่อดูตาราง · ข้ามวันไหนไปก็ดึงมาชดเชยวันนี้ได้ด้านล่าง",
-                "Tap another day above to see its plan · missed a day? Pull it in below to make it up",
-              )}
-            </p>
-          </div>
+          <p className="text-center text-[14px] leading-relaxed py-2" style={{ color: "var(--mut)" }}>
+            {t("กล้ามโตตอนพัก กินให้ถึงแล้วนอนให้พอ", "Muscle grows while you rest. Eat enough, sleep enough.")}
+          </p>
         ))}
-
-      {isToday && exs.length > 0 && <DayNote />}
+      {importing && <ProgramTools open="import" onClose={() => setImporting(false)} />}
 
       {/* ท่าที่กำลังเล่น = ท่าแรกที่ยังทำไม่ครบ — เน้นไว้ให้รู้ทันทีว่าอยู่ตรงไหน ไม่ต้องไล่หา */}
       {exs.map((ex) => {
@@ -479,224 +416,112 @@ export default function TodayView() {
         return (
           <div
             key={ex.id}
-            className={`glass mb-2.5 overflow-hidden transition-all ${open ? "edge-glow" : ""}`}
-            style={
-              complete
-                ? {
-                    borderColor: "color-mix(in srgb, var(--good) 30%, transparent)",
-                    background: "color-mix(in srgb, var(--good) 7%, var(--plate))",
-                  }
-                : isCurrent
-                  ? {
-                      borderColor: "color-mix(in srgb, var(--acc) 45%, transparent)",
-                      background: "color-mix(in srgb, var(--acc) 8%, var(--plate))",
-                    }
-                  : undefined
-            }
+            className="tile mb-2 overflow-hidden"
+            style={{ background: open || isCurrent ? "var(--plate-hi)" : "var(--plate)", opacity: skippedNow ? 0.5 : 1, transition: "background .25s, opacity .25s" }}
           >
-            <div className="w-full flex items-center gap-2 px-4 py-3.5">
-              <button
-                className="flex items-center gap-3 flex-1 min-w-0 text-left"
-                onClick={() => setOpenId(open ? null : ex.id)}
-              >
-                {/* เลขลำดับท่า / ✓ เมื่อครบ — เลขบอกว่าอยู่ท่าที่เท่าไหร่ของวันโดยไม่ต้องนับเอง */}
+            <div className="flex items-center">
+              <button className="flex items-center gap-3 flex-1 min-w-0 text-left pl-3 pr-2 py-3" aria-expanded={open} onClick={() => !skippedNow && setOpenId(open ? null : ex.id)}>
+                {/* เลขลำดับท่า — ท่าที่ต้องเล่นตอนนี้เป็นก้อนสี ท่าที่จบแล้วเป็นเครื่องหมายถูก */}
                 <span
-                  className="w-6 flex items-center justify-center text-[11px] font-mono2 font-bold shrink-0 transition-all"
-                  style={{
-                    color: complete ? "var(--good)" : isCurrent ? "var(--acc)" : "var(--dim)",
-                  }}
+                  className="w-11 h-11 rounded-[14px] flex items-center justify-center font-disp font-bold text-[23px] shrink-0"
+                  style={complete ? { color: "var(--acc)" } : isCurrent ? { background: "var(--acc)", color: "var(--on-acc)" } : { background: "var(--well)", color: "var(--mut)" }}
                 >
-                  {complete ? "✓" : String(exs.indexOf(ex) + 1).padStart(2, "0")}
+                  {complete ? <Icon name="check" size={24} /> : exs.indexOf(ex) + 1}
                 </span>
                 <span className="flex-1 min-w-0">
-                  <b
-                    className="block text-[14.5px] font-semibold leading-snug"
-                    style={complete ? { color: "var(--mut)" } : undefined}
-                  >
+                  <b className="block text-[16px] font-semibold leading-snug" style={{ color: complete || skippedNow ? "var(--mut)" : undefined, textDecoration: skippedNow ? "line-through" : undefined }}>
                     {ex.name}
                   </b>
-                  <span className="flex items-center flex-wrap gap-1.5 mt-[5px]">
-                    <span className="font-mono2 text-[11px]" style={{ color: "var(--acc)" }}>
-                      {setNotation(ex)}
-                    </span>
-                    {/* จุดบอกเซต — เห็นว่าทำไปกี่เซตโดยไม่ต้องกางการ์ด ข้อมูลที่อยากรู้ที่สุดตอนอยู่ในยิม */}
-                    <span className="flex gap-[3px] items-center">
+                  <span className="flex items-center flex-wrap gap-x-2 gap-y-1 mt-1 text-[12.5px]" style={{ color: "var(--mut)" }}>
+                    <span className="font-mono2 text-[14px] font-semibold">{setNotation(ex)}</span>
+                    {/* ขีดบอกเซต — เห็นว่าทำไปกี่เซตโดยไม่ต้องกางการ์ด */}
+                    <span className="flex gap-[3px] items-center" aria-label={`${cnt}/${ex.sets}`}>
                       {Array.from({ length: ex.sets }, (_, i) => (
-                        <span
-                          key={i}
-                          style={{
-                            width: 6,
-                            height: 6,
-                            borderRadius: 2,
-                            background: i < cnt ? "var(--good)" : "var(--edge)",
-                            
-                            transition: "background .2s",
-                          }}
-                        />
+                        <span key={i} style={{ width: 5, height: 13, borderRadius: 2, background: i < cnt ? "var(--acc)" : "var(--edge)", transition: "background .2s" }} />
                       ))}
                     </span>
-                    {ex.machine && (
-                      <span className="font-mono2 text-[11px]" style={{ color: "var(--cyan-dim)" }}>
-                        {t("เครื่อง", "Machine")}
-                      </span>
-                    )}
-                    {ex.swapped && (
-                      <span className="font-mono2 text-[11px]" style={{ color: "var(--warn)" }}>
-                        · {t("แทน", "swapped for")} {data.exercises.find((e) => e.id === ex.origId)?.name ?? t("ท่าเดิม", "original")}
-                      </span>
-                    )}
-                    {ex.extra && (
-                      <span className="font-mono2 text-[11px]" style={{ color: "var(--acc-2)" }}>
-                        · {t("เพิ่มวันนี้", "added today")}
-                      </span>
-                    )}
-                    {ex.makeupOf && (
-                      <span className="font-mono2 text-[11px]" style={{ color: "var(--warn)" }}>
-                        · {t("ชดเชย", "make-up")} {dayTitle(ex.makeupOf)}
-                      </span>
-                    )}
+                    {ex.swapped && <span>{t(`แทน ${data.exercises.find((e) => e.id === ex.origId)?.name ?? "ท่าเดิม"}`, `for ${data.exercises.find((e) => e.id === ex.origId)?.name ?? "the original"}`)}</span>}
+                    {ex.extra && <span>{t("เพิ่มวันนี้", "added today")}</span>}
+                    {ex.makeupOf && <span>{t(`ชดเชย${dayTitle(ex.makeupOf)}`, `make-up: ${dayTitle(ex.makeupOf)}`)}</span>}
                   </span>
                 </span>
+                {!skippedNow && (
+                  <span className="shrink-0" style={{ color: "var(--dim)", transform: open ? "rotate(180deg)" : "none", transition: "transform .25s" }}>
+                    <Icon name="chevron" size={16} />
+                  </span>
+                )}
               </button>
-
-              {/* ข้ามท่านี้วันนี้ — สำหรับวันที่ท่านั้นเสี่ยงเกินจะทำ (หลังตึงแล้วจะเดดลิฟต์)
-                  ต่างจากการลบท่าออกจากตาราง: นี่คือ "วันนี้ไม่ไหว" ไม่ใช่ "เลิกเล่นท่านี้"
-                  พรุ่งนี้กลับมาเองอัตโนมัติเพราะผูกกับวันที่ */}
-              {isToday && (
-                <button
-                  className="w-8 h-8 cut-sm shrink-0 flex items-center justify-center text-[12px] transition-all"
-                  style={{
-                    background: isSkipped(ex.id) ? "color-mix(in srgb, var(--warn) 20%, transparent)" : "var(--acc-08)",
-                    border: `1px solid ${isSkipped(ex.id) ? "color-mix(in srgb, var(--warn) 50%, transparent)" : "color-mix(in srgb, var(--acc) 24%, transparent)"}`,
-                    color: isSkipped(ex.id) ? "var(--warn)" : "var(--acc)",
-                  }}
-                  aria-label={isSkipped(ex.id) ? t("เอากลับมาเล่นวันนี้", "Put it back for today") : t("ข้ามท่านี้วันนี้", "Skip this exercise today")}
-                  onClick={() => {
-                    update((d) => toggleSkip(d, ex.id));
-                    toast(
-                      isSkipped(ex.id)
-                        ? t(`เอา ${ex.name} กลับมาแล้ว`, `${ex.name} is back`)
-                        : t(`ข้าม ${ex.name} วันนี้ — พรุ่งนี้กลับมาเอง`, `Skipping ${ex.name} today — back tomorrow`),
-                    );
-                  }}
-                >
-                  {isSkipped(ex.id) ? "↺" : "⊘"}
+              {skippedNow && (
+                <button className="btn-gh !py-2 !px-3.5 !text-[13px] mr-3 shrink-0" onClick={() => skip(ex)}>
+                  {t("เอากลับ", "Bring back")}
                 </button>
               )}
-
-              {/* ปุ่มเล็กเปลี่ยนท่า — เฉพาะวันนี้ */}
-              {isToday && (
-                <button
-                  className="w-8 h-8 cut-sm shrink-0 flex items-center justify-center text-[12px] transition-all"
-                  style={{
-                    background: ex.swapped || ex.extra ? "var(--acc-18)" : "var(--acc-08)",
-                    border: `1px solid ${ex.swapped || ex.extra ? "var(--edge-hi)" : "color-mix(in srgb, var(--acc) 24%, transparent)"}`,
-                    color: "var(--acc)",
-                  }}
-                  aria-label={t("เปลี่ยนท่าวันนี้", "Swap this exercise for today")}
-                  onClick={() => {
-                    setOpenId(ex.id);
-                    setSwapFor(swapFor === ex.id ? null : ex.id);
-                    setAdding(null);
-                  }}
-                >
-                  ⇄
-                </button>
-              )}
-
-              {/* ท่าที่เพิ่งเพิ่มเข้าวันนี้ — เอาออกได้ในคลิกเดียว ไม่ต้องเข้าเมนูเปลี่ยนท่า */}
-              {isToday && ex.extra && (
-                <button
-                  className="w-8 h-8 cut-sm shrink-0 flex items-center justify-center text-[12px]"
-                  style={{ background: "color-mix(in srgb, var(--bad) 12%, transparent)", border: "1px solid color-mix(in srgb, var(--bad) 38%, transparent)", color: "var(--bad)" }}
-                  aria-label={t("เอาท่านี้ออกจากวันนี้", "Remove this exercise from today")}
-                  onClick={() => {
-                    update((d) => removeExtra(d, ex.name));
-                    toast(t(`เอา ${ex.name} ออกแล้ว`, `Removed ${ex.name}`));
-                  }}
-                >
-                  ✕
-                </button>
-              )}
-
-              <button
-                className="shrink-0 text-[11px] px-1 transition-transform"
-                style={{ color: "var(--dim)", transform: open ? "rotate(180deg)" : "" }}
-                onClick={() => setOpenId(open ? null : ex.id)}
-                aria-label={t("ขยาย", "Expand")}
-              >
-                ▾
-              </button>
             </div>
 
             {open && (
-              <div className="px-4 pb-4">
-                {premium
-                  ? data.settings.showCoachNotes !== false && (
-                      <div
-                        className="glass-inset px-3 py-2.5 mb-3 flex items-start gap-2.5"
-                        style={{ borderColor: "color-mix(in srgb, var(--acc) 26%, transparent)", background: "var(--acc-08)" }}
-                      >
-                        <span className="text-[13px] mt-px">🎯</span>
-                        <span className="text-[12.5px] leading-relaxed" style={{ color: "var(--ink)" }}>
-                          {target.msg}
-                          {/* บอกวิธีใส่แผ่นเลย จะได้ไม่ต้องคิดเลขหน้าแร็ค */}
-                          {(() => {
-                            const pt = plateText(data, ex, target.weight ?? firstWeight ?? 0);
-                            return pt ? (
-                              <span className="block font-mono2 text-[11px] mt-1" style={{ color: "var(--acc)" }}>
-                                {pt}
-                              </span>
-                            ) : null;
-                          })()}
+              <div className="px-3 pb-4 fade">
+                {premium ? (
+                  <p className="text-[14px] leading-relaxed mb-3 pl-3" style={{ borderLeft: "3px solid var(--acc)" }}>
+                    {target.msg}
+                    {/* บอกวิธีใส่แผ่นเลย จะได้ไม่ต้องคิดเลขหน้าแร็ค */}
+                    {(() => {
+                      const pt = plateText(data, ex, target.weight ?? firstWeight ?? 0);
+                      return pt ? (
+                        <span className="block text-[13px] mt-0.5" style={{ color: "var(--mut)" }}>
+                          {pt}
                         </span>
-                      </div>
-                    )
-                  : /* หมดช่วงทดลอง — รวมเป้าหมายวันนี้ + warm-up ไว้แถวเดียว ไม่ให้การ์ดรกด้วยแถวล็อกหลายอัน */ (
-                      <button
-                        className="glass-inset w-full px-3 py-2.5 mb-3 flex items-center gap-2.5 text-left"
-                        onClick={() => goTab("manage")}
-                      >
-                        <span className="text-[13px]">🔒</span>
-                        <span className="text-[12px] flex-1 leading-snug" style={{ color: "var(--mut)" }}>
-                          {t("เป้าหมายน้ำหนักวันนี้ + warm-up", "Today's target weight + warm-up")}
-                        </span>
-                        <span className="font-mono2 text-[11px] shrink-0" style={{ color: "var(--acc)" }}>
-                          {t("ปลดล็อก", "Unlock")}
-                        </span>
-                      </button>
-                    )}
-
-                {/* เวลาพักที่แนะนำสำหรับท่านี้ — กดเพื่อเริ่มจับเวลาด้วยเวลานี้ทันที */}
-                <button
-                  className="glass-inset w-full px-3 py-2 mb-3 flex items-center justify-between gap-2 active:scale-[.98] transition-transform"
-                  onClick={() => {
-                    unlockAudio();
-                    rest.current?.start(suggestRest(ex), ex.name);
-                  }}
-                >
-                  <span className="flex items-center gap-2 min-w-0">
-                    <span className="text-[13px]">⏱️</span>
-                    <span className="text-[12px] truncate" style={{ color: "var(--mut)" }}>
-                      {t("พัก", "Rest")} <b style={{ color: "var(--cyan)" }}>{formatRest(suggestRest(ex))}</b> · {restReason(ex)}
+                      ) : null;
+                    })()}
+                  </p>
+                ) : (
+                  /* หมดช่วงทดลอง — รวมเป้าหมายวันนี้ + warm-up ไว้แถวเดียว ไม่ให้การ์ดรกด้วยแถวล็อกหลายอัน */
+                  <button className="glass-inset w-full px-3 py-2.5 mb-3 flex items-center gap-2.5 text-left" onClick={() => goTab("settings")}>
+                    <Icon name="lock" size={14} />
+                    <span className="text-[13px] flex-1 leading-snug" style={{ color: "var(--mut)" }}>
+                      {t("น้ำหนักที่ควรยกวันนี้ และชุดวอร์มอัพ", "Today's target weight and warm-up")}
                     </span>
-                  </span>
-                  <span className="font-mono2 text-[11px] shrink-0" style={{ color: "var(--cyan-dim)" }}>
-                    ▶ {t("เริ่มพัก", "Start")}
-                  </span>
-                </button>
+                    <span className="text-[13px] font-semibold shrink-0" style={{ color: "var(--acc)" }}>
+                      {t("ปลดล็อก", "Unlock")}
+                    </span>
+                  </button>
+                )}
 
-                {/* วิธีทำท่า — ไม่ล็อกเพราะเป็นความรู้พื้นฐานเรื่องความปลอดภัย ไม่ใช่ "สมองโค้ช" */}
-                <button className="glass-inset w-full px-3 py-2.5 mb-3 flex items-center gap-2.5 text-left" onClick={() => guide(ex.name)}>
-                  <span className="min-w-0 flex-1 text-[12px] leading-relaxed" style={{ color: "var(--mut)" }}>
-                    {tipFor(ex.name) ?? t("ดูขั้นตอนและคลิปของท่านี้", "See the steps and videos for this lift")}
-                  </span>
-                  <span className="text-[12px] font-semibold shrink-0" style={{ color: "var(--acc)" }}>
-                    {t("วิธีทำ", "How to")}
-                  </span>
-                </button>
+                {/* ปุ่มของท่านี้รวมไว้แถวเดียว — เดิม ⊘ กับ ⇄ อยู่บนทุกการ์ดตลอดเวลาทั้งที่นานๆ ใช้ที */}
+                <div className="scroll-x flex gap-1.5 mb-3 -mx-3 px-3">
+                  <Act
+                    onClick={() => {
+                      unlockAudio();
+                      rest.current?.start(suggestRest(ex), ex.name);
+                    }}
+                  >
+                    {t("พัก", "Rest")} {formatRest(suggestRest(ex))}
+                  </Act>
+                  <Act onClick={() => guide(ex.name)}>{t("วิธีทำ", "How to")}</Act>
+                  {isToday && !ex.extra && (
+                    <Act
+                      on={swapFor === ex.id}
+                      onClick={() => {
+                        setSwapFor(swapFor === ex.id ? null : ex.id);
+                        setAdding(null);
+                      }}
+                    >
+                      {t("เปลี่ยนท่า", "Swap")}
+                    </Act>
+                  )}
+                  {isToday && !ex.extra && <Act onClick={() => skip(ex)}>{t("ข้ามวันนี้", "Skip today")}</Act>}
+                  {isToday && ex.extra && (
+                    <Act
+                      onClick={() => {
+                        update((d) => removeExtra(d, ex.name));
+                        toast(t(`เอา ${ex.name} ออกแล้ว`, `Removed ${ex.name}`));
+                      }}
+                    >
+                      {t("เอาออก", "Remove")}
+                    </Act>
+                  )}
+                </div>
 
-                {/* เปลี่ยนท่าเฉพาะวันนี้ — เปิดจากปุ่ม ⇄ ข้างชื่อท่า */}
+                {/* เปลี่ยนท่าเฉพาะวันนี้  */}
                 {isToday && swapFor === ex.id && (
                   <ExercisePicker mode="swap" ex={ex} onClose={() => setSwapFor(null)} />
                 )}
@@ -731,28 +556,27 @@ export default function TodayView() {
                   const draft = draftFor(ex, idx);
                   const checked = !!todaySession(ex.id)?.sets[idx];
                   return (
-                    <div key={idx} className={`flex items-center gap-2 py-1.5 ${checked ? "opacity-60" : ""}`}>
-                      <span className="font-mono2 text-[11px] w-4 shrink-0" style={{ color: "var(--dim)" }}>
+                    <div key={idx} className="flex items-center gap-2 py-1">
+                      <span className="font-disp font-bold text-[17px] w-4 text-center shrink-0" style={{ color: checked ? "var(--acc)" : "var(--dim)" }}>
                         {idx + 1}
                       </span>
                       {ex.type === "weight" && (
-                        <Stepper val={draft.weight} unit={ex.unit || "kg"} onDelta={(d) => bump(ex, idx, "weight", d)} />
+                        <Stepper val={draft.weight} unit={ex.unit || "kg"} decimals={2} onSet={(v) => setVal(ex, idx, "weight", v)} onDelta={(d) => bump(ex, idx, "weight", d)} />
                       )}
                       <Stepper
                         val={draft.reps}
                         unit={ex.type === "time" ? t("วิ", "sec") : t("ครั้ง", "reps")}
                         onDelta={(d) => bump(ex, idx, "reps", d)}
+                        onSet={(v) => setVal(ex, idx, "reps", v)}
                       />
                       <button
                         onClick={() => toggleSet(ex, idx)}
-                        className="w-[40px] h-[38px] cut-sm shrink-0 text-[14px] transition-all"
-                        style={
-                          checked
-                            ? { background: "var(--acc)", color: "var(--on-acc)", border: "none", boxShadow: "0 4px 14px -4px color-mix(in srgb, var(--acc) 65%, transparent)" }
-                            : { background: "var(--well)", border: "1px solid var(--edge)", color: "var(--dim)" }
-                        }
+                        aria-pressed={checked}
+                        aria-label={t(`เซตที่ ${idx + 1} เสร็จ`, `Set ${idx + 1} done`)}
+                        className={`tick w-[54px] h-[46px] rounded-[14px] shrink-0 flex items-center justify-center ${checked ? "on" : ""}`}
+                        style={checked ? { background: "var(--acc)", color: "var(--on-acc)" } : { background: "transparent", border: "2px solid var(--edge-hi)", color: "var(--edge-hi)" }}
                       >
-                        ✓
+                        <Icon name="check" size={20} />
                       </button>
                     </div>
                   );
@@ -801,9 +625,6 @@ export default function TodayView() {
         );
       })}
 
-      {/* เครื่องคิดแผ่น — ต้องอยู่หน้านี้เพราะใช้ตอนยืนหน้าแร็ค ไม่ใช่ตอนนั่งตั้งค่า */}
-      {isToday && exs.length > 0 && <PlateCard />}
-
       {/* แอปว่างยังไม่มีวันไหนให้ชดเชย */}
       {/* ชดเชยวันที่ข้าม — ดึง "ทั้งตาราง" ของวันอื่นมาเล่นวันนี้
           ต่างจากการเพิ่มท่าทีละท่าตรงที่ระบบรู้ว่ากำลังชดเชยวันไหนอยู่
@@ -817,7 +638,7 @@ export default function TodayView() {
                 return (
                   <button
                     key={s}
-                    className="font-mono2 text-[11px] px-2.5 py-1.5 flex items-center gap-1.5"
+                    className="text-[13px] font-semibold px-3.5 py-2 flex items-center gap-1.5"
                     style={{
                       color: done ? "var(--good)" : "var(--warn)",
                       background: done ? "color-mix(in srgb, var(--good) 12%, transparent)" : "color-mix(in srgb, var(--warn) 10%, transparent)",
@@ -852,7 +673,7 @@ export default function TodayView() {
                   {makeupCandidates.map((s) => (
                     <button
                       key={s}
-                      className="font-mono2 text-[11px] px-2.5 py-1.5"
+                      className="text-[13px] font-semibold px-3.5 py-2"
                       style={{
                         color: "var(--acc)",
                         background: "var(--acc-08)",
@@ -871,20 +692,20 @@ export default function TodayView() {
                   ))}
                 </div>
               )}
-              <button className="btn-gh w-full !py-1.5 !text-[11px] mt-2" onClick={() => setPickMakeup(false)}>
+              <button className="btn-gh w-full !py-2 !text-[13px] mt-2" onClick={() => setPickMakeup(false)}>
                 {t("ปิด", "Close")}
               </button>
             </div>
           ) : (
             <button
-              className="btn-gh w-full !py-2.5 !text-[12px]"
+              className="btn-gh w-full !py-2.5 !text-[13px]"
               onClick={() => {
                 setPickMakeup(true);
                 setAdding(null);
                 setSwapFor(null);
               }}
             >
-              {t("+ ชดเชยวันที่ข้าม (ดึงตารางวันอื่นมา)", "+ Make up a missed day (pull in another day)")}
+              {t("ชดเชยวันที่ข้าม", "Make up a missed day")}
             </button>
           )}
         </div>
@@ -895,53 +716,49 @@ export default function TodayView() {
         <ExercisePicker mode={adding} day={day} onClose={() => setAdding(null)} />
       ) : (
         !blankApp && (
-          <div className="flex gap-2 mt-1">
-            <button
-              className="btn-gh flex-1 !py-2.5 !text-[12px]"
-              onClick={() => {
-                setAdding("program");
-                setSwapFor(null);
-              }}
-            >
-              {t("+ เพิ่มเข้าตาราง", "+ Add to program")}
-            </button>
-            {isToday && (
-              <button
-                className="btn-gh flex-1 !py-2.5 !text-[12px]"
-                onClick={() => {
-                  setAdding("extra");
-                  setSwapFor(null);
-                }}
-              >
-                {t("+ เฉพาะวันนี้", "+ Today only")}
-              </button>
-            )}
-          </div>
+          <button
+            className="btn-gh w-full !py-2.5 !text-[13px]"
+            onClick={() => {
+              setAdding(isToday ? "extra" : "program");
+              setSwapFor(null);
+            }}
+          >
+            {isToday ? t("+ เพิ่มท่าเฉพาะวันนี้", "+ Add for today only") : t("+ เพิ่มท่าเข้าวันนี้ของตาราง", "+ Add to this day")}
+          </button>
         )
       )}
+
+      {isToday && exs.length > 0 && (
+        <div className="mt-2">
+          <DayNote />
+        </div>
+      )}
+      {/* อยู่ท้ายหน้า — เรื่องติดตั้งสำคัญ แต่ไม่สำคัญกว่าเซตที่กำลังจะยก */}
+      {showInstall && <InstallPrompt onDone={() => setShowInstall(false)} />}
     </div>
   );
 }
 
-function Stepper({ val, unit, onDelta }: { val: number; unit: string; onDelta: (dir: number) => void }) {
+const Act = ({ on, onClick, children }: { on?: boolean; onClick: () => void; children: ReactNode }) => (
+  <button onClick={onClick} className="shrink-0 px-3.5 py-2 rounded-full text-[13px] font-semibold" style={{ background: on ? "var(--ink)" : "var(--well)", color: on ? "var(--bg0)" : "var(--ink)" }}>
+    {children}
+  </button>
+);
+
+function Stepper({ val, unit, decimals = 0, onSet, onDelta }: { val: number; unit: string; decimals?: number; onSet: (v: number) => void; onDelta: (dir: number) => void }) {
   return (
-    <div className="glass-inset flex items-center flex-1 min-w-0 overflow-hidden">
-      <button
-        className="w-[30px] h-[38px] shrink-0 text-[17px] font-semibold"
-        style={{ color: "var(--cyan)" }}
-        onClick={() => onDelta(-1)}
-      >
+    <div className="flex items-center flex-1 min-w-0 rounded-[14px]" style={{ background: "var(--well)" }}>
+      <button className="w-[34px] h-[46px] shrink-0 text-[20px] font-semibold" style={{ color: "var(--mut)" }} onClick={() => onDelta(-1)} aria-label={t(`ลด ${unit}`, `Less ${unit}`)}>
         −
       </button>
-      <span className="flex-1 text-center font-mono2 text-[13.5px] font-bold min-w-0 truncate">{val}</span>
-      <span className="font-mono2 text-[11px] pr-1.5 shrink-0" style={{ color: "var(--dim)" }}>
-        {unit}
+      <span className="flex-1 min-w-0 text-center leading-none">
+        {/* แตะเลขแล้วพิมพ์ทับได้ — จาก 20 ไป 60 kg ไม่ต้องกด + สิบหกครั้ง */}
+        <NumberField value={val} onCommit={onSet} min={0} max={9999} step="any" decimals={decimals} ariaLabel={unit} className="bare w-full text-center font-disp font-bold text-[21px] h-[26px]" />
+        <span className="block text-[11px] mt-[2px] truncate" style={{ color: "var(--dim)" }}>
+          {unit}
+        </span>
       </span>
-      <button
-        className="w-[30px] h-[38px] shrink-0 text-[17px] font-semibold"
-        style={{ color: "var(--cyan)" }}
-        onClick={() => onDelta(1)}
-      >
+      <button className="w-[34px] h-[46px] shrink-0 text-[20px] font-semibold" style={{ color: "var(--mut)" }} onClick={() => onDelta(1)} aria-label={t(`เพิ่ม ${unit}`, `More ${unit}`)}>
         +
       </button>
     </div>

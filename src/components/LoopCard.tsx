@@ -7,7 +7,6 @@ import { useApp } from "../AppContext";
 import { DAYS } from "../lib/store";
 import { MAX_LOOP_LEN, anchorFor, cycleLen, isLoop, todaySlot } from "../lib/loop";
 import { daysText, t } from "../lib/i18n";
-import { Kicker } from "./ui";
 
 // ฟังก์ชันเพราะต้องอ่านภาษา ณ ตอน render ไม่ใช่ตอนโหลดโมดูล
 const presets = () => [
@@ -41,19 +40,8 @@ export default function LoopCard() {
     }) as const;
 
   return (
-    <div className="glass p-4 mb-3">
-      <Kicker
-        right={
-          on ? (
-            <span className="font-mono2 text-[11px]" style={{ color: "var(--acc)" }}>
-              {t(`วันนี้ = วันที่ ${cur}/${len}`, `Today = day ${cur}/${len}`)}
-            </span>
-          ) : undefined
-        }
-      >
-        {t("ตารางแบบรอบ", "Rotating cycle")}
-      </Kicker>
-      <p className="text-[12.5px] -mt-1 mb-3 leading-relaxed" style={{ color: "var(--mut)" }}>
+    <div>
+      <p className="text-[13px] mb-3 leading-relaxed" style={{ color: "var(--mut)" }}>
         {on
           ? t(
               "ตารางหมุนเป็นรอบ ไม่ผูกกับวันในสัปดาห์ — วันฝึกจะเลื่อนไปเองทุกวันตามรอบ",
@@ -83,7 +71,7 @@ export default function LoopCard() {
           </div>
           <p className="text-[11px] mb-3 leading-relaxed" style={{ color: "var(--dim)" }}>
             {presets().find((p) => p.len === len)?.desc ?? t(`รอบ ${len} วัน`, `${daysText(len)} cycle`)}{" "}
-            {t('— ตั้งชื่อแต่ละวันได้ที่หัวข้อ "ชื่อวันฝึก"', '— name each day under "Day names"')}
+            {t('— ตั้งชื่อแต่ละวันได้ตอนกดแก้ตาราง', '— name each day while editing the program')}
             {len < MAX_LOOP_LEN &&
               t(` · ช่องวันที่ ${len + 1}-7 จะถูกซ่อนไว้ ท่าที่อยู่ในนั้นไม่หาย`, ` · slots ${len + 1}-7 are hidden, but nothing in them is deleted`)}
           </p>

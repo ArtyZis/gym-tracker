@@ -41,7 +41,7 @@ export default function LibraryView() {
         {chip(null, t("ทั้งหมด", "All"))}
         {MUSCLE_KEYS.map((m) => chip(m, muscleName(m)))}
       </div>
-      <div className="glass px-4">
+      <div>
         {list.map((x) => (
           <button key={x.name} onClick={() => guide(x.name)} className="hairline first:border-0 w-full text-left py-3 flex items-center gap-3">
             <span className="min-w-0 flex-1">

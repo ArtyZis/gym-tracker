@@ -176,7 +176,7 @@ export default function RankCard() {
       </button>
 
       {!res.bodyweight && (
-        <button className="btn-gh w-full !py-2 !text-[11px] mt-2" onClick={() => goTab("progress")}>
+        <button className="btn-gh w-full !py-2 !text-[11px] mt-2" onClick={() => goTab("analyze", "history")}>
           {t("บันทึกน้ำหนักตัวก่อนถึงจะประเมินแรงค์ได้", "Log your bodyweight to get ranked")}
         </button>
       )}

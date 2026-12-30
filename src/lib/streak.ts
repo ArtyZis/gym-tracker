@@ -9,7 +9,7 @@
 // เองตอนนอนอยู่บ้านมันไม่ได้วัดอะไร — ตัวเลขต้องแปลว่า "ฝึกไปกี่วันโดยไม่พลาด"
 
 import type { Data, DayKey } from "./store";
-import { JS_DAYS, exercisesForDay, makeupSlots } from "./store";
+import { JS_DAYS, exercisesForDay, makeupSlots, setsOn } from "./store";
 import { isLoop, slotForDate } from "./loop";
 import { isEN } from "./i18n";
 
@@ -72,7 +72,7 @@ function makeupCredits(data: Data): { slot: DayKey; date: string }[] {
       if (!exs.length) continue;
       const full = exs.every((ex) => {
         const s = (data.history[ex.id] || []).find((h) => h.date === date);
-        return s ? s.sets.filter(Boolean).length >= ex.sets : false;
+        return s ? s.sets.filter(Boolean).length >= setsOn(data, ex, date) : false;
       });
       if (full) out.push({ slot, date });
     }

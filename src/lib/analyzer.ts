@@ -604,8 +604,8 @@ export function checkFilters(data: Data, tpl: ExTemplate | undefined, day: DayKe
       ok: false,
       reason: t(`${slotName(data, day)}ไม่มีอุปกรณ์ที่ท่านี้ต้องใช้`, `${slotName(data, day)} doesn't have the equipment this needs`),
       fix: t(
-        "เลือกท่าที่ใช้อุปกรณ์ที่มี หรือแก้อุปกรณ์ของวันนั้นในแท็บจัดการ",
-        "Pick a lift that uses what you have, or update that day's equipment on the Manage tab",
+        "เลือกท่าที่ใช้อุปกรณ์ที่มี",
+        "Pick a lift that uses what you have",
       ),
     };
   }

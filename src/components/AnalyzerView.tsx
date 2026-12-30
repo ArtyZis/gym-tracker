@@ -16,12 +16,14 @@ import { analyzeProgram, applyRecommendation, buildRecommendations } from "../li
 import { slotName } from "../lib/loop";
 import { getMaxSetsPerSession, getTimeCap, getVolumeTarget } from "../lib/profile";
 import { minText, setsText, t } from "../lib/i18n";
-import { Kicker, PremiumLock } from "./ui";
+import LimitsSheet from "./LimitsSheet";
+import { CountUp, Kicker, PremiumLock } from "./ui";
 import { isPremium } from "../lib/premium";
 
 export default function AnalyzerView() {
   const { data, update, toast, goTab } = useApp();
   const [showDetail, setShowDetail] = useState(false);
+  const [limits, setLimits] = useState(false);
 
   const analysis = useMemo(() => analyzeProgram(data), [data]);
   const recommendations = useMemo(() => buildRecommendations(data, analysis), [data, analysis]);
@@ -36,14 +38,6 @@ export default function AnalyzerView() {
   }
 
   const atCeiling = analysis.execution >= analysis.ceiling - 2;
-  const scoreColor = atCeiling
-    ? "var(--good)"
-    : analysis.execution >= 70
-      ? "var(--acc)"
-      : analysis.execution >= 50
-        ? "var(--warn)"
-        : "var(--bad)";
-
   const empty = data.exercises.length === 0;
 
   if (empty)
@@ -69,31 +63,25 @@ export default function AnalyzerView() {
   return (
     <div className="rise">
       {/* ── 1. คะแนน ── */}
-      <div className="glass p-5 mb-3 relative overflow-hidden" style={{ ["--card-pad" as string]: "20px" }}>
-        <Kicker right={<span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>{t(`เพดาน ${analysis.ceiling}`, `Ceiling ${analysis.ceiling}`)}</span>}>
-          {t("คะแนนตาราง", "Program score")}
-        </Kicker>
-        <div className="flex items-center gap-4 relative">
-          <div className="relative shrink-0">
-            <ScoreGauge score={analysis.execution} ceiling={analysis.ceiling} color={scoreColor} />
-            <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-              <span className="font-disp font-bold text-[30px]" style={{ color: scoreColor }}>
-                {analysis.execution}
-              </span>
-              <span className="font-mono2 text-[11px] mt-1" style={{ color: "var(--dim)" }}>
-                {t("คะแนน", "score")}
-              </span>
-            </div>
-          </div>
-          <div className="min-w-0 flex-1">
-            <h2 className="font-disp font-bold text-[16px] leading-snug">{analysis.headline}</h2>
-            <p className="text-[12.5px] mt-1.5 leading-relaxed" style={{ color: "var(--mut)" }}>
-              {atCeiling
-                ? t("ตารางนี้ทำได้เต็มที่แล้วภายใต้วันฝึกและเวลาที่มี", "This is as good as it gets with the days and time you have")
-                : t(`ยังปรับได้อีก ${analysis.ceiling - analysis.execution} คะแนน`, `${analysis.ceiling - analysis.execution} points still on the table`)}
-            </p>
+      <div className={`poster ${analysis.execution >= 70 ? "" : "alert"}`}>
+        <div className="flex items-end gap-4">
+          <span className="font-disp font-bold text-[104px] leading-[.78]">
+            <CountUp to={analysis.execution} />
+          </span>
+          <div className="min-w-0 flex-1 pb-0.5">
+            <h2 className="font-disp font-bold text-[21px] leading-tight">{analysis.headline}</h2>
           </div>
         </div>
+        {/* ขีด = เพดานที่วันฝึกกับเวลาที่มีจะทำได้ */}
+        <div className="relative h-[10px] mt-5 rounded-full" style={{ background: "#0000002b" }}>
+          <div className="absolute inset-y-0 left-0 rounded-full grow-x" style={{ width: `${analysis.execution}%`, background: "currentColor" }} />
+          <div className="absolute -top-[4px] -bottom-[4px] w-[3px] rounded-full" style={{ left: `calc(${analysis.ceiling}% - 3px)`, background: "currentColor" }} />
+        </div>
+        <p className="text-[13.5px] mt-2.5" style={{ opacity: 0.8 }}>
+          {atCeiling
+            ? t("เต็มที่แล้วสำหรับวันฝึกและเวลาที่มี", "As good as it gets with the days and time you have")
+            : t(`ปรับได้อีก ${analysis.ceiling - analysis.execution} คะแนน จากเพดาน ${analysis.ceiling}`, `${analysis.ceiling - analysis.execution} points still available, ceiling ${analysis.ceiling}`)}
+        </p>
       </div>
 
       {/* ── 2. สิ่งที่ทำได้ตอนนี้ — ต้องอยู่บนสุดรองจากคะแนน ── */}
@@ -114,12 +102,6 @@ export default function AnalyzerView() {
           <Kicker right={<span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>{t("ไม่ทำก็ได้", "optional")}</span>}>
             {t("ปรับตารางให้ดีขึ้น", "Improve your program")}
           </Kicker>
-          <p className="text-[11px] -mt-1 mb-2" style={{ color: "var(--dim)" }}>
-            {t(
-              "ผ่านการตรวจอุปกรณ์ · เวลา · เพดานเซต · ระยะฟื้นตัว แล้วทุกข้อ",
-              "Every one is checked against your equipment · time · set cap · recovery gaps",
-            )}
-          </p>
           {recommendations.map((rec) => {
             const accent = rec.priority === "high" ? "var(--acc)" : rec.priority === "medium" ? "var(--blue)" : "var(--warn)";
             const verb =
@@ -141,7 +123,7 @@ export default function AnalyzerView() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="w-[6px] h-[6px] rounded-full shrink-0" style={{ background: accent }} />
-                    <b className="text-[13.5px] font-semibold">{rec.title}</b>
+                    <b className="text-[15px] font-semibold">{rec.title}</b>
                   </div>
                   <span className="block text-[12.5px] mt-1 leading-relaxed" style={{ color: "var(--mut)" }}>
                     {rec.detail}
@@ -152,10 +134,6 @@ export default function AnalyzerView() {
                 </div>
                 <button
                   className="btn-cy !py-2.5 !px-4 !text-[12px] shrink-0"
-                  style={{
-                    background: `linear-gradient(180deg, ${accent}, color-mix(in srgb, ${accent} 78%, var(--on-acc)))`,
-                    boxShadow: `0 6px 14px -6px ${accent}`,
-                  }}
                   onClick={() => applyRec(rec)}
                 >
                   {verb}
@@ -219,17 +197,17 @@ export default function AnalyzerView() {
                     <span className="truncate" style={{ color: "var(--mut)" }}>
                       {muscleName(s.muscle)}
                     </span>
-                    <span className="font-mono2 text-[11px] shrink-0" style={{ color: c }}>
+                    <span className="font-mono2 text-[13px] font-semibold shrink-0" style={{ color: c }}>
                       {s.sets.toFixed(1)}
                     </span>
                   </div>
-                  <div className="mt-[3px]" style={{ height: 3, background: "var(--edge)" }}>
+                  <div className="mt-[4px] rounded-full overflow-hidden" style={{ height: 6, background: "var(--plate-hi)" }}>
                     <div
+                      className="grow-x"
                       style={{
                         width: `${Math.min(100, (s.sets / target.max) * 100)}%`,
                         height: "100%",
                         background: c,
-                        boxShadow: `0 0 6px color-mix(in srgb, ${c} 70%, transparent)`,
                         transition: "width .5s",
                       }}
                     />
@@ -269,7 +247,7 @@ export default function AnalyzerView() {
                       <span style={{ color: "var(--mut)" }}>{slotName(data, d.day)}</span>
                       <span className="font-mono2 text-[11px]" style={{ color: over ? "var(--warn)" : "var(--ink)" }}>
                         {setsText(d.sets)} · {minText(d.minutes)}
-                        {over ? " ⚠" : ""}
+                        {over ? t(" เกิน", " over") : ""}
                       </span>
                     </div>
                   );
@@ -302,41 +280,10 @@ export default function AnalyzerView() {
           )}
         </>
       )}
+      <button className="w-full py-3 text-[13.5px] font-semibold" style={{ color: "var(--acc)" }} onClick={() => setLimits(true)}>
+        {t("เจ็บตรงไหน หรือเวลาจำกัด? บอกที่นี่", "Injured or short on time? Tell us here")}
+      </button>
+      {limits && <LimitsSheet onClose={() => setLimits(false)} />}
     </div>
-  );
-}
-
-// เกจคะแนนแบบขีดรอบวง — อ่านค่าจากระยะไกลง่ายกว่าเส้นตันเส้นเดียว
-// ขีดสว่าง = คะแนนที่ทำได้ · ขีดจาง = เพดานที่ข้อจำกัดอนุญาต · ขีดมืด = เกินเพดาน (แตะไม่ได้)
-function ScoreGauge({ score, ceiling, color }: { score: number; ceiling: number; color: string }) {
-  const N = 44;
-  const cx = 48;
-  const cy = 48;
-  const rIn = 34;
-  const rOut = 43;
-  const ticks = [];
-  for (let i = 0; i < N; i++) {
-    const pct = (i / N) * 100;
-    const ang = ((-90 + (i / N) * 360) * Math.PI) / 180;
-    const lit = pct < score;
-    const within = pct < ceiling;
-    const r2 = lit ? rOut : rOut - 3;
-    ticks.push(
-      <line
-        key={i}
-        x1={cx + Math.cos(ang) * rIn}
-        y1={cy + Math.sin(ang) * rIn}
-        x2={cx + Math.cos(ang) * r2}
-        y2={cy + Math.sin(ang) * r2}
-        stroke={lit ? color : within ? `color-mix(in srgb, ${color} 22%, transparent)` : "var(--edge)"}
-        strokeWidth={lit ? 2.6 : 2}
-        strokeLinecap="round"
-      />,
-    );
-  }
-  return (
-    <svg width="96" height="96" viewBox="0 0 96 96" style={{ position: "relative", display: "block" }}>
-      {ticks}
-    </svg>
   );
 }

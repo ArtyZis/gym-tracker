@@ -1,4 +1,4 @@
-// หน้าต่างระบบเต็มจอ — ใช้กับเหตุการณ์ที่ "ควรหยุดผู้ใช้" ไม่ใช่แค่บอกผ่าน
+// หน้าฉลองเต็มจอ — ใช้กับเหตุการณ์ที่ "ควรหยุดผู้ใช้" ไม่ใช่แค่บอกผ่าน
 //
 // ทำไมไม่ใช้ toast เดิม: toast หายไปใน 2.6 วินาที ซึ่งเร็วกว่าเวลาที่คนหยิบมือถือ
 // ขึ้นมาแคปหน้าจอด้วยซ้ำ การทำ PR คือเหตุการณ์ที่คนอยากเก็บไว้อวด ต้องให้เวลาพอ
@@ -9,11 +9,14 @@
 
 import { useEffect, useState } from "react";
 import { t } from "../lib/i18n";
+import { Beetle } from "./Brand";
 
 export interface SystemNoticeData {
   kind: "pr" | "complete";
   title: string;
-  lines: { label: string; value: string; good?: boolean }[];
+  /** ตัวเลขใหญ่กลางหน้า — สิ่งเดียวที่ต้องอ่านออกในรูปแคปจอ */
+  big?: string;
+  lines: { label: string; value: string }[];
   footer?: string;
 }
 
@@ -36,6 +39,7 @@ export default function SystemNotice({ notice, onClose }: { notice: SystemNotice
   }, [closing, onClose]);
 
   if (!notice) return null;
+  const pr = notice.kind === "pr";
 
   return (
     <div
@@ -45,27 +49,20 @@ export default function SystemNotice({ notice, onClose }: { notice: SystemNotice
       role="dialog"
       aria-live="polite"
     >
-      <div className="glass strike w-full p-5" style={{ maxWidth: 380 }} onClick={(e) => e.stopPropagation()}>
-        <div className="seg-bar" aria-hidden="true">
-          {Array.from({ length: 10 }, (_, i) => (
-            <i key={i} className="on" />
-          ))}
+      <div className={`strike w-full px-6 pb-6 rounded-[30px] ${pr ? "jewel" : ""}`} style={{ maxWidth: 380, ...(pr ? {} : { background: "var(--acc)", color: "var(--on-acc)" }) }} onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-center pt-3 -mb-1">
+          <Beetle size={190} color="currentColor" pose="fly" />
         </div>
-        <h2 className="font-disp font-bold leading-none mt-4 mb-3 text-[38px]">{notice.title}</h2>
+        <h2 className="font-disp font-bold leading-none mb-1 text-[50px]">{notice.title}</h2>
+        {notice.big && <div className="font-disp font-bold text-[74px] leading-[.95]">{notice.big}</div>}
         {notice.lines.map((l, i) => (
-          <div key={i} className={`flex items-baseline justify-between gap-3 py-2 text-[14px] ${i ? "hairline" : ""}`}>
-            <span style={{ color: "var(--mut)" }}>{l.label}</span>
-            <span className="font-mono2 text-right font-semibold" style={{ color: l.good ? "var(--good)" : "var(--ink)" }}>
-              {l.value}
-            </span>
+          <div key={i} className="flex items-baseline justify-between gap-3 py-2 text-[14.5px]" style={{ borderTop: "1.5px solid #00000024" }}>
+            <span style={{ opacity: 0.75 }}>{l.label}</span>
+            <b className="text-right font-semibold">{l.value}</b>
           </div>
         ))}
-        {notice.footer && (
-          <p className="text-[12.5px] mt-3 leading-relaxed" style={{ color: "var(--mut)" }}>
-            {notice.footer}
-          </p>
-        )}
-        <button className="btn-cy w-full mt-4" onClick={() => setClosing(true)}>
+        {notice.footer && <p className="text-[13.5px] mt-1 leading-relaxed">{notice.footer}</p>}
+        <button className="w-full mt-4 py-3.5 rounded-full font-semibold text-[15px]" style={{ background: "#0c0e0f", color: "#f3f6ef" }} onClick={() => setClosing(true)}>
           {t("เยี่ยม", "Nice")}
         </button>
       </div>

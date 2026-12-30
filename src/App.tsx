@@ -1,24 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AppContext } from "./AppContext";
-import type { ProgramSeg, TabId } from "./AppContext";
+import type { Seg, TabId } from "./AppContext";
 import { useCloud } from "./lib/useCloud";
 import { cloudReady } from "./lib/cloudConfig";
 import type { Data } from "./lib/store";
-import { DAYS, JS_DAYS, createDefault, dayName, noteNewDays, store } from "./lib/store";
-import { locale, setLang, t } from "./lib/i18n";
+import { createDefault, noteNewDays, store } from "./lib/store";
+import { setLang, t } from "./lib/i18n";
 import { appTitle } from "./lib/edition";
 import { setSoundEnabled } from "./lib/sound";
 import { resolveAccent } from "./lib/accent";
 import { readProgramFromUrl } from "./lib/programLink";
-import { cycleLen, isLoop, todaySlot } from "./lib/loop";
 import IncomingProgram from "./components/IncomingProgram";
 import TodayView from "./components/TodayView";
 import ProgramTab from "./components/ProgramTab";
 import FriendsView from "./components/FriendsView";
 import ExerciseGuide from "./components/ExerciseGuide";
-import ProgressView from "./components/ProgressView";
-import ManageView from "./components/ManageView";
+import AnalyzeTab from "./components/AnalyzeTab";
+import SettingsView from "./components/SettingsView";
+import { Icon } from "./components/ui";
 import { Beetle, Wordmark } from "./components/Brand";
 import RestTimer from "./components/RestTimer";
 import SystemNotice from "./components/SystemNotice";
@@ -39,8 +39,8 @@ const TABS: { id: TabId; label: () => string; icon: ReactNode }[] = [
     ),
   },
   {
-    id: "progress",
-    label: () => t("ก้าวหน้า", "Progress"),
+    id: "analyze",
+    label: () => t("วิเคราะห์", "Analyze"),
     icon: (
       <>
         <path d="M3 17l5-5 4 4 8-8" />
@@ -59,16 +59,6 @@ const TABS: { id: TabId; label: () => string; icon: ReactNode }[] = [
       </>
     ),
   },
-  {
-    id: "manage",
-    label: () => t("จัดการ", "Manage"),
-    icon: (
-      <>
-        <circle cx="12" cy="12" r="3" />
-        <path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" />
-      </>
-    ),
-  },
 ];
 
 interface Toast {
@@ -79,7 +69,8 @@ interface Toast {
 export default function App() {
   const [data, setData] = useState<Data>(() => store.load() ?? createDefault());
   const [tab, setTab] = useState<TabId>("today");
-  const [seg, setSeg] = useState<ProgramSeg>("plan");
+  const [seg, setSeg] = useState<Seg | undefined>(undefined);
+  const [wiggle, setWiggle] = useState(false);
   const [guideFor, setGuideFor] = useState<string | null>(null);
   const [toastState, setToastState] = useState<Toast | null>(null);
   const [noticeState, setNoticeState] = useState<SystemNoticeData | null>(null);
@@ -136,67 +127,54 @@ export default function App() {
 
   const cloud = useCloud(data, setData);
 
-  const goTab = useCallback((next: TabId, nextSeg: ProgramSeg = "plan") => {
+  const goTab = useCallback((next: TabId, nextSeg?: Seg) => {
     setTab(next);
     setSeg(nextSeg);
     window.scrollTo({ top: 0 });
   }, []);
 
-  const now = new Date();
+  const tabs = TABS.filter((tb) => tb.id !== "friends" || cloudReady);
+  const at = tabs.findIndex((tb) => tb.id === tab);
 
   return (
     <AppContext.Provider value={{ data, update, toast, notice, rest, goTab, guide: setGuideFor, cloud }}>
       <div className="mx-auto max-w-[520px] flex flex-col relative" style={{ minHeight: "100dvh" }}>
-        <header
-          className="px-4 pb-3 flex items-center justify-between gap-2"
-          style={{ paddingTop: "calc(18px + env(safe-area-inset-top))" }}
-        >
-          <div className="min-w-0 flex-1 flex items-center gap-2.5">
-            <Beetle size={36} />
-            <h1 className="m-0 leading-none">
-              <Wordmark height={19} />
-            </h1>
-          </div>
-          {/* สลับภาษาอยู่บนหัวแอป ไม่ได้ซ่อนในหน้าตั้งค่า —
-              คนที่เปิดมาแล้วอ่านไทยไม่ออกจะหาปุ่มที่อยู่ใต้เมนูชื่อ "จัดการ" ไม่เจอ
-              ปุ่มโชว์ภาษา "อีกอัน" ที่จะได้ กดครั้งเดียวจบ ไม่ต้องมีเมนูให้เลือก */}
+        <header className="px-4 pb-3 flex items-center gap-2" style={{ paddingTop: "calc(16px + env(safe-area-inset-top))" }}>
+          {/* แตะด้วงแล้วกางปีก — ไม่มีหน้าที่อะไร มีไว้ให้คนเจอเอง */}
+          <button
+            className="min-w-0 flex-1 flex items-center gap-2.5 text-left"
+            aria-label="DYNAST"
+            onClick={() => {
+              setWiggle(true);
+              window.setTimeout(() => setWiggle(false), 1100);
+            }}
+          >
+            <Beetle size={36} pose={wiggle ? "fly" : undefined} />
+            <Wordmark height={19} />
+          </button>
+          {/* สลับภาษาอยู่บนหัวแอป — คนที่อ่านไทยไม่ออกหาปุ่มที่ซ่อนในหน้าตั้งค่าไม่เจอ
+              ป้ายเขียนด้วยภาษาปลายทาง กดครั้งเดียวจบ */}
           <button
             onClick={() =>
               update((d) => {
                 d.settings.lang = (d.settings.lang ?? "th") === "th" ? "en" : "th";
               })
             }
-            className="font-mono2 text-[11px] font-bold shrink-0 px-2.5 py-[7px] tracking-wider"
-            style={{
-              borderRadius: 10,
-              background: "var(--well)",
-              border: "1px solid var(--edge)",
-              color: "var(--mut)",
-            }}
-            /* ป้ายบอกว่ากดแล้วจะได้ภาษาอะไร จึงเขียนด้วย "ภาษาปลายทาง" ไม่ใช่ภาษาปัจจุบัน */
+            className="h-10 px-3 text-[13px] font-semibold shrink-0"
+            style={{ color: "var(--mut)" }}
             aria-label={t("Switch to English", "เปลี่ยนเป็นภาษาไทย")} // i18n-ok
           >
             {t("EN", "ไทย")} {/* i18n-ok — ปุ่มภาษาเขียนด้วยภาษาที่จะเปลี่ยนไป */}
           </button>
-
-          <div
-            className="text-center shrink-0"
-            style={{
-              padding: "6px 11px",
-              borderRadius: 10,
-              background: "var(--well)",
-              border: "1px solid var(--edge)",
-            }}
+          <button
+            onClick={() => goTab(tab === "settings" ? "today" : "settings")}
+            className="w-10 h-10 rounded-full shrink-0 flex items-center justify-center"
+            style={tab === "settings" ? { background: "var(--acc)", color: "var(--on-acc)" } : { background: "var(--plate)", color: "var(--ink)" }}
+            aria-label={t("ตั้งค่า", "Settings")}
+            aria-pressed={tab === "settings"}
           >
-            <div className="font-disp font-bold text-[14px] leading-none" style={{ color: "var(--ink)" }}>
-              {isLoop(data)
-                ? t(`วันที่ ${DAYS.indexOf(todaySlot(data)) + 1}/${cycleLen(data)}`, `Day ${DAYS.indexOf(todaySlot(data)) + 1}/${cycleLen(data)}`)
-                : dayName(JS_DAYS[now.getDay()])}
-            </div>
-            <div className="font-mono2 text-[11px] mt-[3px]" style={{ color: "var(--dim)" }}>
-              {now.toLocaleDateString(locale(), { day: "numeric", month: "short", year: "2-digit" })}
-            </div>
-          </div>
+            <Icon name={tab === "settings" ? "close" : "gear"} size={tab === "settings" ? 14 : 18} />
+          </button>
         </header>
 
         {!storageOk && (
@@ -213,47 +191,37 @@ export default function App() {
 
         <main className="flex-1 px-4 pb-[118px]">
           {tab === "today" && <TodayView />}
-          {tab === "program" && <ProgramTab seg={seg} onSeg={setSeg} />}
-          {tab === "progress" && <ProgressView />}
+          {tab === "program" && <ProgramTab seg={seg === "library" ? seg : "plan"} onSeg={setSeg} />}
+          {tab === "analyze" && <AnalyzeTab seg={seg === "score" || seg === "history" ? seg : "results"} onSeg={setSeg} />}
           {tab === "friends" && <FriendsView />}
-          {tab === "manage" && <ManageView />}
+          {tab === "settings" && <SettingsView />}
         </main>
 
-        <RestTimer ref={rest} />
+        <RestTimer ref={rest} mini={tab !== "today"} />
 
         <SystemNotice notice={noticeState} onClose={() => setNoticeState(null)} />
 
         <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[520px] z-30 px-3 pb-[max(10px,env(safe-area-inset-bottom))]">
-          <div className="glass flex gap-0.5 p-[7px]">
-            {TABS.filter((tb) => tb.id !== "friends" || cloudReady).map((tb) => {
+          <div className="relative flex p-1.5 rounded-[24px]" style={{ background: "var(--plate-hi)", boxShadow: "0 12px 30px -8px #000c" }}>
+            {/* ก้อนสีวิ่งไปหาแท็บที่กด · อยู่หน้าตั้งค่า = ไม่มีแท็บไหนเลือกอยู่ */}
+            <span
+              aria-hidden
+              className="absolute top-1.5 bottom-1.5 left-1.5 rounded-[18px]"
+              style={{
+                width: `calc((100% - 12px) / ${tabs.length})`,
+                transform: `translateX(${Math.max(0, at) * 100}%) scale(${at < 0 ? 0 : 1})`,
+                background: "var(--acc)",
+                transition: "transform .36s cubic-bezier(.3,1.35,.5,1)",
+              }}
+            />
+            {tabs.map((tb) => {
               const on = tab === tb.id;
               return (
-                <button
-                  key={tb.id}
-                  onClick={() => goTab(tb.id)}
-                  aria-current={on ? "page" : undefined}
-                  className="flex-1 flex flex-col items-center gap-1 py-2 cut-sm transition-all"
-                  style={
-                    on
-                      ? {
-                          color: "var(--acc)",
-                          background: "var(--acc-12)",
-                        }
-                      : { color: "var(--mut)" }
-                  }
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="w-5 h-5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
+                <button key={tb.id} onClick={() => goTab(tb.id)} aria-current={on ? "page" : undefined} className="relative flex-1 flex flex-col items-center gap-1 py-2" style={{ color: on ? "var(--on-acc)" : "var(--mut)", transition: "color .2s" }}>
+                  <svg viewBox="0 0 24 24" className="w-[22px] h-[22px]" fill="none" stroke="currentColor" strokeWidth={on ? 2.2 : 1.7} strokeLinecap="round" strokeLinejoin="round" style={{ transform: on ? "translateY(-1px) scale(1.06)" : "none", transition: "transform .3s cubic-bezier(.3,1.8,.5,1)" }}>
                     {tb.icon}
                   </svg>
-                  <span className="font-mono2 text-[11px] tracking-[.02em]">{tb.label()}</span>
+                  <span className="text-[11.5px] font-semibold">{tb.label()}</span>
                 </button>
               );
             })}
@@ -270,12 +238,10 @@ export default function App() {
             style={{ bottom: "calc(150px + env(safe-area-inset-bottom))" }}
           >
             <div
-              className={`px-5 py-2.5 rounded-full font-disp font-semibold text-[13px] text-center rise ${toastState.glow ? "edge-glow" : ""}`}
+              className="px-5 py-2.5 rounded-full font-semibold text-[13.5px] text-center fade"
               style={{
-                background: toastState.glow ? "var(--acc)" : "var(--well)",
-                color: toastState.glow ? "var(--on-acc)" : "var(--cyan)",
-                border: toastState.glow ? "none" : "1px solid var(--edge-hi)",
-                backdropFilter: "blur(10px)",
+                background: toastState.glow ? "var(--acc)" : "var(--ink)",
+                color: toastState.glow ? "var(--on-acc)" : "var(--bg0)",
                 maxWidth: "100%",
               }}
             >

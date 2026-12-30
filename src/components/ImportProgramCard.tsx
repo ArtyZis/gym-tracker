@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useApp } from "../AppContext";
 import type { DayKey } from "../lib/store";
-import { applyProgram, dayName, exercisesForDay, repTargetText, restoreHistory, uid } from "../lib/store";
+import { applyProgram, applyTransfer, decodeTransfer, exercisesForDay, repTargetText, restoreHistory, transferSummary, uid } from "../lib/store";
 import { parseProgram } from "../lib/programParser";
 import { slotName } from "../lib/loop";
 import { daysText, exText, t } from "../lib/i18n";
@@ -45,12 +45,34 @@ Incline DB Curl 3x12`,
   );
 
 // นำเข้าโปรแกรมทีเดียว: วางข้อความ -> preview -> แทนที่/เพิ่ม
-export default function ImportProgramCard() {
+export default function ImportProgramCard({ onDone }: { onDone: () => void }) {
   const { data, update, toast } = useApp();
-  const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
 
-  const parsed = useMemo(() => (text.trim() ? parseProgram(text) : null), [text]);
+  // โค้ดย้ายเครื่องรุ่นก่อนมีบัญชี — ปุ่มสร้างโค้ดเอาออกแล้ว แต่คนที่เก็บโค้ดไว้ต้องกู้ได้เสมอ
+  // จึงรับที่ช่องเดียวกันนี้เงียบๆ: หัว RFZ1: หรือ eyJ (= {" ในรูป base64) ไม่มีทางเป็นตารางที่คนพิมพ์
+  // ตัดช่องว่างก่อนเทียบ เพราะแอปแชตชอบแทรกขึ้นบรรทัดใหม่ในก้อนยาวๆ
+  const code = text.replace(/\s+/g, "");
+  const isCode = /^(RFZ1:|eyJ)[A-Za-z0-9+/=_-]{60,}$/.test(code);
+  const parsed = useMemo(() => (text.trim() && !isCode ? parseProgram(text) : null), [text, isCode]);
+
+  async function restore() {
+    const old = await decodeTransfer(code);
+    if (!old) return toast(t("โค้ดไม่ครบหรือเสียหาย", "That code is incomplete or damaged"));
+    const n = transferSummary(old);
+    if (
+      !confirm(
+        t(
+          `โค้ดนี้มี ${n.exercises} ท่า ${n.sets} เซต จาก ${n.days} วันที่ฝึก\n\nประวัติจะรวมกับของเครื่องนี้ ไม่มีอะไรหาย แต่ตารางและการตั้งค่าจะใช้ของในโค้ด`,
+          `This code holds ${n.exercises} exercises and ${n.sets} sets from ${n.days} training days.\n\nHistory is merged with this device and nothing is lost. The program and settings come from the code.`,
+        ),
+      )
+    )
+      return;
+    update((d) => applyTransfer(d, old));
+    toast(t("กู้ข้อมูลแล้ว", "Data restored"), true);
+    onDone();
+  }
 
   // จัดกลุ่มตามวันสำหรับ preview
   const byDay = useMemo(() => {
@@ -92,28 +114,11 @@ export default function ImportProgramCard() {
         ? t(`แทนที่ด้วย ${parsed.exercises.length} ท่าแล้ว (เก็บประวัติไว้)`, `Replaced with ${exText(parsed.exercises.length)} — history kept`)
         : t(`เพิ่ม ${parsed.exercises.length} ท่าแล้ว`, `Added ${exText(parsed.exercises.length)}`),
     );
-    setText("");
-    setOpen(false);
+    onDone();
   }
 
   return (
-    <div className="glass p-4 mb-3">
-      <button className="w-full flex items-center justify-between" onClick={() => setOpen((o) => !o)}>
-        <div className="text-left">
-          <div className="font-mono2 text-[11px] mb-0.5" style={{ color: "var(--cyan-dim)" }}>
-            {t("นำเข้าโปรแกรมทีเดียว", "Import a whole program")}
-          </div>
-          <div className="text-[12px]" style={{ color: "var(--mut)" }}>
-            {t("วางโปรแกรมที่เขียนไว้ ระบบใส่ท่าให้หมด", "Paste a program you've written and it fills in every exercise")}
-          </div>
-        </div>
-        <span className="text-[11px]" style={{ color: "var(--dim)", transform: open ? "rotate(180deg)" : "" }}>
-          ▾
-        </span>
-      </button>
-
-      {open && (
-        <div className="mt-3">
+    <div>
           <p className="text-[12.5px] leading-relaxed mb-2" style={{ color: "var(--mut)" }}>
             {t("พิมพ์วันเป็นหัวข้อ แล้วท่าบรรทัดละท่า เช่น", "Put the day as a heading, then one exercise per line — e.g.")}{" "}
             <b style={{ color: "var(--ink)" }}>Bench Press 4x8</b>, <b style={{ color: "var(--ink)" }}>Squat 5x5 100kg</b>,{" "}
@@ -130,6 +135,12 @@ export default function ImportProgramCard() {
           <button className="btn-gh w-full !py-2 !text-[12.5px] mb-3" onClick={() => setText(example())}>
             {t("ลองใส่ตัวอย่าง", "Fill in an example")}
           </button>
+
+          {isCode && (
+            <button className="btn-cy w-full mb-3" onClick={() => void restore()}>
+              {t("กู้ข้อมูลจากโค้ดเก่า", "Restore from old code")}
+            </button>
+          )}
 
           {parsed && (
             <div className="glass-inset p-3 mb-3">
@@ -166,7 +177,7 @@ export default function ImportProgramCard() {
                 <div className="mt-2 pt-2 hairline">
                   {parsed.warnings.slice(0, 4).map((w, i) => (
                     <div key={i} className="text-[11px]" style={{ color: "var(--warn)" }}>
-                      ⚠ {w}
+                      {w}
                     </div>
                   ))}
                 </div>
@@ -198,8 +209,6 @@ export default function ImportProgramCard() {
               </button>
             </div>
           )}
-        </div>
-      )}
     </div>
   );
 }

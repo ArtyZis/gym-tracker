@@ -10,7 +10,7 @@
 import type { Data, Exercise } from "./store";
 import { normName } from "./store";
 import { findTemplate } from "./exerciseDB";
-import { epley1RM } from "./progression";
+import { barExtra, epley1RM } from "./progression";
 import { pick, t } from "./i18n";
 
 export type Rank = "E" | "D" | "C" | "B" | "A" | "S";
@@ -110,7 +110,8 @@ export function bestLifts(data: Data): BestLift[] {
       reps: bestReps,
       sets,
       unit: ex.unit || "kg",
-      oneRM: Math.round(epley1RM(best, bestReps) * 10) / 10,
+      // จดเป็นแผ่นล้วนต้องบวกบาร์กลับก่อน ไม่งั้นแรงค์ต่ำกว่าจริงไป 20 กก.
+      oneRM: Math.round(epley1RM(best + barExtra(data, ex), bestReps) * 10) / 10,
       date: bestDate,
     });
   }

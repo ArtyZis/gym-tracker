@@ -10,24 +10,12 @@ import { Kicker } from "./ui";
 // และตอนหมดอายุ (โชว์ว่าเสียอะไรไป) เพราะความเสียดายขายของได้ดีกว่าความอยากได้
 //
 // เป็นฟังก์ชันเพราะต้องอ่านภาษา ณ ตอน render ไม่ใช่ตอนโหลดโมดูล
-const perks = () =>
-  [
-    [
-      "🎯",
-      t("บอกน้ำหนักครั้งหน้า", "Your next weight"),
-      t(
-        "ดูจากที่ทำได้ครั้งก่อน แล้วบอกว่าวันนี้ขึ้นน้ำหนักหรือดันเรปต่อ",
-        "Reads what you did last time and tells you whether to add weight or chase reps",
-      ),
-    ],
-    [
-      "📊",
-      t("วิเคราะห์โปรแกรม", "Program analysis"),
-      t("ให้คะแนนความสมดุลกล้ามเนื้อ + บอกว่าต้องแก้ตรงไหน กดทำตามได้เลย", "Scores your muscle balance and tells you what to fix — one tap to apply"),
-    ],
-    ["🔥", t("warm-up อัตโนมัติ", "Automatic warm-ups"), t("คำนวณเซตอุ่นเครื่องให้ตามน้ำหนักจริงของวันนั้น", "Builds warm-up sets from the real weight you're lifting that day")],
-    ["📈", t("พยากรณ์ PR", "PR forecast"), t("อีก 2-4 สัปดาห์จะยกได้เท่าไหร่ จากแนวโน้มของคุณเอง", "What you'll be lifting in 2-4 weeks, from your own trend")],
-  ] as const;
+const perks = (): [string, string][] => [
+  [t("น้ำหนักที่ควรยกวันนี้", "Today's weight"), t("คิดจากครั้งก่อน พร้อมชุดวอร์มอัพ", "Worked out from last time, warm-ups included")],
+  [t("ดันหรือเบา", "Push or back off"), t("อ่านแรงของทุกท่า บอกว่าท่าไหนตันเพราะอะไร กดแก้ได้เลย", "Reads every lift, says which are stuck and why, fixes them in a tap")],
+  [t("คะแนนตาราง", "Program score"), t("บอกว่ากล้ามไหนขาดหรือเกิน และต้องแก้ตรงไหน", "Shows which muscles get too little or too much, and what to change")],
+  [t("แผนวันแข่ง", "Meet plan"), t("น้ำหนักเรียกสามครั้ง และแรงที่คาดในอีก 4 สัปดาห์", "Three attempts per lift, and where you'll be in 4 weeks")],
+];
 
 export default function UpgradeCard() {
   const { data, toast } = useApp();
@@ -65,8 +53,8 @@ export default function UpgradeCard() {
     setInput("");
     toast(
       s.kind === "active"
-        ? t(`ปลดล็อกแล้ว ใช้ได้ถึงสิ้นเดือน ${s.until} 🎉`, `Unlocked — good through the end of ${s.until} 🎉`)
-        : t("ปลดล็อกถาวรแล้ว ขอบคุณครับ 🎉", "Unlocked for good. Thank you 🎉"),
+        ? t(`ปลดล็อกแล้ว ใช้ได้ถึงสิ้นเดือน ${s.until}`, `Unlocked — good through the end of ${s.until}`)
+        : t("ปลดล็อกถาวรแล้ว ขอบคุณครับ", "Unlocked for good. Thank you"),
       true,
     );
   }
@@ -77,13 +65,13 @@ export default function UpgradeCard() {
         <Kicker
           right={
             <span className="font-mono2 text-[11px]" style={{ color: "var(--good)" }}>
-              {lic.kind === "active" ? t(`เหลือ ${lic.daysLeft} วัน ✓`, `${daysText(lic.daysLeft)} left ✓`) : t("ปลดล็อกถาวร ✓", "Lifetime ✓")}
+              {lic.kind === "active" ? t(`เหลือ ${lic.daysLeft} วัน`, `${daysText(lic.daysLeft)} left`) : t("ปลดล็อกถาวร", "Lifetime")}
             </span>
           }
         >
           {t("เวอร์ชันเต็ม", "Full version")}
         </Kicker>
-        <p className="text-[12.5px] -mt-1" style={{ color: "var(--mut)" }}>
+        <p className="text-[13px] -mt-1" style={{ color: "var(--mut)" }}>
           {lic.kind === "active"
             ? t(
                 `ใช้ได้ทุกฟีเจอร์ถึงสิ้นเดือน ${lic.until} — ต่ออายุด้วยรหัสใบใหม่ได้ตลอด`,
@@ -95,7 +83,7 @@ export default function UpgradeCard() {
           {formatKey(savedKey() ?? "")}
         </div>
         <button
-          className="btn-gh w-full !py-2 !text-[12.5px] mt-2"
+          className="btn-gh w-full !py-2 !text-[13px] mt-2"
           onClick={() => {
             if (!confirm(t("เอารหัสออกจากเครื่องนี้? (ประวัติการฝึกยังอยู่ครบ)", "Remove the key from this device? Your training history stays."))) return;
             clearKey();
@@ -127,7 +115,7 @@ export default function UpgradeCard() {
         {trialing ? t("กำลังทดลองใช้ฟรี", "Free trial") : t("ปลดล็อกเวอร์ชันเต็ม", "Unlock the full version")}
       </Kicker>
 
-      <p className="text-[12.5px] -mt-1 leading-relaxed" style={{ color: "var(--mut)" }}>
+      <p className="text-[13px] -mt-1 leading-relaxed" style={{ color: "var(--mut)" }}>
         {trialing
           ? t(
               `ทดลอง ${TRIAL_DAYS} วัน ตอนนี้ใช้ได้ครบทุกอย่าง — หลังหมดช่วงทดลองยังบันทึกฝึกและดูประวัติได้ฟรีตลอด แต่ 4 อย่างนี้จะถูกล็อก`,
@@ -139,21 +127,16 @@ export default function UpgradeCard() {
             )}
       </p>
 
-      <div className="flex flex-col gap-2 mt-3">
-        {perks().map(([icon, title, desc]) => (
-          <div key={title} className="glass-inset flex items-start gap-2.5 px-3 py-2.5">
-            <span className="text-[14px] leading-none mt-[2px]">{icon}</span>
-            <span className="min-w-0">
-              <b className="block text-[12.5px] font-semibold" style={{ color: "var(--ink)" }}>
-                {title}
-              </b>
-              <span className="block text-[11px] leading-snug mt-[2px]" style={{ color: "var(--mut)" }}>
-                {desc}
-              </span>
-            </span>
+      <dl className="mt-3">
+        {perks().map(([title, desc]) => (
+          <div key={title} className="flex gap-3 py-2.5 hairline first:border-0">
+            <dt className="w-[104px] shrink-0 text-[14px] font-semibold leading-snug">{title}</dt>
+            <dd className="text-[13px] leading-snug" style={{ color: "var(--mut)" }}>
+              {desc}
+            </dd>
           </div>
         ))}
-      </div>
+      </dl>
 
       <div className="hairline mt-3.5 pt-3">
         {/* แพ็กเกจ — เรียงให้ตัวคุ้มกว่าอยู่ขวาและเน้นสี คนเทียบราคาต่อเดือนเองไม่เป็น
@@ -189,12 +172,12 @@ export default function UpgradeCard() {
         {/* ปุ่มที่กดแล้วเปิดแชตให้เลย — จำไอดี เปิดแอป ค้นหา พิมพ์เอง คือสี่ขั้นที่คนหลุด
             ทั้งที่ตัดสินใจซื้อแล้ว · ไม่มีช่องทางตั้งไว้ = ไม่โชว์ปุ่มหลอก */}
         {channel.kind !== "none" ? (
-          <a className="btn-cy w-full !py-2.5 !text-[12.5px] mb-2 text-center block" href={channel.href} target="_blank" rel="noopener noreferrer">
+          <a className="btn-cy w-full !py-2.5 !text-[13px] mb-2 text-center block" href={channel.href} target="_blank" rel="noopener noreferrer">
             {channel.action} →
           </a>
         ) : null}
 
-        <p className="text-[12.5px] leading-relaxed mb-2.5" style={{ color: "var(--mut)" }}>
+        <p className="text-[13px] leading-relaxed mb-2.5" style={{ color: "var(--mut)" }}>
           {channel.kind !== "none"
             ? t(`หรือติดต่อที่ ${channel.display} เอง`, `Or reach us at ${channel.display}`)
             : t("ทักมาขอรหัสได้จากช่องทางที่ประกาศไว้", "Message us on the channel we've listed to get a key")}{" "}
@@ -208,9 +191,9 @@ export default function UpgradeCard() {
             placeholder="RF-XXXX-XXXX-XXXX"
             autoCapitalize="characters"
             spellCheck={false}
-            className="flex-1 min-w-0 px-3.5 py-2.5 text-[13px]"
+            className="flex-1 min-w-0 px-3.5 py-2.5 text-[16px]"
           />
-          <button className="btn-cy !py-2.5 !px-4 !text-[12.5px] shrink-0" onClick={apply}>
+          <button className="btn-cy !py-2.5 !px-4 !text-[13px] shrink-0" onClick={apply}>
             {t("ใช้รหัส", "Apply")}
           </button>
         </div>

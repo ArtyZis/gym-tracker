@@ -1,13 +1,17 @@
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Saira+Condensed:wght@500;600;700&family=Saira+Semi+Condensed:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@700;800&family=Saira+Condensed:wght@500;600;700&family=Saira+Semi+Condensed:wght@400;500;600;700&display=swap");
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ══════════ ธีม DYNAST (v4.0.0) ══════════
-   แบรนด์คือด้วงกว่าง: พื้นดำแบบเปลือกด้วง สีเดียวที่ดังคือเขียวมะนาว
-   พื้นผิวเป็นแผ่นทึบขอบมนเหมือนปีกแข็ง ไม่มีกระจกเบลอ ไม่มีแสงฟุ้ง
-   สีธีมใช้กับ "สิ่งที่กดได้หรือกำลังทำอยู่" เท่านั้น ใช้พร่ำเพรื่อแล้วจะไม่รู้ว่าต้องมองตรงไหน */
+/* ══════════ หน้าตา DYNAST (v5) ══════════
+   คิดแบบโปสเตอร์เสื้อ ไม่ใช่แดชบอร์ด: ก้อนสีทึบใหญ่ก้อนเดียวต่อหน้า ตัวหนังสือหนา
+   ที่เหลือเป็นหน้าโล่งคั่นด้วยเส้น — ถ้าทุกอย่างอยู่ในกล่องมนเหมือนกันหมด จะไม่มีอะไรเด่นเลย
+
+   .poster = ก้อนสีหลักของหน้า (มีได้อันเดียว)   .glass = หัวข้อบนหน้าโล่ง ไม่มีกล่อง
+   .tile   = ของที่แตะได้หรือลอยทับหน้า          .glass-inset = กล่องข้อมูลข้างใน
+
+   สีธีมใช้กับ "สิ่งที่กดได้หรือกำลังทำอยู่" เท่านั้น */
 :root {
   --bg0: #0c0e0f;
   --bg1: #121516;
@@ -68,7 +72,8 @@ body {
 }
 
 .font-disp {
-  font-family: "Saira Condensed", "IBM Plex Sans Thai", sans-serif;
+  /* ตัวเลข/อังกฤษใช้ทรงแคบแบบป้ายแผ่นน้ำหนัก · ไทยใช้ Kanit หนา ให้มีแรงเท่ากัน */
+  font-family: "Saira Condensed", "Kanit", sans-serif;
 }
 
 /* ชื่อคลาสเดิมคือ mono — ตอนนี้เป็นฟอนต์ตัวเลขแบบป้ายแผ่นน้ำหนัก ตัวเลขกว้างเท่ากัน */
@@ -78,15 +83,67 @@ body {
   letter-spacing: 0 !important;
 }
 
-/* ── แผ่นเปลือก ── ขอบบนรับแสง ขอบล่างเข้ม = ความหนา */
 .glass {
   position: relative;
-  border: 1px solid var(--edge);
-  border-radius: 16px;
-  background: linear-gradient(180deg, var(--plate-hi), var(--plate) 72px);
-  box-shadow:
-    inset 0 1px 0 #ffffff12,
-    0 2px 0 #060708;
+  border: 0 solid var(--edge);
+  border-top-width: 2px;
+  padding: 18px 0 24px !important;
+  margin-bottom: 0 !important;
+}
+
+.rise > .glass:first-child {
+  border-top-width: 0;
+  padding-top: 6px !important;
+}
+
+/* ในแผ่นเลื่อนมีหัวของแผ่นอยู่แล้ว ไม่ต้องมีเส้นคั่นซ้ำ */
+.sheet-body > .glass:first-child {
+  border-top-width: 0;
+  padding-top: 0 !important;
+}
+
+.tile {
+  position: relative;
+  border-radius: 18px;
+  background: var(--plate);
+}
+
+/* ก้อนสีหลัก — ก้นโค้งสองลอนชนกันตรงกลางเหมือนหลังด้วงมองจากข้างบน */
+.poster {
+  position: relative;
+  margin: 0 -16px;
+  padding: 18px 20px 30px;
+  background: var(--acc);
+  color: var(--on-acc);
+  border-radius: 0 0 50% 50% / 0 0 34px 34px;
+  overflow: hidden;
+}
+
+.poster.calm {
+  background: var(--plate);
+  color: var(--ink);
+}
+
+.poster.alert {
+  background: var(--warn);
+  color: #1d1302;
+}
+
+/* แสงกวาดผ่านเปลือกครั้งเดียวตอนเปิดหน้า */
+.poster::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 42%, #ffffff66 50%, transparent 58%);
+  transform: translateX(-110%);
+  animation: sheen 1.1s 0.25s ease-out;
+  pointer-events: none;
+}
+
+@keyframes sheen {
+  to {
+    transform: translateX(110%);
+  }
 }
 
 .glass-soft {
@@ -105,49 +162,50 @@ body {
 
 .panel-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 9px;
   min-width: 0;
   margin-bottom: 12px;
 }
 
-.panel-head.flush {
-  padding: 12px 14px 0;
-}
-
-/* ปีกแข็งสองข้างของด้วง — นำหน้าทุกหัวข้อ */
-.panel-head .mark {
-  position: relative;
-  width: 13px;
-  height: 14px;
-  flex: none;
-}
-
-.panel-head .mark::before,
-.panel-head .mark::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  width: 5.5px;
-  height: 14px;
-  background: var(--acc);
-}
-
-.panel-head .mark::before {
-  left: 0;
-  border-radius: 4px 1px 1px 9px;
-}
-
-.panel-head .mark::after {
-  right: 0;
-  border-radius: 1px 4px 9px 1px;
-}
-
 .panel-title {
-  font-weight: 600;
-  font-size: 14.5px;
+  font-family: "Saira Condensed", "Kanit", sans-serif;
+  font-weight: 700;
+  font-size: 21px;
   line-height: 1.25;
   color: var(--ink);
+}
+
+/* ปีกแข็งสองข้าง — ใช้เป็นจุดบอกสถานะแทนวงกลม */
+.wings {
+  display: inline-flex;
+  gap: 1.5px;
+}
+
+.wings::before,
+.wings::after {
+  content: "";
+  width: 5px;
+  height: 9px;
+  background: currentColor;
+  transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+  transform-origin: 50% 0;
+}
+
+.wings::before {
+  border-radius: 4px 1px 1px 8px;
+}
+
+.wings::after {
+  border-radius: 1px 4px 8px 1px;
+}
+
+.wings.open::before {
+  transform: rotate(28deg);
+}
+
+.wings.open::after {
+  transform: rotate(-28deg);
 }
 
 .fill {
@@ -255,17 +313,232 @@ textarea:focus {
 }
 
 @keyframes rise {
-  0% {
+  from {
     opacity: 0;
-  }
-  to {
-    opacity: 1;
+    transform: translateY(14px);
   }
 }
 
-.rise,
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ห้ามใช้ fill แบบ both/forwards — transform ที่ค้างอยู่จะกลายเป็นกรอบของ position: fixed
+   ข้างใน แผ่นเลื่อนกับตัวจับเวลาจะไปโผล่กลางหน้าแทนที่จะติดขอบจอ */
+.rise > * {
+  animation: rise 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+
+.rise > .poster {
+  animation-name: fade;
+}
+
+.rise > :nth-child(2) { animation-delay: 0.04s; }
+.rise > :nth-child(3) { animation-delay: 0.08s; }
+.rise > :nth-child(4) { animation-delay: 0.12s; }
+.rise > :nth-child(5) { animation-delay: 0.15s; }
+.rise > :nth-child(n + 6) { animation-delay: 0.18s; }
+
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.slide-up,
 .rise-up {
-  animation: 0.18s both rise;
+  animation: slide-up 0.34s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+
+.fade {
+  animation: fade 0.2s backwards;
+}
+
+/* ── ด้วง ── */
+.elytron {
+  transition: transform 0.6s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.bug-open .elytron {
+  transform: rotate(-58deg);
+}
+
+.hindwing {
+  opacity: 0;
+  transform: scale(0.3);
+  transition:
+    opacity 0.25s,
+    transform 0.45s 0.1s;
+}
+
+.bug-open .hindwing {
+  opacity: 0.5;
+  transform: none;
+}
+
+.bug-fly .hindwing {
+  animation: flap 0.09s infinite alternate;
+}
+
+@keyframes flap {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(13deg) scaleY(0.8);
+  }
+}
+
+@keyframes hover-bug {
+  50% {
+    transform: translateY(-7px) rotate(1.5deg);
+  }
+}
+
+.bug-fly {
+  animation: hover-bug 1.5s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(1.025, 0.975);
+  }
+}
+
+.bug-sleep {
+  transform-origin: 50% 100%;
+  animation: breathe 3.6s ease-in-out infinite;
+}
+
+/* แผ่นเลื่อนเข้าบาร์จากปลาย */
+@keyframes rack {
+  from {
+    transform: translateX(46px);
+    opacity: 0;
+  }
+  70% {
+    transform: translateX(-3px);
+  }
+}
+
+.plate-in {
+  animation: rack 0.4s cubic-bezier(0.4, 0, 0.5, 1) backwards;
+}
+
+/* ── ติ๊กเซต ── ประทับลงไป แล้วเศษเปลือกกระเด็นสองข้าง */
+@keyframes stamp {
+  0% {
+    transform: scale(1.5);
+  }
+  55% {
+    transform: scale(0.88);
+  }
+}
+
+@keyframes chip-l {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-26px, -22px) rotate(-120deg);
+  }
+}
+
+@keyframes chip-r {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translate(26px, -22px) rotate(120deg);
+  }
+}
+
+.tick {
+  position: relative;
+}
+
+.tick.on {
+  animation: stamp 0.26s cubic-bezier(0.3, 0, 0.4, 1);
+}
+
+.tick.on::before,
+.tick.on::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  width: 7px;
+  height: 13px;
+  opacity: 0;
+  background: var(--acc);
+  pointer-events: none;
+}
+
+.tick.on::before {
+  left: 8px;
+  border-radius: 5px 1px 1px 9px;
+  animation: chip-l 0.5s ease-out;
+}
+
+.tick.on::after {
+  right: 8px;
+  border-radius: 1px 5px 9px 1px;
+  animation: chip-r 0.5s ease-out;
+}
+
+/* สีเหลือบแมลงทับ — เก็บไว้ใช้กับสถิติใหม่อย่างเดียว เห็นเมื่อไหร่รู้เลยว่าพิเศษ */
+.jewel {
+  background: linear-gradient(115deg, #d8ff3e, #4fe0b4 30%, #3aa7c9 48%, #b98bdc 62%, #ffb15c 80%, #d8ff3e);
+  background-size: 260% 100%;
+  animation: jewel 5s linear infinite;
+  color: #0b1210;
+}
+
+@keyframes jewel {
+  to {
+    background-position: -260% 0;
+  }
+}
+
+@keyframes draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* กราฟลากเส้นจากซ้ายไปขวา */
+.draw {
+  animation: draw 0.8s 0.1s ease-out backwards;
+}
+
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.grow-x {
+  transform-origin: 0 50%;
+  animation: grow-x 0.6s 0.1s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.grow-y {
+  transform-origin: 50% 100%;
+  animation: grow-y 0.5s 0.1s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 }
 
 @keyframes pulse-cy {
@@ -330,4 +603,28 @@ textarea:focus {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* ต่อจากโปสเตอร์ไม่ต้องมีเส้นคั่น ขอบโค้งของโปสเตอร์คั่นให้แล้ว */
+.poster + .glass {
+  border-top: 0;
+}
+
+/* ช่องเลขที่ฝังในแถวเซต — ต้องดูเป็นตัวเลขธรรมดาจนกว่าจะแตะ */
+input.bare {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border-radius: 6px;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+input.bare:focus {
+  outline: 2px solid var(--acc) !important;
+}
+input.bare::-webkit-inner-spin-button,
+input.bare::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
 }

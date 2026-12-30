@@ -200,26 +200,27 @@ console.log("\n═══ 4. ขอบเขตการล็อก — กั�
     .filter((f) => f !== "lib/premium.ts")
     .sort();
 
-  // เฉพาะไฟล์เหล่านี้เท่านั้นที่ล็อกได้: เป้าน้ำหนัก+warm-up / วิเคราะห์ / พยากรณ์ PR
-  // + LoadCard ที่ล็อกเฉพาะ "คำแนะนำว่าควรทำอะไรต่อ" ซึ่งเป็นสมองโค้ชแบบเดียวกับวิเคราะห์โปรแกรม
-  //   ส่วนกราฟกับตัวเลขงานรายสัปดาห์เป็นประวัติที่ผู้ใช้บันทึกเอง ต้องฟรีเสมอ (เช็คด้านล่าง)
-  const ALLOWED = ["components/AnalyzerView.tsx", "components/LoadCard.tsx", "components/ProgressView.tsx", "components/TodayView.tsx"];
+  // เฉพาะไฟล์เหล่านี้เท่านั้นที่ล็อกได้: เป้าน้ำหนัก+warm-up / คะแนนตาราง / ข้อสรุปจากผลฝึก
+  const ALLOWED = ["components/AnalyzerView.tsx", "components/PerformanceView.tsx", "components/TodayView.tsx"];
   const unexpected = users.filter((f) => !ALLOWED.includes(f));
   ok("ไม่มีการล็อกโผล่ในไฟล์ที่ไม่ควรล็อก", unexpected.length === 0, unexpected.join(", "));
 
-  // LoadCard ล็อกได้เฉพาะคำแนะนำ — ตัวเลขต้องอยู่นอกกำแพงเสมอ
-  // ถ้าวันหนึ่งมีคนย้ายตัวเลขเข้าไปในล็อก เท่ากับจับประวัติผู้ใช้เป็นตัวประกัน เทสต์นี้ต้องจับได้
+  // PerformanceView ล็อกได้เฉพาะข้อสรุปกับคำแนะนำ — ตัวเลขที่ผู้ใช้จดเองต้องเห็นได้เสมอ
+  // ถ้าวันหนึ่งมีคนเอาไปไว้ใต้เงื่อนไข premium เท่ากับจับประวัติเป็นตัวประกัน เทสต์นี้ต้องจับได้
   {
-    const src = fs.readFileSync(path.join(SRC, "components/LoadCard.tsx"), "utf8");
-    const numbersAt = src.indexOf("last.volume.toLocaleString()");
-    const gateAt = src.indexOf("isPremium(data)");
-    ok("LoadCard: ตัวเลขงานรายสัปดาห์อยู่นอกกำแพงจ่ายเงิน", numbersAt > 0 && gateAt > 0 && numbersAt < gateAt, `ตัวเลข@${numbersAt} กำแพง@${gateAt}`);
-    ok("LoadCard: กราฟไม่ได้อยู่ใต้เงื่อนไข premium", src.indexOf("weeklyLoad(data") > 0 && src.indexOf("weeklyLoad(data") < gateAt);
+    const src = fs.readFileSync(path.join(SRC, "components/PerformanceView.tsx"), "utf8");
+    ok("ผลฝึก: เซตต่อสัปดาห์แสดงเสมอ", /^ {6}<WeeklyLoad \/>$/m.test(src));
+    ok("ผลฝึก: เซตที่ทำจริงแสดงเสมอ", /^ {6}\{p\.exec\.days > 0 && <Actual p=\{p\} \/>\}$/m.test(src));
+    ok("ผลฝึก: กดดูกราฟรายท่าได้เสมอ", /^ {6}\{picked && <LiftSheet /m.test(src));
+    ok("ผลฝึก: 1RM รายท่าไม่อยู่ใต้เงื่อนไข premium", /<b [^>]*>\{Math\.round\(l\.current\)\}<\/b>/.test(src));
   }
 
   const FORBIDDEN = [
     ["StreakCard.tsx", "สตรีค"],
     ["RestTimer.tsx", "จับเวลาพัก"],
+    ["HistoryView.tsx", "หน้าประวัติ + การ์ดสรุปสัปดาห์"],
+    ["WeeklyLoad.tsx", "เซตต่อสัปดาห์"],
+    ["LiftSheet.tsx", "กราฟและประวัติรายท่า"],
     ["SessionHistoryCard.tsx", "ประวัติ"],
     ["ImportProgramCard.tsx", "นำเข้าโปรแกรม"],
     ["SavedProgramsCard.tsx", "โปรแกรมที่บันทึก"],
@@ -229,11 +230,8 @@ console.log("\n═══ 4. ขอบเขตการล็อก — กั�
   ];
   for (const [file, label] of FORBIDDEN) ok(`${label} ไม่ถูกล็อก`, !users.some((u) => u.endsWith(file)), file);
 
-  // การ์ดสรุปสัปดาห์อยู่ใน ProgressView ซึ่งล็อกได้บางส่วน — ต้องเช็คว่าปุ่มแชร์ไม่ได้อยู่ใต้เงื่อนไข premium
-  const pv = fs.readFileSync(path.join(SRC, "components/ProgressView.tsx"), "utf8");
-  const shareIdx = pv.indexOf("shareWeeklyCard(data)");
-  const lockIdx = pv.indexOf("!premium");
-  ok("ปุ่มแชร์การ์ดสรุปอยู่ก่อนส่วนที่ล็อก", shareIdx > 0 && (lockIdx < 0 || shareIdx < lockIdx), `share@${shareIdx} lock@${lockIdx}`);
+  const hv = fs.readFileSync(path.join(SRC, "components/HistoryView.tsx"), "utf8");
+  ok("ปุ่มแชร์การ์ดสรุปสัปดาห์ยังอยู่", hv.includes("shareWeeklyCard(data)"));
 }
 
 // ══════════ 5. ราคาที่จะประกาศขาย ══════════

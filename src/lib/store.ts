@@ -27,6 +27,10 @@ export interface Exercise {
   // เป้าเริ่มต้นที่ระบบประเมินให้ (ฟีเจอร์ตั้งน้ำหนักเริ่มต้น) — เป็น "ค่าประมาณ" ไม่ใช่ของจริง
   // เก็บแยกจาก history โดยตั้งใจ ถ้าเขียนปนกันกราฟความก้าวหน้าและ forecast จะเพี้ยน
   seededTarget?: number;
+  // น้ำหนักที่หน้าวิเคราะห์ตั้งให้ใช้ครั้งถัดไป — ใช้ครั้งเดียว พอเล่นท่านี้ตั้งแต่วัน from ไปแล้วก็หมดหน้าที่
+  nextTarget?: { kg: number; from: string };
+  // วันที่ปรับท่านี้ตามคำแนะนำล่าสุด — กันไม่ให้แนะนำซ้ำก่อนที่ร่างกายจะมีเวลาตอบสนอง
+  tunedAt?: string;
 }
 
 export interface SetLog {
@@ -138,6 +142,7 @@ export interface Profile {
   goal?: Goal;
   injuries?: InjuryKey[]; // ใช้กรองท่าที่ไม่ควรทำ
   nutrition?: NutritionTarget; // เป้าแคลอรี/โปรตีนต่อวัน
+  sex?: "m" | "f"; // ใช้คิดคะแนน DOTS เท่านั้น — ไม่ตั้ง = ไม่คิดคะแนน (ไม่เดาเพศให้)
   gainKgPerWeek?: number; // อัตราเพิ่มน้ำหนักเป้าหมาย (กก./สัปดาห์) — ไม่ตั้ง = 0.25-0.4 ตามค่าเริ่มต้น
 }
 
@@ -219,6 +224,9 @@ export interface Data {
   // ทำไมเก็บถาวรไม่ล้างรายวันแบบ swaps: สตรีคต้องย้อนดูได้ว่าวันที่พลาดไปนั้น
   // ถูกชดเชยทีหลังแล้วหรือยัง ถ้าล้างทิ้งตอนเที่ยงคืน หลักฐานการชดเชยก็หายไปด้วย
   makeup?: Record<string, DayKey[]>;
+  // สัปดาห์พักเบาที่กดเริ่มจากหน้าวิเคราะห์ (รวมวันหัวท้าย) — ช่วงนี้หน้าวันนี้จะลดจำนวนเซตให้เอง
+  // โดยไม่แตะตารางจริง ครบกำหนดแล้วเซตกลับมาเท่าเดิมเอง
+  deload?: { from: string; to: string };
 }
 
 export const DAYS: DayKey[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -362,6 +370,8 @@ const num = (v: any, lo: number, hi: number, dflt: number): number =>
 
 const str = (v: any, max = MAX_NAME_LEN): string => (typeof v === "string" ? v.slice(0, max) : "");
 
+const isDate = (v: any): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
 const VALID_TYPES: ExType[] = ["weight", "bodyweight", "time"];
 
 // คืน null ถ้าซ่อมไม่ได้ (ผู้เรียกต้องกรองทิ้ง)
@@ -388,6 +398,9 @@ function cleanExercise(e: any): Exercise | null {
   if (e.machine !== undefined) out.machine = !!e.machine;
   if (e.barKg !== undefined) out.barKg = num(e.barKg, 0, 500, 20);
   if (e.seededTarget !== undefined) out.seededTarget = num(e.seededTarget, 0, 100000, 0);
+  if (isObj(e.nextTarget) && typeof e.nextTarget.kg === "number" && isDate(e.nextTarget.from))
+    out.nextTarget = { kg: num(e.nextTarget.kg, 0, 100000, 0), from: e.nextTarget.from };
+  if (isDate(e.tunedAt)) out.tunedAt = e.tunedAt;
   return out;
 }
 
@@ -560,6 +573,9 @@ export function normalizeData(d: any): Data | null {
     }
     d.makeup = Object.keys(mk).length ? mk : undefined;
   }
+  if (d.deload !== undefined)
+    d.deload = isObj(d.deload) && isDate(d.deload.from) && isDate(d.deload.to) ? { from: d.deload.from, to: d.deload.to } : undefined;
+  if (d.profile && d.profile.sex !== "m" && d.profile.sex !== "f") d.profile.sex = undefined;
   if (d.profile && !isObj(d.profile.nutrition)) d.profile.nutrition = undefined;
   if (d.profile?.nutrition && (typeof d.profile.nutrition.kcal !== "number" || typeof d.profile.nutrition.protein !== "number"))
     d.profile.nutrition = undefined;
@@ -658,6 +674,7 @@ export function applyTransfer(d: Data, incoming: Data): void {
   d.dayEquip = incoming.dayEquip;
   d.dayWindows = incoming.dayWindows;
   d.daySince = incoming.daySince;
+  d.deload = incoming.deload;
   if (incoming.dayFirstCommitment) d.dayFirstCommitment = incoming.dayFirstCommitment;
   // swaps เป็นของชั่วคราวรายวัน ไม่ย้ายข้ามเครื่อง
 }
@@ -704,12 +721,16 @@ export function noteNewDays(before: Data, after: Data): void {
     if (!had.has(day)) after.daySince = { ...after.daySince, [day]: todayStr() };
 }
 
+/** สัปดาห์พักเบาเก็บเซตไว้เท่านี้ (น้ำหนักคงเดิม) — งานลดแต่แรงไม่หาย */
+export const DELOAD_KEEP = 0.6;
+export const isDeloading = (data: Data, date = todayStr()): boolean => !!data.deload && date >= data.deload.from && date <= data.deload.to;
+/** จำนวนเซตที่ต้องทำของท่านี้ในวันนั้น */
+export const setsOn = (data: Data, ex: Exercise, date = todayStr()): number =>
+  isDeloading(data, date) ? Math.max(1, Math.round(ex.sets * DELOAD_KEEP)) : ex.sets;
+
 export function repTargetText(ex: Exercise): string {
-  return ex.type === "time"
-    ? t(`${ex.rmin}-${ex.rmax} วิ`, `${ex.rmin}-${ex.rmax}s`)
-    : ex.type === "bodyweight" && ex.amrap
-      ? t("ทำให้สุด", "AMRAP")
-      : t(`${ex.rmin}-${ex.rmax} ครั้ง`, `${ex.rmin}-${ex.rmax} reps`);
+  const range = ex.rmin === ex.rmax ? ex.rmin : `${ex.rmin}-${ex.rmax}`;
+  return ex.type === "time" ? t(`${range} วิ`, `${range}s`) : ex.type === "bodyweight" && ex.amrap ? t("ทำให้สุด", "AMRAP") : t(`${range} ครั้ง`, `${range} reps`);
 }
 
 // ── ประวัติเก็บตามชื่อท่า (archive) — กู้กลับได้เมื่อท่าชื่อเดิมกลับมา ──
@@ -891,6 +912,7 @@ export function effectiveExercisesForDay(data: Data, day: DayKey, isTodaySlot?: 
         list.push({ ...ex, origId: ex.id, swapped: false, makeupOf: slot, order: 2000 + si * 100 + i }),
       );
     });
+    if (isDeloading(data)) return list.map((e) => (e.extra ? e : { ...e, sets: setsOn(data, e) }));
   }
   return list;
 }

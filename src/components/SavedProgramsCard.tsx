@@ -52,16 +52,7 @@ export default function SavedProgramsCard() {
   }
 
   return (
-    <div className="glass p-4 mb-3">
-      <div className="flex items-center justify-between mb-2.5">
-        <div className="font-mono2 text-[11px] " style={{ color: "var(--cyan-dim)" }}>
-          {t("โปรแกรมที่บันทึก", "Saved programs")}
-        </div>
-        <span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>
-          {t(`${saved.length} ชุด`, `${saved.length} saved`)}
-        </span>
-      </div>
-
+    <div>
       <button className="btn-cy w-full !py-2.5 !text-[12.5px] mb-3" onClick={saveCurrent}>
         {t("+ บันทึกโปรแกรมปัจจุบัน", "+ Save current program")}
       </button>

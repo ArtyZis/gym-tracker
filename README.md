@@ -11,7 +11,7 @@ src/
   lib/progression.ts  เป้าน้ำหนัก / warm-up ramp / plate calc
   lib/analyzer.ts     วิเคราะห์สมดุลกล้ามเนื้อ rule-based
   lib/streak.ts       สตรีค + heatmap (นับเฉพาะวันฝึกจริง · วันพักไม่บวกไม่ตัด · ชดเชยครบลบล้างวันที่พลาด)
-  lib/forecast.ts     พยากรณ์ PR (linear regression จาก 4+ เซสชันล่าสุด)
+  lib/performance.ts  อ่านผลฝึกจริง: แรงขึ้น/ตัน/ตก · ควรดันหรือเบา · ยอดรวม DOTS น้ำหนักเรียก · ปุ่มแก้ให้เลย
   lib/share.ts        การ์ดสรุปสัปดาห์ (canvas 1080×1350) → Web Share / ดาวน์โหลด png
   lib/haptics.ts      รูปแบบสั่นตามเหตุการณ์ (ติ๊กเซต/ครบท่า/PR/พักครบ)
   lib/programParser.ts วางข้อความโปรแกรมทีเดียว -> รายการท่า (ไทย/อังกฤษ, เซตxเรป, น้ำหนัก, วิ, AMRAP, machine)
@@ -22,11 +22,11 @@ src/
   lib/brand.ts        เส้นโลโก้ชุดเดียวที่ใช้ทุกที่
   lib/howto.ts        ขั้นตอนการทำท่าทั้ง 129 ท่า
   lib/cloud.ts sync.ts social.ts useCloud.ts   บัญชี ซิงก์ และเพื่อน (ฐานข้อมูลอยู่ที่ supabase/schema.sql)
-  components/         TodayView ProgramTab(ProgramView LibraryView AnalyzerView) ProgressView FriendsView ManageView
+  components/         TodayView · ProgramTab(ProgramView LibraryView) · AnalyzeTab(PerformanceView AnalyzerView HistoryView) · FriendsView · SettingsView
                       + ExerciseGuide RestTimer StreakCard BodyCompCard ImportProgramCard
   App.tsx             shell, context, bottom nav
 
-ฟีเจอร์: นำเข้าโปรแกรมทีเดียว (ManageView), เวลาพักแนะนำต่อท่า (suggestRest — compound/rep range),
+ฟีเจอร์: นำเข้าโปรแกรมทีเดียว (ตาราง > เครื่องมือ), เวลาพักแนะนำต่อท่า (suggestRest — compound/rep range),
 ตัวจับเวลาลากขยับได้ + จำตำแหน่ง, เสียงตอบสนองการกด (ปิดได้), โหมดเครื่อง (machine — Exercise.machine,
 ใส่น้ำหนักรวม ไม่มี warm-up ramp, ผู้ใช้กดเปลี่ยนเองในฟอร์มแก้ท่า)
 
@@ -56,8 +56,8 @@ node scripts\check-i18n.mjs   # หาข้อความที่ยังไ
 | **PWA เต็มรูปแบบ** | deploy แล้วที่ https://artyzis.github.io/gym-tracker/ | ติดตั้งลงหน้าจอโฮม, offline cache ผ่าน Service Worker, Notification จาก SW |
 | **ไฟล์เดียว** | `bundle.html` | เปิด/แชร์ได้ทันทีเหมือนเวอร์ชันเดิม — จับเวลาแม่น, เสียง, สั่น ทำงานครบ แต่**ไม่มี** Service Worker/offline (ข้อจำกัดของไฟล์เดี่ยว ไม่ใช่บั๊ก) |
 
-ข้อมูลเก็บใน localStorage (key `gymtracker_v1`) คนที่สมัครบัญชีมีสำเนาบนคลาวด์ด้วย — ไม่สมัครก็ย้ายข้ามเครื่องด้วยปุ่ม "ย้ายข้อมูลข้ามเครื่อง"
-ในแท็บจัดการ (สร้างโค้ด/กู้คืนจากโค้ด)
+ข้อมูลเก็บใน localStorage (key `gymtracker_v1`) คนที่สมัครบัญชีมีสำเนาบนคลาวด์ด้วย — ย้ายเครื่องด้วยการเข้าสู่ระบบ
+โค้ดย้ายข้อมูลรุ่นเก่ายังกู้ได้ โดยวางในช่องนำเข้าตาราง
 
 ## ข้อจำกัดที่ต้องรู้ (ตรงไปตรงมา)
 

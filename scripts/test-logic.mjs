@@ -1,5 +1,4 @@
 // ทดสอบ logic (รันด้วย node --experimental-strip-types)
-import { forecastPR } from "../src/lib/forecast.ts";
 import { parseProgram } from "../src/lib/programParser.ts";
 import { suggestRest } from "../src/lib/progression.ts";
 import {
@@ -29,32 +28,6 @@ const check = (label, got, want) => {
     console.log("ok  ", label, "->", JSON.stringify(got));
   }
 };
-
-// --- forecast: ยกเพิ่ม 2.5kg ทุกสัปดาห์ 5 เซสชัน ---
-const ex = { id: "x", name: "Squat", day: "mon", type: "weight", sets: 3, rmin: 6, rmax: 8, inc: 2.5 };
-const mkDate = (offsetDays) => {
-  const d = new Date();
-  d.setDate(d.getDate() - offsetDays);
-  // วันที่ท้องถิ่นเหมือนที่แอปใช้ — toISOString() เป็น UTC จะเพี้ยนช่วงเที่ยงคืนถึง 7 โมง
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
-const hist = [28, 21, 14, 7, 0].map((off, i) => ({
-  date: mkDate(off),
-  sets: [{ weight: 50 + i * 2.5, reps: 8 }],
-}));
-const data = { exercises: [ex], history: { x: hist }, bodyweight: [], bodyScans: [], dayLabels: {}, settings: {} };
-const fc = forecastPR(data, ex);
-console.log("forecast:", JSON.stringify(fc));
-if (!fc || Math.abs(fc.slopePerWeek - 2.5) > 0.01 || fc.in2w !== 65 || fc.in4w !== 70) {
-  failures++;
-  console.log("FAIL forecast: want slope 2.5, in2w 65, in4w 70");
-} else {
-  console.log("ok   forecast linear +2.5/wk -> 65 / 70");
-}
-
-// forecast ข้อมูลไม่พอ
-const fewData = { ...data, history: { x: hist.slice(0, 3) } };
-check("forecast <4 sessions", forecastPR(fewData, ex), null);
 
 // --- program parser ---
 const prog = parseProgram(`จันทร์ - Push

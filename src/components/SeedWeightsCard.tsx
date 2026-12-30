@@ -11,7 +11,7 @@ import { useApp } from "../AppContext";
 import type { LiftKey, OneRMInput } from "../lib/progression";
 import { epley1RM, estimate1RMs, liftName, seedTargets } from "../lib/progression";
 import { exText, t } from "../lib/i18n";
-import { Kicker, selectAllOnFocus } from "./ui";
+import { selectAllOnFocus } from "./ui";
 
 const LIFTS: LiftKey[] = ["bench", "squat", "deadlift", "ohp"];
 
@@ -24,7 +24,12 @@ export default function SeedWeightsCard() {
   const untouched = data.exercises.filter(
     (ex) => ex.type === "weight" && !(data.history[ex.id] ?? []).some((s) => s.sets.some(Boolean)),
   );
-  if (untouched.length < 3) return null;
+  if (untouched.length < 3)
+    return (
+      <p className="text-[13.5px] leading-relaxed" style={{ color: "var(--mut)" }}>
+        {t("ท่าส่วนใหญ่มีน้ำหนักจากที่เคยฝึกแล้ว ไม่ต้องประเมินเพิ่ม", "Most of your exercises already have real weights from training. Nothing to estimate.")}
+      </p>
+    );
 
   const oneRM = estimate1RMs(inputs);
   const preview = Object.keys(oneRM).length ? seedTargets(data, oneRM) : [];
@@ -43,17 +48,8 @@ export default function SeedWeightsCard() {
   } as const;
 
   return (
-    <div className="glass p-4 mb-3">
-      <Kicker
-        right={
-          <span className="font-mono2 text-[11px]" style={{ color: "var(--dim)" }}>
-            {t(`${untouched.length} ท่ายังไม่มีน้ำหนัก`, `${untouched.length} without a starting weight`)}
-          </span>
-        }
-      >
-        {t("ตั้งน้ำหนักเริ่มต้น", "Set starting weights")}
-      </Kicker>
-      <p className="text-[12.5px] -mt-1 mb-3 leading-relaxed" style={{ color: "var(--mut)" }}>
+    <div>
+      <p className="text-[13px] mb-3 leading-relaxed" style={{ color: "var(--mut)" }}>
         {t(
           "กรอกท่าหลักที่ยกได้จริง 4 ท่า แล้วระบบจะประเมินจุดตั้งต้นให้ท่าอื่นๆ — ไม่ต้องเดาเองทีละท่า",
           "Enter what you actually lift on the 4 main lifts and it estimates a starting point for everything else — no guessing lift by lift",
@@ -149,7 +145,7 @@ export default function SeedWeightsCard() {
               {t("ยกเลิก", "Cancel")}
             </button>
             <button
-              className="btn flex-1 !py-2.5 !text-[12px]"
+              className="btn-cy flex-1 !py-2.5 !text-[12px]"
               disabled={!preview.length}
               style={!preview.length ? { opacity: 0.4 } : undefined}
               onClick={() => {

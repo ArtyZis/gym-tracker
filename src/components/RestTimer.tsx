@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "re
 import { haptics } from "../lib/haptics";
 import { playRestDone, unlockAudio } from "../lib/sound";
 import { t } from "../lib/i18n";
+import { Beetle } from "./Brand";
 import { Icon } from "./ui";
 
 export interface RestTimerHandle {
@@ -14,7 +15,8 @@ const POS_KEY = "gymtracker_timerpos";
 // เก็บ endTime (epoch ms) แล้วคำนวณ remaining = endTime - Date.now() ใหม่ทุกครั้ง
 // จึงแม่นยำแม้ browser จะหยุด/ชะลอ interval ตอนสลับแอปหรือล็อกหน้าจอ
 // ลากขยับตำแหน่งได้ด้วย pointer events (จำตำแหน่งไว้ใน localStorage)
-const RestTimer = forwardRef<RestTimerHandle>((_props, ref) => {
+/** mini = อยู่หน้าอื่นที่ไม่ใช่วันนี้ เหลือแค่เวลากับปุ่มปิด จะได้ไม่บังสิ่งที่กำลังอ่าน */
+const RestTimer = forwardRef<RestTimerHandle, { mini?: boolean }>(({ mini }, ref) => {
   const [totalSec, setTotalSec] = useState(0);
   const [remainingSec, setRemainingSec] = useState(0);
   const [running, setRunning] = useState(false);
@@ -48,7 +50,7 @@ const RestTimer = forwardRef<RestTimerHandle>((_props, ref) => {
     try {
       if (!("Notification" in window) || Notification.permission !== "granted") return;
       if (document.visibilityState === "visible") return;
-      const title = t("พักครบแล้ว 💪", "Rest over 💪");
+      const title = t("พักครบแล้ว", "Rest over");
       const opts: NotificationOptions = {
         body: label ? t(`${label} — เซตต่อไป`, `${label} — next set`) : t("กลับไปยกเซตต่อได้เลย", "Back to the bar"),
         tag: "rest-done",
@@ -266,63 +268,51 @@ const RestTimer = forwardRef<RestTimerHandle>((_props, ref) => {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className="glass edge-glow no-brackets rise pointer-events-auto touch-none w-full max-w-[300px]"
-        style={{ transform: `translate(${pos.dx}px, ${pos.dy}px)`, cursor: "grab" }}
+        className={`tile fade pointer-events-auto touch-none ${mini ? "px-4 py-2" : "w-full max-w-[330px] px-4 pt-3 pb-3"}`}
+        style={{ transform: `translate(${pos.dx}px, ${pos.dy}px)`, cursor: "grab", background: "var(--ink)", color: "var(--bg0)", boxShadow: "0 16px 36px -8px #000d" }}
       >
-        {/* แถบหัว = ที่จับสำหรับลากด้วย (ลากได้ทั้งใบอยู่แล้ว แต่หัวเป็นจุดที่นิ้วหาเจอง่ายสุด) */}
-        <div className="panel-head flush">
-          <span className="mark" />
-          <span className="panel-title shrink-0">
-            Rest Timer
-          </span>
-          <span className="flex-1 min-w-[6px]" />
-          {label && (
-            <span className="font-mono2 text-[11px] max-w-[110px] truncate" style={{ color: "var(--dim)" }}>
-              {label}
-            </span>
-          )}
-          <button
-            className="ml-1.5 shrink-0 flex items-center"
-            style={{ color: "var(--dim)", background: "none", border: "none", padding: "2px 2px" }}
-            onClick={close}
-            aria-label={t("ปิดตัวจับเวลา", "Close timer")}
-          >
-            <Icon name="close" size={11} />
+        <div className="flex items-center gap-3">
+          <div className={`font-disp font-bold leading-none ${mini ? "text-[26px]" : "text-[44px]"}`} role="timer" aria-label={t("เวลาพักที่เหลือ", "Rest remaining")}>
+            {mins}:{String(remainingSec % 60).padStart(2, "0")}
+          </div>
+          <div className="min-w-0 flex-1 text-[12.5px] leading-tight" style={{ opacity: 0.7 }}>
+            {t("พัก", "Rest")}
+            {!mini && <span className="block truncate font-semibold">{label}</span>}
+          </div>
+          <button className="w-9 h-9 -mr-1 shrink-0 flex items-center justify-center" onClick={close} aria-label={t("ปิดตัวจับเวลา", "Close timer")}>
+            <Icon name="close" size={14} />
           </button>
         </div>
 
-        <div className="px-3 pt-2.5 pb-3">
-          <div className="text-center">
-            <div className="font-mono2 text-[7.5px] " style={{ color: "var(--dim)" }}>
-              {t("เหลือ", "left")}
-            </div>
-            <div className="font-mono2 font-bold text-[34px] leading-none mt-1" style={{ color: "var(--ink)" }}>
-              {mins}:{String(remainingSec % 60).padStart(2, "0")}
-            </div>
+        {/* ด้วงเดินไปหาบาร์ ถึงเมื่อไหร่ก็หมดเวลาพัก */}
+        <div style={{ display: mini ? "none" : undefined }}>
+        <div className="relative h-[34px] mt-1.5 mr-3" aria-hidden>
+          <div className="absolute left-0 right-0 bottom-[3px] h-[3px] rounded-full" style={{ background: "#0000001f" }} />
+          <div className="absolute left-0 bottom-[3px] h-[3px] rounded-full" style={{ width: `${(1 - pct) * 100}%`, background: "currentColor", transition: "width .4s linear" }} />
+          <div className="absolute -right-3 bottom-0 flex items-center gap-[2px]">
+            <span className="w-[3px] h-[18px] rounded-sm bg-current" />
+            <span className="w-[4px] h-[28px] rounded-sm bg-current" />
           </div>
+          <div className="absolute bottom-[4px]" style={{ left: `calc(${(1 - pct) * 88}% )`, transition: "left .4s linear" }}>
+            <span className="block" style={{ transform: `rotate(90deg) translateY(${remainingSec % 2 ? 1.5 : -1.5}px)`, transition: "transform .3s" }}>
+              <Beetle size={26} color="currentColor" pose={pct < 0.08 ? "open" : undefined} />
+            </span>
+          </div>
+        </div>
 
-          {/* แถบแบ่งช่อง 10 ช่อง — อ่านเป็น % ได้ทันทีโดยไม่ต้องคิดเลข */}
-          <div className="seg-bar mt-2.5">
-            {Array.from({ length: 10 }, (_, i) => (
-              <i key={i} className={i < Math.round(pct * 10) ? "on" : ""} />
-            ))}
-          </div>
-
-          <div className="flex gap-1.5 mt-2.5">
-            <button className="btn-gh flex-1 !py-2 !px-0 !text-[11px] font-mono2" onClick={subThirty}>
-              −30
+        <div className="flex gap-1.5 mt-2.5">
+          {(
+            [
+              ["-30", subThirty],
+              [running ? t("หยุด", "Pause") : t("ไปต่อ", "Resume"), togglePause],
+              ["+30", addThirty],
+            ] as [string, () => void][]
+          ).map(([txt, fn], i) => (
+            <button key={i} className="flex-1 py-2 rounded-full text-[13.5px] font-semibold" style={{ background: "#00000014" }} onClick={fn}>
+              {txt}
             </button>
-            <button
-              className="btn-gh flex-1 !py-2 !px-0 !text-[11px] font-mono2 flex items-center justify-center gap-1.5"
-              onClick={togglePause}
-            >
-              <Icon name={running ? "pause" : "play"} size={10} />
-              {running ? t("หยุด", "Pause") : t("ไปต่อ", "Resume")}
-            </button>
-            <button className="btn-gh flex-1 !py-2 !px-0 !text-[11px] font-mono2" onClick={addThirty}>
-              +30
-            </button>
-          </div>
+          ))}
+        </div>
         </div>
       </div>
     </div>

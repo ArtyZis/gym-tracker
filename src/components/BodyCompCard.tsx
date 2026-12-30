@@ -2,8 +2,7 @@ import { useState } from "react";
 import { useApp } from "../AppContext";
 import { todayStr } from "../lib/store";
 import { t } from "../lib/i18n";
-import { Spark } from "./ProgressView";
-import { selectAllOnFocus } from "./ui";
+import { Kicker, Spark, selectAllOnFocus } from "./ui";
 
 // บันทึกผลสแกนร่างกาย (Inbody / Accuniq) — กล้ามเนื้อลาย, %ไขมัน + FFMI อัตโนมัติ
 export default function BodyCompCard() {
@@ -58,9 +57,7 @@ export default function BodyCompCard() {
 
   return (
     <div className="glass p-4 mb-3">
-      <div className="font-mono2 text-[11px] mb-2.5" style={{ color: "var(--cyan-dim)" }}>
-        {t("สแกนร่างกาย · Body Composition", "Body composition scan")}
-      </div>
+      <Kicker>{t("สแกนร่างกาย", "Body scan")}</Kicker>
       <p className="text-[12.5px] mb-2.5" style={{ color: "var(--mut)" }}>
         {t("กรอกจากเครื่องสแกน (Inbody, Accuniq ฯลฯ) — เก็บแยกจากน้ำหนักตัวเฉยๆ", "From a body scanner (InBody, Accuniq, etc.) — kept separate from plain bodyweight")}
       </p>
