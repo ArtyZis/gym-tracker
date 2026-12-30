@@ -628,3 +628,123 @@ input.bare::-webkit-outer-spin-button {
   appearance: none;
   margin: 0;
 }
+
+/* ── หน้าเปิดตัว ── สองซีกคือปีกแข็งด้วง หมุนออกจากจุดยึดบนสุดเหมือนตอนกางปีก */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  overflow: hidden;
+  color: var(--on-acc);
+}
+
+.intro-wing {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* เกินครึ่งไป 1px กันรอยต่อเป็นเส้นตรงกลางจอ */
+  width: calc(50% + 1px);
+  background: var(--acc);
+  transition: transform 0.6s cubic-bezier(0.6, 0, 0.75, 0.4);
+}
+
+.intro-wing.l {
+  left: 0;
+  transform-origin: 100% 0;
+}
+
+.intro-wing.r {
+  right: 0;
+  transform-origin: 0 0;
+}
+
+.intro.leaving .intro-wing.l {
+  transform: rotate(24deg) translateX(-130%);
+  border-radius: 0 0 60% 0;
+}
+
+.intro.leaving .intro-wing.r {
+  transform: rotate(-24deg) translateX(130%);
+  border-radius: 0 0 0 60%;
+}
+
+.intro-body {
+  position: relative;
+  height: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: calc(10px + env(safe-area-inset-top)) 24px calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition:
+    opacity 0.18s,
+    transform 0.3s ease-in;
+}
+
+.intro.leaving .intro-body {
+  opacity: 0;
+  transform: translateY(-26px);
+}
+
+@keyframes intro-bug {
+  from {
+    transform: translateY(105vh);
+  }
+  72% {
+    transform: translateY(-12px);
+  }
+}
+
+.intro-bug {
+  animation: intro-bug 0.72s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+@keyframes intro-letter {
+  from {
+    opacity: 0;
+    transform: translateY(-46px) scale(1.25);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(5px) scale(1, 0.92);
+  }
+}
+
+.intro-letter {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: intro-letter 0.36s cubic-bezier(0.3, 0, 0.4, 1) backwards;
+}
+
+.intro-tag {
+  animation: rise 0.4s 0.85s backwards;
+}
+
+.intro-line {
+  border-top: 1.5px solid color-mix(in srgb, var(--on-acc) 22%, transparent);
+  opacity: 0;
+  transform: translateX(-18px);
+  transition:
+    opacity 0.25s,
+    transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.intro-line.on {
+  opacity: 1;
+  transform: none;
+}
+
+.intro-go {
+  flex-shrink: 0;
+  width: 100%;
+  padding: 15px;
+  border-radius: 14px;
+  background: var(--on-acc);
+  color: var(--acc);
+}
+
+.intro-go:active {
+  transform: scale(0.98);
+}
