@@ -1,6 +1,7 @@
-# RANKFORGE — ตารางเวท ระบบแรงค์
+# DYNAST — ตารางเวท แรงค์ และเพื่อนร่วมฝึก
 
-เว็บแอปตารางฝึกเวท — React + TypeScript + Vite + Tailwind, UI ไทยทั้งหมด, ธีมกระจกฟ้า/cyan glow, mobile-first (iPhone Safari / PWA)
+เว็บแอปตารางฝึกเวท (React + TypeScript + Vite + Tailwind) ไทย/อังกฤษ mobile-first ติดตั้งลงหน้าจอโฮมได้
+แบรนด์คือด้วงกว่าง ไฟล์โลโก้สำหรับสกรีนเสื้ออยู่ใน [brand/](brand/) · เปิดระบบเพื่อนดูที่ [SUPABASE-SETUP.md](SUPABASE-SETUP.md)
 
 ## โครงสร้าง
 
@@ -18,15 +19,17 @@ src/
   lib/install.ts      ชวนเพิ่มลงหน้าจอโฮม — แยกเครื่อง (iOS/Android/เบราว์เซอร์ในแอป) + จำว่ากด "ไว้ทีหลัง"
   lib/transferCode.ts โค้ดย้ายข้อมูลแบบบีบอัด gzip (ย่อ ~97%) — รับโค้ดเก่าแบบไม่บีบอัดได้ตลอดไป
   lib/load.ts         งานจริงต่อสัปดาห์ (เซต/น้ำหนักรวม) + จับการไต่เร็วเกิน + จังหวะสัปดาห์เบา
-  components/         TodayView ProgramView AnalyzerView ProgressView ManageView RestTimer
-                      + StreakCard BodyCompCard ImportProgramCard
+  lib/brand.ts        เส้นโลโก้ชุดเดียวที่ใช้ทุกที่
+  lib/howto.ts        ขั้นตอนการทำท่าทั้ง 129 ท่า
+  lib/cloud.ts sync.ts social.ts useCloud.ts   บัญชี ซิงก์ และเพื่อน (ฐานข้อมูลอยู่ที่ supabase/schema.sql)
+  components/         TodayView ProgramTab(ProgramView LibraryView AnalyzerView) ProgressView FriendsView ManageView
+                      + ExerciseGuide RestTimer StreakCard BodyCompCard ImportProgramCard
   App.tsx             shell, context, bottom nav
 
 ฟีเจอร์: นำเข้าโปรแกรมทีเดียว (ManageView), เวลาพักแนะนำต่อท่า (suggestRest — compound/rep range),
 ตัวจับเวลาลากขยับได้ + จำตำแหน่ง, เสียงตอบสนองการกด (ปิดได้), โหมดเครื่อง (machine — Exercise.machine,
 ใส่น้ำหนักรวม ไม่มี warm-up ramp, ผู้ใช้กดเปลี่ยนเองในฟอร์มแก้ท่า)
 
-v4 (2026-07-21): เอา voice logging + Cloud Sync (Supabase) ออก — bundle เล็กลง ~45% (510→282 KB)
 ```
 
 ## คำสั่ง (เครื่องนี้ใช้ Node portable ใน `.tools/`)
@@ -36,33 +39,24 @@ $env:PATH = "C:\ARTY\COAD\CLAUDE\gym-tracker\.tools\node-v24.18.0-win-x64;" + $e
 npm run dev      # dev server
 npm run build    # typecheck + build PWA ลง dist/  (มี sw.js + manifest)
 npm run bundle   # สร้าง bundle.html ไฟล์เดียว (Parcel) แบบเดียวกับ gym-tracker_4.html เดิม
-# เทสต์ logic (parser/rest/forecast): bundle ด้วย esbuild ก่อน เพราะ Node ESM ไม่ resolve extensionless
-.\node_modules\.bin\esbuild.cmd scripts/test-logic.mjs --bundle --platform=node --format=esm --outfile=t.mjs; node t.mjs
+node scripts\run-tests.mjs    # เทสต์ทั้งหมด
+node scripts\check-i18n.mjs   # หาข้อความที่ยังไม่แปล
 ```
 
 ## Deploy
 
-**`git push` ขึ้น main แล้วจบ** — GitHub Actions build และขึ้นให้เองทั้งสองรุ่น
+**`git push` ขึ้น main แล้วจบ** — GitHub Actions build และขึ้น https://artyzis.github.io/gym-tracker/ ให้เอง
 
-| ที่ | URL | รุ่น | workflow |
-|---|---|---|---|
-| ของ ARTYZ | https://rankforge-me.pages.dev | personal | `deploy-personal.yml` → Cloudflare Pages |
-| ที่ขาย | https://artyzis.github.io/gym-tracker/ | pro | `deploy.yml` → GitHub Pages |
-
-build ในเครื่อง (`npm run build` / `build:pro`) มีไว้ตรวจก่อน push เท่านั้น
 ตรวจว่าขึ้นจริงไหมโดยเทียบ hash ของ `assets/index-*.js` บนเว็บกับใน `dist/`
-
-> **Netlify เลิกใช้แล้ว (14 ส.ค. 2026)** — `artytraining.netlify.app`,
-> `artycoach.netlify.app`, `gym-tracker-artyz` ใช้ไม่ได้ทั้งหมด
 
 ## สองรูปแบบการใช้งาน
 
 | แบบ | ไฟล์ | ได้อะไร |
 |---|---|---|
-| **PWA เต็มรูปแบบ** | deploy แล้วที่ https://rankforge-me.pages.dev | ติดตั้งลงหน้าจอโฮม, offline cache ผ่าน Service Worker, Notification จาก SW |
+| **PWA เต็มรูปแบบ** | deploy แล้วที่ https://artyzis.github.io/gym-tracker/ | ติดตั้งลงหน้าจอโฮม, offline cache ผ่าน Service Worker, Notification จาก SW |
 | **ไฟล์เดียว** | `bundle.html` | เปิด/แชร์ได้ทันทีเหมือนเวอร์ชันเดิม — จับเวลาแม่น, เสียง, สั่น ทำงานครบ แต่**ไม่มี** Service Worker/offline (ข้อจำกัดของไฟล์เดี่ยว ไม่ใช่บั๊ก) |
 
-ข้อมูลทั้งหมดเก็บใน localStorage (key `gymtracker_v1`) — ย้ายข้ามเครื่องด้วยปุ่ม "ย้ายข้อมูลข้ามเครื่อง"
+ข้อมูลเก็บใน localStorage (key `gymtracker_v1`) คนที่สมัครบัญชีมีสำเนาบนคลาวด์ด้วย — ไม่สมัครก็ย้ายข้ามเครื่องด้วยปุ่ม "ย้ายข้อมูลข้ามเครื่อง"
 ในแท็บจัดการ (สร้างโค้ด/กู้คืนจากโค้ด)
 
 ## ข้อจำกัดที่ต้องรู้ (ตรงไปตรงมา)

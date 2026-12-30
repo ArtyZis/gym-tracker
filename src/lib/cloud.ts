@@ -49,7 +49,8 @@ async function call(path: string, body: unknown, token?: string): Promise<{ ok: 
   try {
     res = await fetch(SUPABASE_URL + path, {
       method: "POST",
-      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token ?? SUPABASE_KEY}`, "Content-Type": "application/json" },
+      // คีย์แบบใหม่ (sb_publishable_) ไม่ใช่ JWT ห้ามใส่ใน Authorization — ช่องนั้นมีไว้ให้โทเคนของผู้ใช้เท่านั้น
+      headers: { apikey: SUPABASE_KEY, ...(token ? { Authorization: `Bearer ${token}` } : {}), "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
   } catch {

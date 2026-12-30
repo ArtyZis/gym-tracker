@@ -1,11 +1,11 @@
-# RANKFORGE — คู่มือสำหรับ Claude
+# DYNAST — คู่มือสำหรับ Claude
 
-**ชื่อแอปคือ RANKFORGE** (เดิมชื่อ "Gym Tracker by ARTYZ" — เปลี่ยนเมื่อ 8 ส.ค. 2026
-ตอนเตรียมขายจริง) ชื่อนี้อยู่ในตราบนหัวแอป การ์ดแชร์ ชื่อ PWA และชื่อไฟล์รูปที่แชร์ออกไป
-ส่วนคำว่า "ARTYZ" ที่ยังเหลือในคอมเมนต์หมายถึง**เจ้าของรุ่นส่วนตัว** ไม่ใช่ชื่อแอค อย่าไปแก้
+**ชื่อแอปคือ DYNAST** (ด้วงกว่าง) — เดิม "Gym Tracker by ARTYZ" → "RANKFORGE" (8 ส.ค. 2026) → DYNAST (31 ธ.ค. 2026)
+คำว่า RANKFORGE / ARTYZ ที่เหลือในคอมเมนต์คือประวัติ ส่วนของที่ **ห้ามเปลี่ยนตามชื่อ** เพราะของเดิมจะอ่านไม่ออก:
+คีย์ `gymtracker_v1` · หัวโค้ดย้ายเครื่อง `RFZ1:` · รหัสขาย `RF-` / `COACH-` · env `RANKFORGE_LICENSE_LOG`
 
-เว็บแอปตารางฝึกเวทส่วนตัวของผู้ใช้ (ARTYZ) — React 19 + TypeScript + Vite + Tailwind
-**UI ภาษาไทยทั้งหมด** ธีมกระจกฟ้า/cyan glow, mobile-first (iPhone Safari / PWA)
+เว็บแอปตารางฝึกเวทที่ขายให้คนทั่วไป เจ้าของคือ ARTYZ — React 19 + TypeScript + Vite + Tailwind
+**ไทยเป็นหลัก มีอังกฤษ**, mobile-first (iPhone Safari / PWA)
 
 โครงสร้างไฟล์และรายละเอียดฟีเจอร์ดูที่ [README.md](README.md) — ไฟล์นี้เก็บเฉพาะ
 สิ่งที่ต้องรู้ก่อนลงมือแก้ ไม่งั้นพัง
@@ -15,9 +15,8 @@
 ## กฎเหล็ก 3 ข้อ
 
 ### 1. ห้ามทำข้อมูลผู้ใช้หาย
-ข้อมูลจริงทั้งหมดอยู่ใน `localStorage` คีย์ `gymtracker_v1` เท่านั้น — **ไม่มี backend
-ไม่มี backup บนคลาวด์** ถ้าเขียนโค้ดที่ทำ shape เปลี่ยนแล้วอ่านของเก่าไม่ได้ ประวัติ
-การฝึกของผู้ใช้หายถาวร
+ตัวจริงของข้อมูลอยู่ใน `localStorage` คีย์ `gymtracker_v1` เสมอ — คลาวด์เป็นแค่สำเนาของคนที่สมัครบัญชี
+คนที่ไม่ login ไม่มีสำรองที่ไหนเลย ถ้าเขียนโค้ดที่ทำ shape เปลี่ยนแล้วอ่านของเก่าไม่ได้ ประวัติหายถาวร
 
 - ฟิลด์ใหม่ใน `Data`/`Exercise`/`Settings` **ต้องเป็น optional (`?`) เสมอ** และมี default
   ที่ตีความ `undefined` = ค่าเดิมของระบบ (ดูแพตเทิร์น `soundEnabled?`, `smartRest?`,
@@ -38,20 +37,16 @@ $env:PATH = "C:\ARTY\COAD\CLAUDE\gym-tracker\.tools\node-v24.18.0-win-x64;" + $e
 ```
 
 ### 3. deploy ด้วย `git push` เท่านั้น — ไม่มี deploy มือแล้ว
-push ขึ้น `main` แล้ว GitHub Actions ขึ้นให้ทั้งสองที่เอง ห้ามพยายาม deploy มือ
+push ขึ้น `main` แล้ว GitHub Actions ขึ้นให้เอง ห้ามพยายาม deploy มือ
 (**เลิกใช้ Netlify แล้วเมื่อ 14 ส.ค. 2026** ตามที่ผู้ใช้สั่ง — คำสั่ง `netlify.cmd`
 กับ site `artytraining`/`artycoach` ในเอกสารเก่าใช้ไม่ได้อีกต่อไป อย่าเอากลับมา)
 
 ---
 
-## สองรุ่นจากโค้ดชุดเดียว (สำคัญ)
+## แอปเดียว (ตั้งแต่ v4.0.0)
 
-`VITE_EDITION` กำหนดรุ่นตอน build — **ค่าเริ่มต้นคือ `personal` เสมอ** ดู [src/lib/edition.ts](src/lib/edition.ts)
-
-| รุ่น | คำสั่ง | ออกที่ | เว็บ | ต่างกันตรงไหน |
-|---|---|---|---|---|
-| personal (ของ ARTYZ) | `npm run build` | `dist/` | rankforge-me.pages.dev | เปิดทุกฟีเจอร์ ไม่มีช่วงทดลอง ไม่มีรหัส |
-| pro (ที่ขาย) | `npm run build:pro` | `dist-pro/` | artyzis.github.io/gym-tracker/ | ทดลองฟรี 30 วัน แล้วล็อกฟีเจอร์สมองโค้ช |
+รุ่น personal ถูกยกเลิกตามคำสั่งผู้ใช้ 31 ธ.ค. 2026 — **อย่าเอา `VITE_EDITION` / `isPro` / `build:pro` กลับมา**
+ทุกคนใช้ตัวเดียวกัน ทดลอง 30 วันแล้วล็อกฟีเจอร์สมองโค้ช เจ้าของใช้รหัสที่ออกให้ตัวเองเหมือนลูกค้า
 
 **โมเดลขาย** (ดู [src/lib/premium.ts](src/lib/premium.ts)) — ทดลอง 30 วัน → ตกกลับเป็นรุ่นฟรี
 → ซื้อเป็นก้อน 3 เดือน / 1 ปี (แก้ราคาที่ `PLANS` ใน license.ts)
@@ -63,15 +58,14 @@ push ขึ้น `main` แล้ว GitHub Actions ขึ้นให้ทั
 ไม่ขายรายเดือนเพราะไม่มี backend ตัดบัตร — รายเดือนแปลว่าต้องส่งรหัสใหม่เองทุกเดือนต่อลูกค้าหนึ่งคน
 ถ้าจะทำรายเดือนจริงต้องมีเซิร์ฟเวอร์ + Omise/Stripe ก่อน
 
-**สีธีมล็อกด้วยสตรีค** (เฉพาะรุ่น pro) — ฟ้า 7 · เขียว 20 · อำพัน 40 · แดง 75 วัน
-ใช้ "สตรีคสูงสุดที่เคยทำได้" ปลดแล้วอยู่ถาวร · ม่วงกับน้ำเงินเปิดตลอด
+**สีธีมล็อกด้วยสตรีค** — ปีกแมลงทับ 7 · ทองแดง 20 · ทอง 40 · เต่าทอง 75 วัน
+ใช้ "สตรีคสูงสุดที่เคยทำได้" ปลดแล้วอยู่ถาวร · มะนาว (สีแบรนด์) กับงาช้างเปิดตลอด
 
 - **ห้ามล็อก**: บันทึกฝึก ประวัติ สตรีค จับเวลาพัก การ์ดสรุปสัปดาห์ นำเข้า/ส่งโปรแกรม
   (ล็อกข้อมูลผู้ใช้ = จับข้อมูลเขาเป็นตัวประกัน · การ์ดสรุปคือช่องทางที่คนแชร์ต่อ)
 - **ล็อกได้**: บอกน้ำหนักครั้งหน้า (`suggestTarget`), วิเคราะห์โปรแกรม, warm-up, พยากรณ์ PR
 - `settings.startedAt` เก็บรวมในก้อนเดียวกับประวัติโดยตั้งใจ — ล้างเพื่อรีเซ็ตช่วงทดลอง = ประวัติหายด้วย
-- โค้ดตรวจสิทธิ์ถูก tree-shake **ออกจาก build รุ่น personal ทั้งหมด** — ตรวจด้วยการ grep หา
-  `artyz-coach-2026` ใน `dist/assets/*.js` **ต้องไม่เจอ** ถ้าเจอแปลว่า gate หลุดเข้ารุ่นผู้ใช้ = บั๊ก
+- `dist/assets/*.js` **ต้องมี** `artyz-coach-2026` — ไม่มี = build ไม่มีตัวตรวจสิทธิ์ = แจกฟรีทุกคน (deploy.yml หยุดให้เอง)
 - สร้างรหัสขาย: **ดับเบิลคลิก `make-license.cmd`** (วิธีหลัก) หรือ `npm run license 3 5`
 
   **เครื่องนี้ตั้ง ExecutionPolicy = Restricted** สคริปต์ `.ps1` ทุกตัวรันไม่ได้ รวมทั้ง `npm.ps1`
@@ -103,6 +97,39 @@ push ขึ้น `main` แล้ว GitHub Actions ขึ้นให้ทั
 
 **เปิดแอปครั้งแรก = ว่างเปล่า** ไม่มีท่าและไม่มีชื่อวัน (ผู้ใช้สั่งเมื่อ 9 ส.ค. 2026)
 จงใจไม่ยัดตารางสำเร็จรูป เพราะตารางที่ไม่ใช่ของตัวเองกลายเป็นขยะที่ต้องมานั่งลบก่อนใช้
+
+## ระบบออนไลน์: บัญชี สำรองข้อมูล เพื่อน (v4)
+
+Supabase ผ่าน `fetch` ตรงๆ **ไม่มี supabase-js** · วิธีเปิดใช้อยู่ที่ [SUPABASE-SETUP.md](SUPABASE-SETUP.md)
+`cloudConfig.ts` ว่าง = ซ่อนแท็บเพื่อนทั้งแท็บ แอปทำงานในเครื่องเหมือนเดิม
+
+| ไฟล์ | หน้าที่ |
+|---|---|
+| `supabase/schema.sql` | ตาราง + ฟังก์ชัน · **ตารางเปิด RLS และไม่มี policy โดยตั้งใจ** เข้าถึงผ่านฟังก์ชันเท่านั้น |
+| `cloud.ts` | login / ต่ออายุโทเคน / เรียกฟังก์ชัน |
+| `sync.ts` | ตัดสินว่าจะส่ง ดึง หรือรวม (ไม่มี React เทสต์ได้) |
+| `useCloud.ts` | จังหวะซิงก์ — ที่เดียวที่ผูกกับ state |
+| `social.ts` | สิ่งที่เพื่อนเห็น และตัวตรวจข้อมูลที่มาจากเครื่องคนอื่น |
+
+- แก้ schema.sql แล้ว **ผู้ใช้ต้องเอาไปรันใน SQL Editor เอง** push อย่างเดียวฐานข้อมูลไม่เปลี่ยน ไฟล์จึงต้องรันซ้ำได้เสมอ
+- เพิ่มฟังก์ชันใหม่ต้อง `grant execute` เองทีละตัว (ท้ายไฟล์ถอนสิทธิ์ทุกตัวก่อน) และห้ามรับ id ของตัวเองจากแอป ให้ใช้ `auth.uid()`
+- **ห้ามส่งน้ำหนักตัว โน้ต การนอน ให้เพื่อนเห็น** หน้าสมัครสัญญาไว้แล้ว เพิ่มอะไรใน `buildStats` ต้องแก้ข้อความนั้นด้วย
+- ฟิลด์ใหม่ใน `Data` ต้องใส่ใน `applyTransfer` ด้วย ไม่งั้นหายตอนสองเครื่องรวมข้อมูล
+- ลองในเครื่อง: `node scripts/_mock-cloud.mjs` (รัน schema จริงบน PGlite ดูวิธีที่หัวไฟล์)
+- PGlite ติดมากับ `netlify-cli` ใน devDependencies — ถ้าถอด netlify-cli ออก `test-schema` จะ**ข้ามไปเงียบๆ** ต้องเพิ่ม `@electric-sql/pglite` เองก่อน
+
+## แบรนด์และธีม (v4)
+
+- โลโก้ทั้งหมดมาจาก [src/lib/brand.ts](src/lib/brand.ts) ที่เดียว (แอป ตราแรงค์ การ์ดแชร์ ไอคอน เสื้อ) แก้แล้วรัน `scripts/make-brand.mjs` (bundle ก่อน)
+- ตราแรงค์ = ด้วงประกอบร่าง E ปีกแข็ง → S มีเขาครบตัว
+- `brand/` คือไฟล์สกรีนเสื้อ ใช้ `.svg` หรือ `.png` พื้นใส · ตัวอักษรชื่อแบรนด์วาดเอง ห้ามเปลี่ยนเป็นฟอนต์ที่ไม่มีสิทธิ์เชิงพาณิชย์
+- **ผู้ใช้ไม่เอา:** ธีมอนิเมะ/หน้าต่างระบบ/นีออน และธีมโรงตีเหล็กสีส้ม (เหมือน CurseForge) อย่าพากลับไป
+- ข้อความเล็กสุด 11px · ช่องกรอกในฟอร์มบัญชี 16px (ต่ำกว่านี้ iOS ซูมเอง)
+
+## วิธีทำท่า
+
+[src/lib/howto.ts](src/lib/howto.ts) เขียนตามกลุ่มการเคลื่อนไหว เพิ่มท่าในคลังต้องผูกกลุ่มด้วย (`test-howto` จับให้)
+เปิดแผ่นวิธีทำจากที่ไหนก็ได้ด้วย `guide(ชื่อท่า)` จาก `useApp()`
 
 ## สองภาษา ไทย/อังกฤษ (v3.7.0)
 
@@ -140,18 +167,17 @@ node scripts\check-i18n.mjs   # ไล่จับข้อความไทย
 ```powershell
 $env:PATH = "C:\ARTY\COAD\CLAUDE\gym-tracker\.tools\node-v24.18.0-win-x64;" + $env:PATH
 
-npm run dev        # dev server (รุ่น personal)
-npm run build      # -> dist/     รุ่น personal
-npm run build:pro  # -> dist-pro/ รุ่นที่ขาย
+npm run dev        # dev server
+npm run build      # -> dist/
 npm run bundle     # Parcel -> bundle.html ไฟล์เดียว
 npm run license 5  # สร้างรหัสปลดล็อก 5 อัน
 ```
 
-deploy — **แค่ `git push` ขึ้น main** GitHub Actions build และขึ้นให้เองทั้งสองรุ่น
+deploy — **แค่ `git push` ขึ้น main** GitHub Actions build และขึ้นให้เอง
 ไม่ต้องรันอะไรเพิ่ม (build ในเครื่องมีไว้ตรวจก่อน push เท่านั้น)
 
 ```powershell
-git push          # -> Cloudflare (personal) + GitHub Pages (pro) พร้อมกัน
+git push          # -> GitHub Pages
 ```
 
 ตรวจว่าขึ้นจริงไหม: เทียบ hash ของ `assets/index-*.js` ในหน้าเว็บกับใน `dist/`
@@ -164,15 +190,13 @@ git push          # -> Cloudflare (personal) + GitHub Pages (pro) พร้อ�
 .\node_modules\.bin\esbuild.cmd scripts/test-logic.mjs --bundle --platform=node --format=esm --outfile=t.mjs; node t.mjs
 ```
 
-**รันทั้งหมดทีเดียวด้วยคำสั่งนี้** (28 ไฟล์ 754 ข้อ — ต้องเขียว 100% ก่อน commit):
+**รันทั้งหมดทีเดียวด้วยคำสั่งนี้** (37 ไฟล์ 974 ข้อ ราว 25 วิ — ต้องเขียว 100% ก่อน commit · เติม `--time` ดูไฟล์ที่ช้า):
 
 ```powershell
 node scripts\run-tests.mjs
 ```
 
-ตัวรันจัดการ bundle + flag พิเศษให้เอง (เช่น `test-prelaunch` ต้อง build เป็นรุ่น pro
-ไม่งั้น `isPro=false` แล้วเทสต์สิทธิ์ไม่มีความหมาย) — อย่าเขียน loop ใน PowerShell เอง
-เพราะ quoting ของ `--define:import.meta.env={...}` โดนกัดพังประจำ
+ตัวรัน bundle ทุกไฟล์ให้เองในครั้งเดียวแล้วรันพร้อมกัน — อย่าเขียน loop ใน PowerShell เอง
 
 เทสต์ที่ต้องรู้ว่ามีไว้ทำไม:
 
@@ -187,6 +211,10 @@ node scripts\run-tests.mjs
 | `test-transfercode` | โค้ดย้ายข้อมูลต้องสั้นพอส่งไลน์ (~10,000 ตัวอักษร) **และโค้ดเก่าต้องกู้ได้ตลอดไป** |
 | `test-load` | งานจริงรายสัปดาห์ · **ปริมาณสูงแบบคงที่ต้องอ่านว่า "ปกติ" ไม่ใช่ "อันตราย"** |
 | `test-skip` | ข้ามท่าเฉพาะวันนี้ — **ไม่ใช่การลบท่า** · พรุ่งนี้กลับมาเอง · ท่าที่ข้ามไม่ถูกนับในความคืบหน้า |
+| `test-schema` | เจาะ schema.sql บน Postgres จริง — **ไม่มีใครเห็นหรือแก้ข้อมูลคนอื่นได้** |
+| `test-sync` | สองเครื่องรวมกันแล้วไม่มีเซตหาย · ข้อมูลไม่ไหลข้ามบัญชี · เพื่อนไม่เห็นน้ำหนักตัว |
+| `test-howto` | ทุกท่าในคลังมีวิธีทำครบสองภาษา |
+| `test-v4fixes` | บั๊กที่เทสต์เดิมเขียวทั้งที่มีอยู่ เช่น เพิ่มวันฝึกแล้วสตรีคหาย |
 | `test-recgain` | คำแนะนำที่โชว์ต้อง **ทำแล้วคะแนนขยับจริง** · ตัวเลขบนการ์ดต้องตรงกับที่กดแล้วได้ |
 
 `scripts/_install-env.mjs` ไม่ใช่เทสต์ (ขึ้นต้นด้วย `_` ตัวรันจึงข้าม) — เป็น window/navigator
@@ -194,14 +222,12 @@ node scripts\run-tests.mjs
 
 ---
 
-## สองที่ที่แอปขึ้นอยู่ตอนนี้
+## ที่ที่แอปขึ้นอยู่
 
-โค้ดชุดเดียว push ครั้งเดียว ขึ้นทั้งสองที่อัตโนมัติ:
+https://artyzis.github.io/gym-tracker/ — `deploy.yml` → GitHub Pages ที่เดียว
 
-| ที่ | URL | รุ่น | deploy โดย |
-|---|---|---|---|
-| ของ ARTYZ | rankforge-me.pages.dev | personal | `deploy-personal.yml` → Cloudflare |
-| ที่ขาย | artyzis.github.io/gym-tracker/ | pro | `deploy.yml` → GitHub Pages |
+`rankforge-me.pages.dev` (รุ่นส่วนตัวเดิม) เป็นหน้าเปลี่ยนทางจาก `legacy-site/` ผ่าน `retire-personal.yml`
+`legacy-site/sw.js` ล้างแคชและถอนตัวเอง **แต่ไม่แตะ localStorage** อย่าลบไฟล์นี้ ไม่งั้นคนที่ติดตั้งไว้จะค้างแอปเก่าตลอด
 
 ### `/me/` ปิดแล้วเมื่อ 15 ส.ค. 2026 — อย่าเอากลับมา
 
@@ -218,13 +244,6 @@ node scripts\run-tests.mjs
 ด้วยเหตุผลเดียวกัน `navigateFallbackDenylist: [/\/me\//]` ใน vite.config **ต้องอยู่ต่อ**
 ไม่งั้น SW เอา index.html มาทับหน้าเปลี่ยนทางแล้วขาวอีก
 
-ไฟล์ที่ Cloudflare ใช้ (อยู่ใน `public/` เพื่อให้ Vite คัดลอกเข้า dist ทุก build):
-`_headers` (security header — GitHub Pages ตั้งเองไม่ได้)
-`_redirects` (SPA fallback) · `.node-version`
-
-Secret ที่ตั้งไว้ใน repo แล้ว: `CLOUDFLARE_API_TOKEN` · `CLOUDFLARE_ACCOUNT_ID`
-ขั้นตอนตั้งค่าเดิมอยู่ที่ [DEPLOY-PERSONAL.md](DEPLOY-PERSONAL.md)
-
 ### ⛔ Netlify เลิกใช้แล้ว (14 ส.ค. 2026)
 
 `artytraining.netlify.app` · `artycoach.netlify.app` · `gym-tracker-artyz`
@@ -238,7 +257,7 @@ Secret ที่ตั้งไว้ใน repo แล้ว: `CLOUDFLARE_API_T
 
 | แบบ | ไฟล์ | หมายเหตุ |
 |---|---|---|
-| PWA | `dist/` → Cloudflare Pages · `dist-pro/` → GitHub Pages | ติดตั้งหน้าจอโฮมได้, offline ผ่าน Service Worker |
+| PWA | `dist/` → GitHub Pages | ติดตั้งหน้าจอโฮมได้, offline ผ่าน Service Worker |
 | ไฟล์เดียว | `bundle.html` (gitignored, generated) | เปิด/แชร์ได้ทันที แต่**ไม่มี** SW/offline — เป็นข้อจำกัดของไฟล์เดี่ยว ไม่ใช่บั๊ก |
 
 ---
@@ -258,12 +277,12 @@ Secret ที่ตั้งไว้ใน repo แล้ว: `CLOUDFLARE_API_T
 - คอมเมนต์เป็น**ภาษาไทย** อธิบาย *ทำไม* ไม่ใช่ *ทำอะไร* — ตามที่มีอยู่แล้วใน store.ts
 - state ทั้งแอปอยู่ที่ `App.tsx` ตัวเดียว ส่งผ่าน `AppContext` (`data`, `update`, `toast`, `rest`)
   — `update(fn)` ใช้ `structuredClone` แล้วแก้ draft, ไม่มี Redux/Zustand อย่าเพิ่ม
-- ไม่มี router — สลับแท็บด้วย `useState<TabId>` ใน App.tsx
+- ไม่มี router — สลับแท็บด้วย `useState<TabId>` ใน App.tsx · แท็บตารางมีหน้าย่อย `goTab("program", "library")`
 - Tailwind + CSS variables (`--cyan`, `--ink`, `--dim`, `--edge-hi`) ใน `src/index.css`
   สีอย่า hardcode ให้ใช้ var
 - แอปคุมความกว้าง `max-w-[520px]` และเผื่อ `env(safe-area-inset-*)` ทุกขอบ (iPhone notch)
 - **ระวัง bundle size** — v4 ถอด voice logging + Supabase ออกเพื่อลดจาก 510 → 282 KB
-  (ตัวเลขปัจจุบัน v3.7.0: **498 KB / gzip 147 KB** — โตจาก 282 เพราะฟีเจอร์ที่เพิ่มมาหลังจากนั้น
+  (v4.0.0: **615 KB / gzip 180 KB** รวมระบบออนไลน์ วิธีทำท่า และคลังท่า · v3.7.0: 498 KB / gzip 147 KB — โตจาก 282 เพราะฟีเจอร์ที่เพิ่มมาหลังจากนั้น
   ไม่ใช่ dependency ใหม่ · คำแปลอังกฤษทั้งภาษาคิดเป็นแค่ +15 KB gzip)
   ก่อนเพิ่ม dependency ใหม่ให้ถามผู้ใช้ก่อน ตอนนี้ runtime deps มีแค่ react + react-dom
 

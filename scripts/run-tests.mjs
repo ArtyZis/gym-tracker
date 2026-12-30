@@ -12,12 +12,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { build } from "esbuild";
 
 const run = promisify(execFile);
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, "..");
-const ESBUILD = path.join(ROOT, "node_modules", "esbuild", "bin", "esbuild");
 
 const files = fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => /^test-.*\.mjs$/.test(f)).sort();
 
@@ -25,32 +25,52 @@ let totalPass = 0;
 let totalFail = 0;
 const failed = [];
 
-// รันพร้อมกันตามจำนวนคอร์ — แต่ละไฟล์มี bundle ชั่วคราวของตัวเอง จึงไม่เขียนทับกัน
-async function one(f) {
-  const tmp = path.join(ROOT, `.test-${f.replace(/\W/g, "_")}.mjs`);
-  const opt = { cwd: ROOT, encoding: "utf8", maxBuffer: 16 << 20 };
+// bundle ทุกไฟล์ในคำสั่งเดียว — เดิมเปิด esbuild ใหม่ทีละไฟล์ เสียเวลาเปิดโปรแกรมมากกว่าเวลาเทสต์จริง
+const outOf = (f) => path.join(ROOT, `.test-out-${f}`);
+const bundle = (names) =>
+  build({
+    entryPoints: names.map((f) => path.join(ROOT, "scripts", f)),
+    outdir: ROOT,
+    entryNames: ".test-out-[name]",
+    outExtension: { ".js": ".mjs" },
+    bundle: true,
+    platform: "node",
+    format: "esm",
+    external: ["@electric-sql/pglite"],
+    logLevel: "silent",
+  });
+const broken = new Map();
+await bundle(files).catch(async () => {
+  // มีไฟล์พัง — ลองทีละไฟล์เพื่อบอกได้ว่าไฟล์ไหน และไฟล์อื่นยังได้รัน
+  for (const f of files) await bundle([f]).catch((e) => broken.set(f, String(e.message).slice(0, 400)));
+});
+
+// รันพร้อมกันตามจำนวนคอร์
+async function one({ f, shard }) {
+  if (broken.has(f)) return { f, shard, bundleError: broken.get(f) };
+  const t0 = Date.now();
+  const opt = { cwd: ROOT, encoding: "utf8", maxBuffer: 16 << 20, env: shard === undefined ? process.env : { ...process.env, TEST_SHARD: String(shard) } };
   try {
-    try {
-      await run(process.execPath, [ESBUILD, path.join(ROOT, "scripts", f), "--bundle", "--platform=node", "--format=esm", "--external:@electric-sql/pglite", `--outfile=${tmp}`, "--log-level=error"], opt);
-    } catch (e) {
-      return { f, bundleError: String(e.stderr || e.message).slice(0, 400) };
-    }
-    try {
-      return { f, out: (await run(process.execPath, [tmp], opt)).stdout, crashed: false };
-    } catch (e) {
-      return { f, out: String(e.stdout ?? "") + String(e.stderr ?? ""), crashed: true };
-    }
-  } finally {
-    fs.rmSync(tmp, { force: true });
+    const { stdout } = await run(process.execPath, [outOf(f)], opt);
+    return { f, shard, out: stdout, crashed: false, ms: Date.now() - t0 };
+  } catch (e) {
+    return { f, shard, ms: Date.now() - t0, out: String(e.stdout ?? "") + String(e.stderr ?? ""), crashed: true };
   }
 }
 
 // ไฟล์หนักเริ่มก่อน ไม่งั้นไฟล์ 45 วิไปเริ่มท้ายคิวแล้วทุกคนรอมันคนเดียว
 const SLOW = ["test-existing.mjs", "test-reachmax.mjs", "test-logic.mjs", "test-keylog.mjs"];
-const queue = [...SLOW.filter((f) => files.includes(f)), ...files.filter((f) => !SLOW.includes(f))];
+// ไฟล์ที่แบ่งสถานการณ์ได้ แยกรันคนละโปรเซส — จำนวนต้องเท่ากับจำนวน runScenario ในไฟล์
+const SHARDS = { "test-existing.mjs": 3 };
+const jobs = (f) => (SHARDS[f] ? Array.from({ length: SHARDS[f] }, (_, shard) => ({ f, shard })) : [{ f }]);
+const queue = [...SLOW.filter((f) => files.includes(f)), ...files.filter((f) => !SLOW.includes(f))].flatMap(jobs);
 const results = [];
 await Promise.all(Array.from({ length: Math.min(8, Math.max(2, os.availableParallelism() - 2)) }, async () => { while (queue.length) results.push(await one(queue.shift())); }));
+for (const f of files) fs.rmSync(outOf(f), { force: true });
 results.sort((a, b) => a.f.localeCompare(b.f));
+
+if (process.argv.includes("--time"))
+  for (const r of [...results].sort((a, b) => (b.ms ?? 0) - (a.ms ?? 0)).slice(0, 8)) console.log(`⏱  ${((r.ms ?? 0) / 1000).toFixed(1)} วิ  ${r.f}${r.shard === undefined ? "" : " #" + r.shard}`);
 
 for (const { f, out = "", crashed, bundleError } of results) {
   const m = /ผ่าน (\d+) · ไม่ผ่าน (\d+)/.exec(out);

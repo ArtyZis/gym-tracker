@@ -38,8 +38,9 @@ model: sonnet
 
 5. **dependency** — `npm audit --omit=dev` (ต้อง set PATH ก่อน ดู CLAUDE.md)
 
-6. **gate ไม่หลุดเข้ารุ่นส่วนตัว** — ถ้ามี `dist/` อยู่ ให้ตรวจว่าไฟล์ `dist/assets/*.js`
-   **ต้องไม่มี** คำว่า `artyz-coach-2026` (ถ้าเจอ = โค้ดตรวจสิทธิ์หลุดเข้า build ผู้ใช้ = บั๊ก)
+6. **ระบบออนไลน์** — `supabase/schema.sql` ทุกตารางต้องเปิด RLS และถอนสิทธิ์จาก anon/authenticated
+   ทุกฟังก์ชันต้องมี `set search_path = ''` และยึดตัวตนจาก `auth.uid()` · ห้ามมี `service_role` / `sb_secret_` ในโค้ดแอป
+   ข้อมูลจากเพื่อนต้องผ่าน `readStats()` ก่อนขึ้นจอ
 
 ## รูปแบบรายงาน
 

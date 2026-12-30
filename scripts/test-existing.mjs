@@ -16,7 +16,11 @@ function mkEx(name, day, sets, rmin, rmax, order) {
   return { id: uid() + Math.random(), name, day, type: "weight", sets, rmin, rmax, inc: 2.5, unit: "kg", order };
 }
 
+// ตัวรันแบ่งไฟล์นี้ออกเป็นหลายโปรเซส (TEST_SHARD=0,1,2) เพราะเป็นไฟล์ที่ช้าสุด — ไม่ตั้ง = รันครบทุกสถานการณ์
+let scenario = 0;
 function runScenario(label, seed) {
+  const n = scenario++;
+  if (process.env.TEST_SHARD !== undefined && n !== +process.env.TEST_SHARD) return;
   console.log(`\n\n═══════════ ${label} ═══════════`);
   const d = Object.assign(createDefault(), createEmpty());
   d.exercises = seed;

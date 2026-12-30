@@ -61,16 +61,20 @@ goTab("analyze");                               // สลับแท็บ
 | `sound.ts` | เสียงสังเคราะห์ด้วย Web Audio (ติ๊กเซต/ครบท่า/PR/พักครบ) — ปิดได้ |
 | `haptics.ts` | รูปแบบการสั่น (iOS Safari ไม่รองรับ เงียบเฉยๆ ไม่พัง) |
 | `accent.ts` | ระบบสีธีม — เซ็ตค่าลง CSS variable `--acc` |
-| `edition.ts` | อ่าน `VITE_EDITION` → บอกว่าเป็นรุ่น personal หรือ pro |
-| `premium.ts` | ตรรกะสิทธิ์ใช้งาน — รุ่น personal เปิดหมดตลอด, รุ่น pro ทดลอง 30 วัน |
+| `edition.ts` | ชื่อแอป |
+| `brand.ts` · `howto.ts` | เส้นโลโก้ · วิธีทำท่า |
+| `cloud.ts` · `sync.ts` · `social.ts` · `useCloud.ts` | บัญชี ซิงก์ เพื่อน (ดู CLAUDE.md หัวข้อระบบออนไลน์) |
+| `premium.ts` | ตรรกะสิทธิ์ใช้งาน — ทดลอง 30 วัน แล้วต้องมีรหัส |
 | `license.ts` | ตรวจรหัสปลดล็อกในเครื่อง (fnv1a checksum) + ราคา |
 
 ### ชั้น UI (`src/components/`)
 | ไฟล์ | หน้าที่ |
 |---|---|
 | `TodayView.tsx` | **แท็บ "วันนี้"** — ติ๊กเซต, ใส่น้ำหนัก/เรป, เป้าครั้งหน้า, warm-up, สลับท่าชั่วคราว, เริ่มจับเวลาพัก |
-| `ProgramView.tsx` | **แท็บ "ตาราง"** — ดูภาพรวมทั้งสัปดาห์ |
-| `AnalyzerView.tsx` | **แท็บ "วิเคราะห์"** — วงแหวนคะแนนคู่, ปริมาณต่อกล้ามเนื้อ, ภาระต่อวัน, สมดุลแพทเทิร์น, **การ์ดคำแนะนำที่กดใช้ได้เลย** |
+| `ProgramTab.tsx` | **แท็บ "ตาราง"** — รวม `ProgramView` (ตาราง) `LibraryView` (คลังท่า) `AnalyzerView` (วิเคราะห์) |
+| `FriendsView.tsx` | **แท็บ "เพื่อน"** — สมัคร/เข้าสู่ระบบ เพื่อน สำรองข้อมูล ลบบัญชี |
+| `ExerciseGuide.tsx` | แผ่นวิธีทำท่า เปิดได้จากทุกหน้า |
+| `AnalyzerView.tsx` | หน้าย่อยวิเคราะห์ — วงแหวนคะแนนคู่, ปริมาณต่อกล้ามเนื้อ, ภาระต่อวัน, สมดุลแพทเทิร์น, **การ์ดคำแนะนำที่กดใช้ได้เลย** |
 | `ProgressView.tsx` | **แท็บ "ก้าวหน้า"** — กราฟความก้าวหน้าแต่ละท่า + พยากรณ์ PR |
 | `ManageView.tsx` | **แท็บ "จัดการ"** (ไฟล์ใหญ่ ~30 KB) — เพิ่ม/แก้/ลบท่า, ตั้งชื่อวัน, การ์ดย่อยหลายใบ |
 | `RestTimer.tsx` | ตัวจับเวลาพักลอย ลากขยับได้ จำตำแหน่ง — เปิดผ่าน ref (`rest.current?.start()`) |
@@ -173,14 +177,9 @@ reorderDay(draft, day)                      // จัดลำดับท่า
 
 ---
 
-## 5. ระบบสองรุ่นจากโค้ดชุดเดียว
+## 5. ช่วงทดลองและการล็อก
 
-`VITE_EDITION` กำหนดรุ่นตอน build · **ค่าเริ่มต้นคือ `personal` เสมอ**
-
-| รุ่น | คำสั่ง build | ออกที่ | ต่างกันตรงไหน |
-|---|---|---|---|
-| **personal** (ของเจ้าของ) | `npm run build` | `dist/` | เปิดทุกฟีเจอร์ ไม่มีช่วงทดลอง ไม่มีรหัส |
-| **pro** (ที่ขาย) | `npm run build:pro` | `dist-pro/` | ทดลองฟรี 30 วัน แล้วล็อกฟีเจอร์ "สมองโค้ช" · จ่ายครั้งเดียว 299฿ ปลดล็อกถาวร |
+มีรุ่นเดียว: ทดลองครบทุกอย่าง 30 วัน (นับจากเซตแรก) → ล็อกเฉพาะ "สมองโค้ช" → ปลดด้วยรหัส 3 เดือน / 1 ปี
 
 ### กฎการล็อกฟีเจอร์
 **ห้ามล็อกเด็ดขาด** (ล็อกข้อมูลผู้ใช้ = จับข้อมูลเขาเป็นตัวประกัน):
@@ -189,9 +188,6 @@ reorderDay(draft, day)                      // จัดลำดับท่า
 **ล็อกได้**: บอกน้ำหนักครั้งหน้า (`suggestTarget`) · วิเคราะห์โปรแกรม · warm-up ramp · พยากรณ์ PR
 
 จุดที่ล็อกอยู่จริงในโค้ด: `TodayView.tsx`, `AnalyzerView.tsx`, `ProgressView.tsx` (เช็คด้วย `isPremium(data)`)
-
-⚠️ โค้ดตรวจสิทธิ์ต้องถูก **tree-shake ออกจาก build รุ่น personal ทั้งหมด** —
-ตรวจด้วยการ grep หา `artyz-coach-2026` ใน `dist/assets/*.js` **ต้องไม่เจอ**
 
 ⚠️ ข้อจำกัดที่รู้อยู่แล้ว: การตรวจรหัสอยู่ฝั่งเบราว์เซอร์ล้วน ใครเปิด DevTools ก็แกะได้
 เป็นการตัดสินใจโดยเจตนา (ยอมแลกกับการไม่ต้องทำ backend) — ถ้าจะปิดช่องนี้จริงต้องย้ายไปตรวจฝั่งเซิร์ฟเวอร์
@@ -211,22 +207,13 @@ reorderDay(draft, day)                      // จัดลำดับท่า
 
 ---
 
-## 7. ชุดทดสอบที่มีอยู่ (ต้องผ่านหมดก่อน commit)
+## 7. ชุดทดสอบ (ต้องผ่านหมดก่อน commit)
 
 ```powershell
-$env:PATH = "C:\ARTY\COAD\CLAUDE\gym-tracker\.tools\node-v24.18.0-win-x64;" + $env:PATH
-
-# แต่ละไฟล์รันแบบนี้ (เปลี่ยนชื่อไฟล์)
-.\node_modules\.bin\esbuild.cmd scripts/test-engine.mjs --bundle --platform=node --format=esm --outfile=t.mjs; node t.mjs
+node scripts\run-tests.mjs
 ```
 
-| ไฟล์เทส | ทดสอบอะไร | สถานะ |
-|---|---|---|
-| `test-engine.mjs` | 8 เคสตามสเปค + ตัวกรอง + ระยะห่างวันแบบวนกลับ | 21/21 |
-| `test-followrecs.mjs` | เริ่มจากตารางว่างเปล่า กดตามคำแนะนำ → ต้องถึง 100 | 8/8 |
-| `test-existing.mjs` | ตารางเละ 3 แบบ (Push วันเดียว / จัดวันสุ่ม / แขนล้วน) → ต้องถึง 100 | 12/12 |
-| `test-equipment.mjs` | ตารางจริงที่อุปกรณ์ต่างกันตามวัน (ยิม/บ้าน) → ต้องถึง 100 | 5/5 |
-| `test-logic.mjs` | parser / เวลาพัก / พยากรณ์ | — |
+ไฟล์ไหนกันอะไร ดูตารางใน [CLAUDE.md](CLAUDE.md)
 
 ---
 
@@ -237,20 +224,13 @@ $env:PATH = "C:\ARTY\COAD\CLAUDE\gym-tracker\.tools\node-v24.18.0-win-x64;" + $e
 $env:PATH = "C:\ARTY\COAD\CLAUDE\gym-tracker\.tools\node-v24.18.0-win-x64;" + $env:PATH
 
 npm run dev        # dev server
-npm run build      # -> dist/     รุ่น personal (typecheck ด้วย)
-npm run build:pro  # -> dist-pro/ รุ่นที่ขาย
+npm run build      # -> dist/ (typecheck ด้วย)
 npm run bundle     # Parcel -> bundle.html ไฟล์เดียว (ไม่มี offline/SW)
 npm run license 5  # สร้างรหัสปลดล็อก 5 อัน
 ```
 
-### Deploy — อัตโนมัติทั้งสองที่
-push ขึ้น `main` → GitHub Actions build ทั้งสองรุ่นแล้ว deploy เอง คนละที่กัน
-
-- รุ่นขาย → https://artyzis.github.io/gym-tracker/ (`deploy.yml` → GitHub Pages)
-- รุ่นส่วนตัว → https://rankforge-me.pages.dev (`deploy-personal.yml` → Cloudflare)
-
-เดิมรุ่นส่วนตัวเคยอยู่ที่ `/gym-tracker/me/` ปิดแล้วเมื่อ 15 ส.ค. 2026 — คนละ path
-บน origin เดียวกันแยกข้อมูลไม่ได้ และ path ที่เดาได้ = แจกรุ่นปลดล็อกฟรี
+### Deploy
+push ขึ้น `main` → GitHub Actions ขึ้น https://artyzis.github.io/gym-tracker/ ให้เอง
 
 ตรวจว่าขึ้นจริงไหม: เทียบ hash ของ `assets/index-*.js` ในหน้าเว็บกับใน `dist/`
 (ต้อง build หลังขยับเวอร์ชันแล้ว ไม่งั้นต่างกันที่เลขเวอร์ชันอย่างเดียว)
@@ -278,4 +258,4 @@ push ขึ้น `main` → GitHub Actions build ทั้งสองรุ่
 - "เอนจินวิเคราะห์ตอนนี้เพดานวันฝึก 5 วัน อยากให้ผู้ใช้ตั้งเองได้"
 - "อยากเปลี่ยนธีมเป็นโหมดสว่างด้วย ต้องแก้ตรงไหน"
 
-**สิ่งที่ควรบอก Claude ทุกครั้ง:** อยากแก้รุ่นไหน (personal/pro/ทั้งคู่) และห้ามทำข้อมูลผู้ใช้หาย
+**สิ่งที่ควรบอก Claude ทุกครั้ง:** ห้ามทำข้อมูลผู้ใช้หาย

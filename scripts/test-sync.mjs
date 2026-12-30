@@ -9,11 +9,12 @@ const { buildStats, readStats } = await import("../src/lib/social");
 
 let pass = 0, fail = 0;
 const ok = (n, c, x = "") => { if (c) { pass++; console.log("  ✅ " + n); } else { fail++; console.log("  ❌ " + n + " — " + x); } };
-const rows = {}; let expired = false, refreshes = 0, beforeSave = null, offline = false;
+const rows = {}; let expired = false, refreshes = 0, beforeSave = null, offline = false, lastAuth;
 const reply = (status, j) => ({ ok: status < 300, status, text: async () => (j === undefined ? "" : JSON.stringify(j)) });
 globalThis.fetch = async (url, o) => {
   if (offline) throw new TypeError("network");
-  const b = JSON.parse(o.body), tok = o.headers.Authorization.slice(7);
+  const b = JSON.parse(o.body), tok = (o.headers.Authorization ?? "").slice(7);
+  lastAuth = o.headers.Authorization;
   const grant = (uid) => ({ access_token: `${uid}#${refreshes}`, refresh_token: uid, expires_in: 3600, user: { id: uid } });
   if (url.includes("grant_type=password")) return b.password === "ถูกต้อง1" ? reply(200, grant(b.email)) : reply(400, { error_code: "invalid_credentials" });
   if (url.includes("grant_type=refresh")) { refreshes++; expired = false; await 0; return reply(200, grant(b.refresh_token)); }
@@ -37,6 +38,7 @@ const sets = (d) => Object.values(d.history).flat().reduce((a, s) => a + s.sets.
 
 console.log("═══ 1. login ═══");
 ok("รหัสผิดบอกถูกว่าเป็นเรื่องรหัส", (await cloud.signIn("a", "x").catch((e) => e.code)) === "bad_login");
+ok("ยังไม่ login ไม่ส่ง Authorization (คีย์แบบใหม่ห้ามใส่ช่องนี้)", lastAuth === undefined);
 offline = true; ok("ไม่มีเน็ตบอกว่าออฟไลน์", (await cloud.signIn("a", "x").catch((e) => e.code)) === "offline"); offline = false;
 await cloud.signIn("a", "ถูกต้อง1"); ok("login แล้วจำไว้", cloud.getSession()?.uid === "a");
 expired = true; await Promise.all([cloud.loadBackup(), cloud.loadBackup(), cloud.loadBackup()]);

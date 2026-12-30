@@ -43,7 +43,7 @@ async function handle(path, body, token) {
   const fn = /^\/rest\/v1\/rpc\/([a-z_]+)$/.exec(path)?.[1];
   if (!fn) return [404, {}];
   const uid = access.get(token);
-  if (!uid && token !== "local") return [401, {}];
+  if (!uid && token) return [401, {}];
   const keys = Object.keys(body);
   await db.exec(`select set_config('test.uid','${uid ?? ""}',false); set role ${uid ? "authenticated" : "anon"}`);
   try {
