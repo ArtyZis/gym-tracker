@@ -1,5 +1,5 @@
 // บั๊กที่ตรวจเจอ 31 ธ.ค. 2026 — เทสต์เดิม 883 ข้อเขียวหมดทั้งที่มีบั๊กเหล่านี้อยู่
-import { addExtra, addToProgram, createDefault, effectiveExercisesForDay, JS_DAYS, normalizeData, setSwap, todayStr } from "../src/lib/store";
+import { addExtra, addToProgram, createDefault, effectiveExercisesForDay, JS_DAYS, normalizeData, noteNewDays, setSwap, todayStr } from "../src/lib/store";
 import { computeStreak } from "../src/lib/streak";
 import { loadStatus } from "../src/lib/load";
 let pass = 0, fail = 0;
@@ -45,5 +45,21 @@ const wk = (a) => { const d = createDefault(); const p = (n) => String(n).padSta
 ok("128 -> 77 -> 128 = ทรงตัว", wk([128, 128, 128, 128, 77, 128]).kind === "steady", JSON.stringify(wk([128, 128, 128, 128, 77, 128])));
 ok("128 -> 77 -> 180 ยังเตือน", wk([128, 128, 77, 180]).kind === "spike");
 ok("23 -> 89 -> 128 ยังเตือน", wk([23, 89, 128]).kind === "spike");
+console.log("═══ เพิ่มวันฝึกใหม่ สตรีคเดิมต้องไม่หาย ═══");
+{
+  const back = (n) => { const x = new Date(); x.setDate(x.getDate() - n); return x; };
+  const rest = JS_DAYS[back(3).getDay()]; // วันพักเมื่อ 3 วันก่อน (และ 10, 17 วันก่อน)
+  const d = createDefault(); d.exercises = []; d.history = {};
+  for (const k of JS_DAYS) if (k !== rest) addToProgram(d, T, k);
+  for (let n = 0; n < 21; n++) { const e = d.exercises.find((x) => x.day === JS_DAYS[back(n).getDay()]); if (e) (d.history[e.id] ??= []).push({ date: todayStr(back(n)), sets: [S, S, S] }); }
+  ok("ก่อนเพิ่มได้ 18", computeStreak(d).current === 18, String(computeStreak(d).current));
+  const next = structuredClone(d); addToProgram(next, T, rest); noteNewDays(d, next);
+  ok("เพิ่มวันพักเป็นวันฝึก ยังเป็น 18", computeStreak(next).current === 18, String(computeStreak(next).current));
+  ok("ผ่านการบันทึกแล้วยังอยู่", computeStreak(normalizeData(JSON.parse(JSON.stringify(next)))).current === 18);
+  next.daySince[rest] = todayStr(back(8));
+  ok("เพิ่มไปแล้ว 8 วัน แต่ขาดวันนั้นจริง = ตัด", computeStreak(next).current === 3, String(computeStreak(next).current));
+  const again = structuredClone(next); again.exercises.push({ ...T, id: "q", day: rest, order: 9, name: "Row" }); noteNewDays(next, again);
+  ok("เพิ่มท่าในวันที่ฝึกอยู่แล้ว ไม่รีเซ็ตวันเริ่ม", again.daySince[rest] === next.daySince[rest]);
+}
 console.log(`\n${fail ? "❌" : "✅"} ผ่าน ${pass} · ไม่ผ่าน ${fail}`);
 process.exit(fail ? 1 : 0);

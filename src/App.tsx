@@ -5,7 +5,7 @@ import type { ProgramSeg, TabId } from "./AppContext";
 import { useCloud } from "./lib/useCloud";
 import { cloudReady } from "./lib/cloudConfig";
 import type { Data } from "./lib/store";
-import { DAYS, JS_DAYS, createDefault, dayName, store } from "./lib/store";
+import { DAYS, JS_DAYS, createDefault, dayName, noteNewDays, store } from "./lib/store";
 import { locale, setLang, t } from "./lib/i18n";
 import { appTitle } from "./lib/edition";
 import { setSoundEnabled } from "./lib/sound";
@@ -121,6 +121,7 @@ export default function App() {
     setData((cur) => {
       const next = structuredClone(cur);
       fn(next);
+      noteNewDays(cur, next);
       return next;
     });
   }, []);

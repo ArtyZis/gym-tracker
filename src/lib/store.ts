@@ -198,6 +198,9 @@ export interface Data {
   nutritionLog?: NutritionDay[];
   // ภาระแรกของวัน ("HH:MM" เช่นเข้าเรียน 08:00) — ใช้คำนวณเวลาที่ควรเข้านอนคืนก่อนหน้า
   dayFirstCommitment?: Partial<Record<DayKey, string>>;
+  // วันที่ (YYYY-MM-DD) ที่ช่องวันนั้นเปลี่ยนจากวันพักเป็นวันฝึก — ไม่มี = เป็นวันฝึกมาตลอด
+  // สตรีคใช้กันไม่ให้ย้อนไปนับวันพักเก่าว่า "ขาดฝึก" (เคยทำสตรีค 35 เหลือ 4 แค่เพิ่มวันอาทิตย์)
+  daySince?: Partial<Record<DayKey, string>>;
   // โน้ตประจำวัน — key = วันที่ (YYYY-MM-DD) ผูกกับวันจริงไม่ใช่ช่องวัน
   // จึงย้อนดูได้ถูกต้องทั้งโหมดสัปดาห์และโหมดรอบ และไม่เพี้ยนเวลาย้าย/สลับวัน
   dayNotes?: Record<string, string>;
@@ -505,6 +508,8 @@ export function normalizeData(d: any): Data | null {
   else d.sleepLog = d.sleepLog.filter((s: any) => isObj(s) && typeof s.date === "string" && typeof s.hours === "number");
   if (!Array.isArray(d.nutritionLog)) d.nutritionLog = undefined;
   else d.nutritionLog = d.nutritionLog.filter((n: any) => isObj(n) && typeof n.date === "string" && typeof n.hit === "boolean");
+  if (d.daySince !== undefined && !isObj(d.daySince)) d.daySince = undefined;
+  else if (d.daySince) for (const k of Object.keys(d.daySince)) if (typeof d.daySince[k] !== "string") delete d.daySince[k];
   if (d.dayFirstCommitment !== undefined && !isObj(d.dayFirstCommitment)) d.dayFirstCommitment = undefined;
   else if (d.dayFirstCommitment)
     for (const k of Object.keys(d.dayFirstCommitment)) if (typeof d.dayFirstCommitment[k] !== "string") delete d.dayFirstCommitment[k];
@@ -652,6 +657,7 @@ export function applyTransfer(d: Data, incoming: Data): void {
   d.constraints = incoming.constraints;
   d.dayEquip = incoming.dayEquip;
   d.dayWindows = incoming.dayWindows;
+  d.daySince = incoming.daySince;
   if (incoming.dayFirstCommitment) d.dayFirstCommitment = incoming.dayFirstCommitment;
   // swaps เป็นของชั่วคราวรายวัน ไม่ย้ายข้ามเครื่อง
 }
@@ -689,6 +695,14 @@ export const store = {
 
 export const exercisesForDay = (data: Data, day: DayKey): Exercise[] =>
   data.exercises.filter((e) => e.day === day).sort((a, b) => (a.order || 0) - (b.order || 0));
+
+/** เรียกหลังแก้ข้อมูลทุกครั้ง — จดว่าช่องวันไหนเพิ่งกลายเป็นวันฝึก (ดู daySince) */
+export function noteNewDays(before: Data, after: Data): void {
+  if (before.exercises === after.exercises) return;
+  const had = new Set(before.exercises.map((e) => e.day));
+  for (const day of new Set(after.exercises.map((e) => e.day)))
+    if (!had.has(day)) after.daySince = { ...after.daySince, [day]: todayStr() };
+}
 
 export function repTargetText(ex: Exercise): string {
   return ex.type === "time"

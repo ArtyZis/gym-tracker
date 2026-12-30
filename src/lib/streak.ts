@@ -112,7 +112,12 @@ export function computeStreak(data: Data): StreakInfo {
   // ถ้ายังใช้ JS_DAYS จะได้ช่องผิด แล้ว "วันที่มีตารางแต่ไม่ฝึก" จะตัดสตรีคมั่ว
   const slotOf = (d: Date): DayKey =>
     isLoop(data) ? slotForDate(data, dateKey(d)) : (JS_DAYS[d.getDay()] as DayKey);
-  const scheduled = (d: Date) => exercisesForDay(data, slotOf(d)).length > 0;
+  const scheduled = (d: Date) => {
+    const slot = slotOf(d);
+    const since = data.daySince?.[slot];
+    // วันที่เพิ่งเพิ่มเข้าตารางก็ยังไม่นับว่าขาด — เพิ่มตอนดึกแล้วไม่ได้ฝึกคืนนั้นไม่ใช่ความผิด
+    return exercisesForDay(data, slot).length > 0 && (!since || dateKey(d) > since);
+  };
   const trained = scheduledSetsPerDay(data, slotOf);
 
   const dates = [...trained.keys()].sort();
