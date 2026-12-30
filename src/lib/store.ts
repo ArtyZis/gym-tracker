@@ -898,6 +898,32 @@ function rememberExName(d: Data, id: string, target: SwapTarget) {
   d.exNames[id] = { name: target.name, unit: target.unit };
 }
 
+/**
+ * เพิ่มท่าเข้าตารางถาวร — คนละเรื่องกับ addExtra ที่หายไปเมื่อข้ามวัน
+ * ปุ่ม "เพิ่มท่าแรก" ของคนใหม่เคยใช้ addExtra วันรุ่งขึ้นแอปจึงกลับไปว่างเปล่า
+ */
+export function addToProgram(d: Data, target: SwapTarget, day: DayKey): boolean {
+  const same = exercisesForDay(d, day);
+  if (same.some((e) => normName(e.name) === normName(target.name))) return false;
+  const ex: Exercise = {
+    id: uid(),
+    name: target.name,
+    day,
+    type: target.type,
+    sets: target.sets,
+    rmin: target.rmin,
+    rmax: target.rmax,
+    inc: target.inc,
+    unit: target.unit,
+    machine: target.machine,
+    amrap: target.amrap,
+    order: same.reduce((m, e) => Math.max(m, (e.order ?? 0) + 1), 0),
+  };
+  d.exercises.push(ex);
+  restoreHistory(d, ex);
+  return true;
+}
+
 export function removeExtra(d: Data, name: string) {
   if (d.swaps?.date === todayStr() && d.swaps.extras)
     d.swaps.extras = d.swaps.extras.filter((t) => normName(t.name) !== normName(name));

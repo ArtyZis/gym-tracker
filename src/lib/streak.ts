@@ -41,15 +41,19 @@ function scheduledSetsPerDay(data: Data, slotOf: (d: Date) => DayKey): Map<strin
   const dayOfEx = new Map(data.exercises.map((e) => [e.id, e.day]));
   const map = new Map<string, number>();
   for (const [exId, sessions] of Object.entries(data.history)) {
+    // ท่าที่สลับมาแทน (origId~ชื่อ) และท่าที่เพิ่มเฉพาะวัน (x~ชื่อ) กดได้เฉพาะในตารางของ "วันนั้น"
+    // จึงเป็นการฝึกของวันนั้นแน่นอน เดิมหาไม่เจอใน exercises แล้วถูกข้าม —
+    // คนที่ยิมไม่ว่างจนต้องสลับทุกท่า ฝึกครบแต่สตรีคขาด
+    const todayOnly = exId.includes("~");
     const exDay = dayOfEx.get(exId);
-    if (!exDay) continue; // ท่าถูกลบไปแล้ว — ไม่รู้ว่าเคยอยู่วันไหน ไม่เอามานับสตรีค
+    if (!exDay && !todayOnly) continue; // ท่าถูกลบไปแล้ว — ไม่รู้ว่าเคยอยู่วันไหน ไม่เอามานับสตรีค
     for (const s of sessions) {
       const n = s.sets.filter(Boolean).length;
       if (!n) continue;
       const t = Date.parse(s.date + "T00:00:00");
       if (!Number.isFinite(t)) continue;
       // ท่าต้องเป็นของวันนั้นจริง หรือเป็นวันที่ดึงมาชดเชยในวันนั้น — ไม่งั้นคือติ๊กข้ามวัน
-      if (slotOf(new Date(t)) !== exDay && !makeupSlots(data, s.date).includes(exDay)) continue;
+      if (exDay && slotOf(new Date(t)) !== exDay && !makeupSlots(data, s.date).includes(exDay)) continue;
       map.set(s.date, (map.get(s.date) || 0) + n);
     }
   }

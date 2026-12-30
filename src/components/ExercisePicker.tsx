@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { equipName, muscleName } from "../lib/muscles";
 import { useApp } from "../AppContext";
-import type { EffectiveExercise, SwapTarget } from "../lib/store";
-import { addExtra, clearSwap, dayName, normName, removeExtra, setSwap } from "../lib/store";
+import type { DayKey, EffectiveExercise, SwapTarget } from "../lib/store";
+import { addExtra, addToProgram, clearSwap, dayName, normName, removeExtra, setSwap } from "../lib/store";
 import { muscleMap } from "../lib/analyzer";
 import { slotName } from "../lib/loop";
 import { incFor, isMachineEx, searchExercises, subName, tierOf, tipOf, unitFor } from "../lib/exerciseDB";
@@ -20,9 +20,13 @@ interface Option extends SwapTarget {
 export default function ExercisePicker({
   mode,
   ex,
+  day,
   onClose,
 }: {
-  mode: "swap" | "extra";
+  /** swap = แทนท่าเดิมวันนี้ · extra = เพิ่มเฉพาะวันนี้ · program = เพิ่มเข้าตารางถาวร */
+  mode: "swap" | "extra" | "program";
+  /** วันที่จะเพิ่มเข้า — ใช้กับ mode program เท่านั้น */
+  day?: DayKey;
   ex?: EffectiveExercise;
   onClose: () => void;
 }) {
@@ -87,6 +91,16 @@ export default function ExercisePicker({
 
   function pick(picked: SwapTarget) {
     const target: SwapTarget = { ...picked, sets: ex && mode === "swap" ? ex.sets : picked.sets };
+    if (mode === "program" && day) {
+      const dup = data.exercises.some((e) => e.day === day && normName(e.name) === normName(target.name));
+      if (dup) {
+        toast(t(`${picked.name} อยู่ในวันนี้แล้ว`, `${picked.name} is already on this day`));
+        return;
+      }
+      update((d) => void addToProgram(d, target, day));
+      toast(t(`เพิ่ม ${picked.name} เข้าตารางแล้ว`, `Added ${picked.name} to your program`));
+      return; // ไม่ปิด — สร้างตารางคือเพิ่มหลายท่าติดกัน ปิดทุกครั้งต้องกดเปิดใหม่ทุกท่า
+    }
     update((d) => (mode === "swap" && ex ? setSwap(d, ex.origId, target) : addExtra(d, target)));
     toast(
       mode === "swap"
@@ -100,7 +114,11 @@ export default function ExercisePicker({
     <div className="glass-inset p-3 mb-3 rise">
       <div className="flex items-center justify-between mb-2">
         <div className="font-mono2 text-[9px] uppercase tracking-[.18em]" style={{ color: "var(--cyan-dim)" }}>
-          {mode === "swap" ? t("เปลี่ยนท่าเฉพาะวันนี้", "Swap for today only") : t("เพิ่มท่าเข้าวันนี้", "Add to today")}
+          {mode === "swap"
+            ? t("เปลี่ยนท่าเฉพาะวันนี้", "Swap for today only")
+            : mode === "program" && day
+              ? t(`เพิ่มเข้าตาราง${slotName(data, day)}`, `Add to ${slotName(data, day)}`)
+              : t("เพิ่มท่าเฉพาะวันนี้", "Add for today only")}
         </div>
         <button className="font-mono2 text-[10px]" style={{ color: "var(--dim)" }} onClick={onClose}>
           {t("ปิด ✕", "Close ✕")}
@@ -112,6 +130,8 @@ export default function ExercisePicker({
             {t("แทน", "Replaces")} <b style={{ color: "var(--ink)" }}>{ex?.name}</b>{" "}
             {t("เฉพาะวันนี้ — พรุ่งนี้กลับไปใช้ท่าเดิมเอง", "for today only — tomorrow it's back to normal")}
           </>
+        ) : mode === "program" ? (
+          <>{t("เลือกได้หลายท่าติดกัน ท่าจะอยู่ในตารางทุกสัปดาห์ — เสร็จแล้วกดปิด", "Pick as many as you like — they stay in your program every week. Close when done.")}</>
         ) : (
           <>{t("เลือกจากคลังท่าหรือท่าในโปรแกรม — เพิ่มเฉพาะวันนี้ พรุ่งนี้หายไปเอง", "Pick from the library or your own program — today only, gone tomorrow")}</>
         )}

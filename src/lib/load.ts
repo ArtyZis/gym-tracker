@@ -29,6 +29,8 @@ export const SPIKE_RATIO = 1.3;
 export const BUILD_WEEKS_BEFORE_DELOAD = 4;
 /** สัปดาห์เบาควรอยู่ราวๆ กี่ส่วนของปกติ */
 export const DELOAD_RATIO = 0.6;
+/** ต่ำกว่าสัปดาห์ก่อนหน้าเกินเท่านี้ = นับเป็นสัปดาห์เบา */
+export const LIGHT_RATIO = 0.85;
 
 // วันจันทร์ของสัปดาห์ที่วันนั้นอยู่ — คำนวณด้วยเวลาท้องถิ่นล้วน
 // (ห้ามใช้ toISOString ที่นี่ มันเป็น UTC แล้วคนฝึกดึกจะถูกนับผิดสัปดาห์ · ดู test-localdate)
@@ -95,20 +97,25 @@ export function loadStatus(data: Data, today = new Date()): LoadStatus {
 
   const cur = done[done.length - 1];
   const prev = done[done.length - 2];
-  const pct = prev.sets > 0 ? Math.round(((cur.sets - prev.sets) / prev.sets) * 100) : 0;
+  // สัปดาห์ก่อนเป็นสัปดาห์เบา -> เทียบกับสัปดาห์ก่อนหน้านั้นแทน
+  // ไม่งั้นคนที่ทำตามคำแนะนำให้พัก (128 -> 77) แล้วกลับมา 128 จะโดนเตือนว่า "ไต่ขึ้น 66%"
+  const before = done[done.length - 3];
+  const wasLight = !!before && prev.sets < before.sets * LIGHT_RATIO;
+  const base = wasLight ? before.sets : prev.sets;
+  const pct = base > 0 ? Math.round(((cur.sets - base) / base) * 100) : 0;
 
-  if (prev.sets > 0 && cur.sets >= prev.sets * SPIKE_RATIO) return { kind: "spike", sets: cur.sets, prev: prev.sets, pct };
+  if (base > 0 && cur.sets >= base * SPIKE_RATIO) return { kind: "spike", sets: cur.sets, prev: base, pct };
 
   // นับถอยหลังว่าดันติดกันกี่สัปดาห์โดยไม่มีสัปดาห์เบาคั่น
   // "สัปดาห์เบา" = ต่ำกว่าสัปดาห์ก่อนหน้าอย่างชัดเจน (< 85%) ไม่ใช่แค่ขยับลงนิดเดียว
   let building = 1;
   for (let i = done.length - 1; i > 0; i--) {
-    if (done[i].sets < done[i - 1].sets * 0.85) break;
+    if (done[i].sets < done[i - 1].sets * LIGHT_RATIO) break;
     building++;
   }
   if (building >= BUILD_WEEKS_BEFORE_DELOAD)
     return { kind: "deloadDue", weeks: building, sets: cur.sets, suggest: Math.round(cur.sets * DELOAD_RATIO) };
 
-  if (pct > 5) return { kind: "building", sets: cur.sets, prev: prev.sets, pct };
+  if (pct > 5) return { kind: "building", sets: cur.sets, prev: base, pct };
   return { kind: "steady", sets: cur.sets };
 }

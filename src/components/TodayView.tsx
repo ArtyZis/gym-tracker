@@ -64,7 +64,7 @@ export default function TodayView() {
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [restSec, setRestSec] = useState(data.settings.restDefault ?? 90);
   const [swapFor, setSwapFor] = useState<string | null>(null); // id ท่าที่กำลังเลือกเปลี่ยน
-  const [addingExtra, setAddingExtra] = useState(false); // กำลังเพิ่มท่าเข้าวันนี้
+  const [adding, setAdding] = useState<"extra" | "program" | null>(null); // extra = เฉพาะวันนี้ · program = ถาวร
   const [pickMakeup, setPickMakeup] = useState(false); // กำลังเลือกวันที่จะดึงมาชดเชย
 
   // แอปยังว่างทั้งใบ (ไม่ใช่แค่วันนี้ว่าง) — ใช้แยก "วันพัก" ออกจาก "ยังไม่ได้ตั้งค่า"
@@ -263,7 +263,7 @@ export default function TodayView() {
           title: "COMPLETE",
           lines: [
             { label: t("วัน", "Day"), value: label || slotName(data, day) },
-            { label: t("ท่าทั้งหมด", "Exercises"), value: exText(exs.length) },
+            { label: t("ท่าทั้งหมด", "Exercises"), value: exText(counted.length) },
             { label: t("เซตที่ทำ", "Sets done"), value: setsText(totalSets), good: true },
             ...(volume > 0 ? [{ label: t("ยกรวม", "Total volume"), value: `${volume.toLocaleString()} kg` }] : []),
           ],
@@ -312,7 +312,7 @@ export default function TodayView() {
             {blankApp
               ? t("ตั้งค่าครั้งเดียว ใช้ได้ตลอด", "Set it up once, use it forever")
               : exs.length
-                ? `${exText(exs.length)} · ${setsText(totalSets)}`
+                ? `${exText(counted.length)} · ${setsText(totalSets)}`
                 : t("พักฟื้นกล้ามเนื้อ", "Muscle recovery")}
           </p>
 
@@ -384,7 +384,9 @@ export default function TodayView() {
         {activeDays(data).map((d) => {
           const dayExs = exercisesForDay(data, d);
           const has = dayExs.length > 0;
-          const complete = has && dayExs.every(isDone);
+          const isTodayCell = d === todaySlot(data);
+          const cellExs = isTodayCell ? effectiveExercisesForDay(data, d, true).filter((e) => !skippedToday(data).includes(e.id)) : dayExs;
+          const complete = has && cellExs.length > 0 && cellExs.every(isDone);
           const selected = d === day;
           return (
             <button
@@ -445,7 +447,7 @@ export default function TodayView() {
               )}
             </p>
             <div className="flex flex-col gap-2 mt-3.5">
-              <button className="btn-cy w-full !py-2.5 !text-[12.5px]" onClick={() => setAddingExtra(true)}>
+              <button className="btn-cy w-full !py-2.5 !text-[12.5px]" onClick={() => setAdding("program")}>
                 {t("เพิ่มท่าแรกจากคลัง 185 ท่า", "Add your first exercise (185 in the library)")}
               </button>
               <button className="btn-gh w-full !py-2.5 !text-[12px]" onClick={() => goTab("manage")}>
@@ -485,9 +487,10 @@ export default function TodayView() {
       {/* ท่าที่กำลังเล่น = ท่าแรกที่ยังทำไม่ครบ — เน้นไว้ให้รู้ทันทีว่าอยู่ตรงไหน ไม่ต้องไล่หา */}
       {exs.map((ex) => {
         const cnt = doneCount(ex.id);
-        const isCurrent = !allDone && exs.find((e) => doneCount(e.id) < e.sets)?.id === ex.id;
+        const isCurrent = !allDone && counted.find((e) => doneCount(e.id) < e.sets)?.id === ex.id;
         const complete = cnt >= ex.sets;
-        const open = openId === ex.id;
+        const skippedNow = isSkipped(ex.id);
+        const open = openId === ex.id && !skippedNow; // ท่าที่ข้ามต้องกดเอากลับก่อนถึงจะติ๊กได้
         const target = suggestTarget(data, ex);
         const firstWeight = draftFor(ex, 0).weight;
         const warmup = premium && open && ex.type === "weight" ? warmupRamp(ex, firstWeight) : [];
@@ -620,7 +623,7 @@ export default function TodayView() {
                   onClick={() => {
                     setOpenId(ex.id);
                     setSwapFor(swapFor === ex.id ? null : ex.id);
-                    setAddingExtra(false);
+                    setAdding(null);
                   }}
                 >
                   ⇄
@@ -828,10 +831,11 @@ export default function TodayView() {
       {/* เครื่องคิดแผ่น — ต้องอยู่หน้านี้เพราะใช้ตอนยืนหน้าแร็ค ไม่ใช่ตอนนั่งตั้งค่า */}
       {isToday && exs.length > 0 && <PlateCard />}
 
+      {/* แอปว่างยังไม่มีวันไหนให้ชดเชย */}
       {/* ชดเชยวันที่ข้าม — ดึง "ทั้งตาราง" ของวันอื่นมาเล่นวันนี้
           ต่างจากการเพิ่มท่าทีละท่าตรงที่ระบบรู้ว่ากำลังชดเชยวันไหนอยู่
           พอเล่นครบทุกท่าของวันนั้น สตรีคที่ขาดเพราะข้ามวันนั้นจะกลับมาต่อ */}
-      {isToday && (
+      {isToday && !blankApp && (
         <div className="mb-2.5">
           {mkSlots.length > 0 && (
             <div className="flex flex-wrap gap-1.5 mb-2">
@@ -903,7 +907,7 @@ export default function TodayView() {
               className="btn-gh w-full !py-2.5 !text-[12px]"
               onClick={() => {
                 setPickMakeup(true);
-                setAddingExtra(false);
+                setAdding(null);
                 setSwapFor(null);
               }}
             >
@@ -914,20 +918,34 @@ export default function TodayView() {
       )}
 
       {/* เพิ่มท่าเข้าวันนี้ชั่วคราว — เช่น ดึงท่าขาจากวันขามาเล่นเพิ่ม */}
-      {isToday &&
-        (addingExtra ? (
-          <ExercisePicker mode="extra" onClose={() => setAddingExtra(false)} />
-        ) : (
-          <button
-            className="btn-gh w-full !py-2.5 !text-[12px] mt-1"
-            onClick={() => {
-              setAddingExtra(true);
-              setSwapFor(null);
-            }}
-          >
-            {t("+ เพิ่มท่าเข้าวันนี้ (ชั่วคราว)", "+ Add an exercise to today (temporary)")}
-          </button>
-        ))}
+      {adding ? (
+        <ExercisePicker mode={adding} day={day} onClose={() => setAdding(null)} />
+      ) : (
+        !blankApp && (
+          <div className="flex gap-2 mt-1">
+            <button
+              className="btn-gh flex-1 !py-2.5 !text-[12px]"
+              onClick={() => {
+                setAdding("program");
+                setSwapFor(null);
+              }}
+            >
+              {t("+ เพิ่มเข้าตาราง", "+ Add to program")}
+            </button>
+            {isToday && (
+              <button
+                className="btn-gh flex-1 !py-2.5 !text-[12px]"
+                onClick={() => {
+                  setAdding("extra");
+                  setSwapFor(null);
+                }}
+              >
+                {t("+ เฉพาะวันนี้", "+ Today only")}
+              </button>
+            )}
+          </div>
+        )
+      )}
     </div>
   );
 }
