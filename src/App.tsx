@@ -7,6 +7,7 @@ import { cloudReady } from "./lib/cloudConfig";
 import type { Data } from "./lib/store";
 import { createDefault, noteNewDays, store } from "./lib/store";
 import { setLang, t } from "./lib/i18n";
+import { takeInviteFromUrl } from "./lib/invite";
 import { appTitle } from "./lib/edition";
 import { setSoundEnabled } from "./lib/sound";
 import { resolveAccent } from "./lib/accent";
@@ -68,7 +69,8 @@ interface Toast {
 
 export default function App() {
   const [data, setData] = useState<Data>(() => store.load() ?? createDefault());
-  const [tab, setTab] = useState<TabId>("today");
+  // เปิดมาจากลิงก์ชวน = พาไปแท็บเพื่อนเลย ชื่อคนชวนกรอกรออยู่แล้ว
+  const [tab, setTab] = useState<TabId>(() => (takeInviteFromUrl() && cloudReady ? "friends" : "today"));
   const [seg, setSeg] = useState<Seg | undefined>(undefined);
   const [wiggle, setWiggle] = useState(false);
   const [guideFor, setGuideFor] = useState<string | null>(null);

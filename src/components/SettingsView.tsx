@@ -11,6 +11,7 @@ import { computeStreak } from "../lib/streak";
 import { daysText, t } from "../lib/i18n";
 import { Beetle } from "./Brand";
 import { InstallCard } from "./InstallPrompt";
+import ShareAppCard from "./ShareAppCard";
 import UpgradeCard from "./UpgradeCard";
 import { Kicker, ToggleRow } from "./ui";
 
@@ -39,6 +40,8 @@ export default function SettingsView() {
       </div>
 
       <AppearanceCard />
+
+      <ShareAppCard />
 
       <InstallCard />
 

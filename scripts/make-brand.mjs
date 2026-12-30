@@ -19,6 +19,11 @@ await png(icon(38, 0.62), 512, "public/icon-512.png");
 await png(icon(0, 0.47), 512, "public/icon-maskable-512.png");
 await png(icon(0, 0.6), 180, "public/apple-touch-icon.png");
 
+// รูปตัวอย่างลิงก์ 1200×630 — ด้วงแบกบาร์แบบเดียวกับหน้าวันนี้ ไม่มีข้อความไทยเพราะ sharp ไม่มีฟอนต์ของแอป
+const plates = [[0, 150], [46, 190], [92, 190]].map(([x, h]) => [1, -1].map((s) => `<rect x="${s > 0 ? 300 + x : -300 - x - 36}" y="${-h / 2}" width="36" height="${h}" rx="7"/>`).join("")).join("");
+const og = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="${LIME}"/><g fill="${BLACK}" transform="translate(600 128)"><rect x="-500" y="-6" width="1000" height="12" rx="6"/>${plates}</g><g transform="translate(600 252) scale(1.32)">${bug(BLACK)}</g><g transform="translate(${600 - 210} 478) scale(${420 / WORDMARK_W})">${word(BLACK)}</g></svg>`;
+await sharp(Buffer.from(og)).png({ palette: true }).toFile("public/og.png");
+
 fs.mkdirSync("brand", { recursive: true });
 const k = 260 / WORDMARK_W;
 const full = (c) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-135 -135 270 405">${bug(c)}<g transform="translate(-130 160) scale(${k})">${word(c)}</g></svg>\n`;

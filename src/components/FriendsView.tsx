@@ -11,8 +11,10 @@ import { buildStats, readStats } from "../lib/social";
 import { LIFT_STANDARDS, rankName } from "../lib/rank";
 import { todayStr } from "../lib/store";
 import { daysText, locale, t } from "../lib/i18n";
+import { clearInvite, pendingInvite } from "../lib/invite";
 import RankEmblem from "./RankEmblem";
 import { Beetle } from "./Brand";
+import { useShareApp } from "./ShareAppCard";
 import { Kicker } from "./ui";
 
 const ERR: Record<CloudErrorCode, () => string> = {
@@ -53,6 +55,7 @@ function AuthCard() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const up = mode === "up";
+  const from = pendingInvite();
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -97,7 +100,7 @@ function AuthCard() {
           <Beetle size={76} />
           <Beetle size={46} color="var(--edge-hi)" />
         </div>
-        <h2 className="font-disp font-bold text-[21px]">{t("ฝึกไปพร้อมเพื่อน", "Train with friends")}</h2>
+        <h2 className="font-disp font-bold text-[21px]">{from ? t(`@${from} ชวนคุณมาฝึกด้วยกัน`, `@${from} wants to train with you`) : t("ฝึกไปพร้อมเพื่อน", "Train with friends")}</h2>
         <p className="text-[13.5px] mt-1.5 leading-relaxed" style={{ color: "var(--mut)" }}>
           {t("ดูแรงค์ สตรีค และสัปดาห์นี้ฝึกไปกี่วัน พร้อมสำรองข้อมูลให้ เปลี่ยนเครื่องแล้วประวัติไม่หาย", "See each other's rank, streak and training week. Your log is backed up too, so a new phone won't lose it.")}
         </p>
@@ -207,27 +210,16 @@ function Numbers({ s }: { s: FriendStats }) {
 }
 
 function MyCard() {
-  const { data, cloud, toast } = useApp();
+  const { data, cloud } = useApp();
+  const { share } = useShareApp();
   const stats = useMemo(() => buildStats(data), [data]);
   const p = cloud.profile;
-
-  async function invite() {
-    const url = location.origin + location.pathname;
-    const text = t(`มาฝึกด้วยกันใน DYNAST แอดฉันด้วยชื่อ ${p!.username}`, `Train with me on DYNAST — add me: ${p!.username}`);
-    try {
-      if (navigator.share) return await navigator.share({ text, url });
-      await navigator.clipboard.writeText(`${text}\n${url}`);
-      toast(t("คัดลอกคำชวนแล้ว", "Invite copied"));
-    } catch (e) {
-      if ((e as Error).name !== "AbortError") toast(t(`บอกเพื่อนว่าชื่อผู้ใช้คือ ${p!.username}`, `Tell friends your username: ${p!.username}`));
-    }
-  }
 
   return (
     <div className="glass p-4 mb-3">
       <PersonRow me name={p?.display_name ?? "…"} handle={p?.username ?? "…"} s={stats} />
       <Numbers s={stats} />
-      <button className="btn-gh w-full !py-2.5 !text-[13px] mt-3" disabled={!p} onClick={() => void invite()}>
+      <button className="btn-gh w-full !py-2.5 !text-[13px] mt-3" disabled={!p} onClick={() => void share()}>
         {t("ชวนเพื่อน", "Invite a friend")}
       </button>
     </div>
@@ -247,7 +239,8 @@ function FriendList() {
   const { toast, cloud } = useApp();
   const [rows, setRows] = useState<FriendRow[] | null>(null);
   const [err, setErr] = useState("");
-  const [name, setName] = useState("");
+  const [name, setName] = useState(() => pendingInvite() ?? "");
+  const [from, setFrom] = useState(pendingInvite);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [sure, setSure] = useState<string | null>(null);
@@ -297,11 +290,15 @@ function FriendList() {
           void act(async () => {
             const res = await requestFriend(name);
             toast(RESULT[res]());
+            if (res !== "too_many") {
+              clearInvite();
+              setFrom(null);
+            }
             if (res === "sent" || res === "accepted") setName("");
           });
         }}
       >
-        <Kicker>{t("เพิ่มเพื่อน", "Add a friend")}</Kicker>
+        <Kicker>{from ? t(`@${from} ชวนคุณ กดเพิ่มได้เลย`, `@${from} invited you. Tap Add.`) : t("เพิ่มเพื่อน", "Add a friend")}</Kicker>
         <div className="flex gap-2">
           <input className="flex-1 min-w-0 px-3.5 py-3 text-[16px]" placeholder={t("ชื่อผู้ใช้ของเพื่อน", "Their username")} aria-label={t("ชื่อผู้ใช้ของเพื่อน", "Their username")} autoCapitalize="none" autoComplete="off" spellCheck={false} maxLength={20} value={name} onChange={(e) => setName(e.target.value)} />
           <button className="btn-cy !px-5 !text-[13.5px]" disabled={busy || !name.trim()}>
