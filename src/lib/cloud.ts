@@ -14,7 +14,7 @@ export interface Session {
   exp: number;
 }
 
-export type CloudErrorCode = "offline" | "signed_out" | "bad_login" | "email_taken" | "weak_password" | "confirm_email" | "rate_limit" | "server";
+export type CloudErrorCode = "offline" | "signed_out" | "bad_login" | "email_taken" | "weak_password" | "confirm_email" | "rate_limit" | "banned" | "server";
 export class CloudError extends Error {
   constructor(public code: CloudErrorCode) {
     super(code);
@@ -120,7 +120,7 @@ async function rpc<T>(fn: string, args: object = {}): Promise<T> {
   if (s.exp - Date.now() < 60_000) s = await refresh(s);
   let r = await call(`/rest/v1/rpc/${fn}`, args, s.access);
   if (r.status === 401) r = await call(`/rest/v1/rpc/${fn}`, args, (await refresh(s)).access);
-  if (!r.ok) throw new CloudError(r.status === 401 ? "signed_out" : "server");
+  if (!r.ok) throw new CloudError(r.status === 401 ? "signed_out" : r.json?.message === "banned" ? "banned" : "server");
   return r.json as T;
 }
 
@@ -140,7 +140,20 @@ export interface FriendRow {
 }
 export type RequestResult = "sent" | "accepted" | "exists" | "not_found" | "self" | "too_many";
 
-export const myProfile = async () => (await rpc<{ username: string; display_name: string }[]>("my_profile"))[0] ?? null;
+export interface MyProfile {
+  username: string;
+  display_name: string;
+  // ไม่มี = ฐานข้อมูลยังเป็น schema รุ่นก่อนมีผู้ดูแล
+  admin?: boolean;
+  banned?: boolean;
+  ban_reason?: string | null;
+  /** ตารางที่ผู้ดูแลปรับให้ รอเจ้าตัวกดรับ */
+  offer?: string | null;
+  offer_note?: string | null;
+}
+export const myProfile = async () => (await rpc<MyProfile[]>("my_profile"))[0] ?? null;
+export const checkIn = (report: object) => rpc<null>("check_in", { p_report: report });
+export const clearOffer = () => rpc<null>("clear_offer");
 export const loadBackup = async () => (await rpc<{ data: string; rev: number }[]>("load_backup"))[0] ?? null;
 export const saveBackup = (data: string, rev: number) => rpc<number | null>("save_backup", { p_data: data, p_rev: rev });
 export const publishStats = (stats: object) => rpc<null>("publish_stats", { p_stats: stats });
@@ -148,6 +161,37 @@ export const listFriends = () => rpc<FriendRow[]>("list_friends");
 export const requestFriend = (username: string) => rpc<RequestResult>("request_friend", { p_username: username });
 export const acceptFriend = (id: string) => rpc<null>("accept_friend", { p_user: id });
 export const removeFriend = (id: string) => rpc<null>("remove_friend", { p_user: id });
+// ── ผู้ดูแล ── เซิร์ฟเวอร์เช็กสิทธิ์ทุกครั้ง คนอื่นเรียกได้แค่คำว่าไม่อนุญาต
+export type UseStatus = "new" | "steady" | "slipping" | "gone" | "banned";
+export interface AdminUserRow {
+  id: string;
+  username: string;
+  display_name: string;
+  joined: string;
+  seen: string | null;
+  days28: number;
+  /** จำนวนวันที่เปิดแอป 8 สัปดาห์ล่าสุด เก่าสุดก่อน */
+  weeks: number[];
+  last_trained: string | null;
+  status: UseStatus;
+}
+export interface AdminUser extends AdminUserRow {
+  ban_reason: string | null;
+  report: unknown;
+  report_at: string | null;
+  backup_at: string | null;
+  offer_at: string | null;
+  days: string[];
+}
+export type AdminOverview = Record<"total" | "week" | UseStatus, number>;
+export const adminOverview = () => rpc<AdminOverview>("admin_overview");
+export const adminUsers = (search: string, status: UseStatus | "") => rpc<AdminUserRow[]>("admin_users", { p_search: search, p_status: status });
+export const adminUser = (id: string) => rpc<AdminUser | null>("admin_user", { p_user: id });
+export const adminBan = (id: string, on: boolean, reason: string) => rpc<null>("admin_ban", { p_user: id, p_on: on, p_reason: reason });
+export const adminRename = (id: string, username: string, display: string) => rpc<"ok" | "taken" | "bad">("admin_rename", { p_user: id, p_username: username, p_display: display });
+export const adminOffer = (id: string, code: string, note: string) => rpc<null>("admin_offer", { p_user: id, p_code: code, p_note: note });
+export const adminHistory = () => rpc<{ at: string; action: string; detail: string; username: string }[]>("admin_history");
+
 export async function deleteAccount(): Promise<void> {
   await rpc<null>("delete_account");
   setSession(null);

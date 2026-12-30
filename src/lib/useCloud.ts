@@ -3,8 +3,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Data } from "./store";
-import { CloudError, deleteAccount, getSession, myProfile, signOut } from "./cloud";
+import { todayStr } from "./store";
+import type { MyProfile } from "./cloud";
+import { CloudError, checkIn, deleteAccount, getSession, myProfile, signOut } from "./cloud";
 import { cloudReady } from "./cloudConfig";
+import { buildReport } from "./report";
 import { belongsToOther, forgetOwner, readMeta, syncOnce } from "./sync";
 
 export type SyncState = "idle" | "syncing" | "ok" | "offline" | "error";
@@ -12,7 +15,7 @@ export type SyncState = "idle" | "syncing" | "ok" | "offline" | "error";
 export interface Cloud {
   /** id บัญชีที่ login อยู่ · null = ยังไม่ login */
   uid: string | null;
-  profile: { username: string; display_name: string } | null;
+  profile: MyProfile | null;
   state: SyncState;
   lastAt: number | null;
   /** ข้อมูลในเครื่องเป็นของบัญชีอื่น รอผู้ใช้เลือกว่าจะเอายังไง */
@@ -37,6 +40,7 @@ export function useCloud(data: Data, setData: (d: Data) => void): Cloud {
   live.current = data;
   const busy = useRef(false);
   const again = useRef(false);
+  const checked = useRef("");
 
   const run = useCallback(
     async (replaceLocal = false): Promise<void> => {
@@ -46,14 +50,24 @@ export function useCloud(data: Data, setData: (d: Data) => void): Cloud {
         again.current = true;
         return;
       }
-      if (!replaceLocal && belongsToOther(s.uid, live.current)) {
-        setConflict(true);
-        return;
-      }
       busy.current = true;
       setState("syncing");
-      let seen = live.current;
       try {
+        const me = await myProfile();
+        if (getSession()?.uid !== s.uid) return;
+        setProfile(me);
+        // บัญชีผู้ดูแลไม่ซิงก์เลย — ไม่งั้น login ในมือถือที่ใช้ฝึก จะต้องเลือกว่าเอาข้อมูลของบัญชีไหน แล้วเผลอทับผลฝึกตัวเอง
+        if (me?.admin || me?.banned) {
+          setConflict(false);
+          setState("idle");
+          return;
+        }
+        if (!replaceLocal && belongsToOther(s.uid, live.current)) {
+          setConflict(true);
+          setState("idle");
+          return;
+        }
+        let seen = live.current;
         await syncOnce(
           s.uid,
           seen,
@@ -72,9 +86,16 @@ export function useCloud(data: Data, setData: (d: Data) => void): Cloud {
         );
         setState("ok");
         setLastAt(readMeta()?.at ?? null);
+        // บอกว่าวันนี้เปิดแอป — พลาดก็ไม่เป็นไร การสำรองข้อมูลสำเร็จไปแล้ว ห้ามขึ้นว่าผิดพลาด
+        const report = buildReport(live.current);
+        const print = todayStr() + JSON.stringify(report);
+        if (print !== checked.current) checkIn(report).then(() => (checked.current = print), () => {});
       } catch (e) {
         const code = e instanceof CloudError ? e.code : "server";
-        if (code === "signed_out") setUid(null);
+        if (code === "signed_out") {
+          setUid(null);
+          setProfile(null);
+        }
         setState(code === "offline" ? "offline" : "error");
       } finally {
         busy.current = false;
@@ -91,8 +112,10 @@ export function useCloud(data: Data, setData: (d: Data) => void): Cloud {
   const first = useRef(true);
   useEffect(() => {
     if (!uid) return;
-    const id = window.setTimeout(() => void run(), first.current ? 200 : WAIT);
-    first.current = false;
+    const id = window.setTimeout(() => {
+      first.current = false;
+      void run();
+    }, first.current ? 200 : WAIT);
     return () => window.clearTimeout(id);
   }, [uid, data, run]);
 
@@ -108,18 +131,10 @@ export function useCloud(data: Data, setData: (d: Data) => void): Cloud {
     };
   }, [uid, run]);
 
-  useEffect(() => {
-    setProfile(null);
-    if (!uid) return;
-    let on = true;
-    myProfile().then((p) => on && setProfile(p), () => {});
-    return () => {
-      on = false;
-    };
-  }, [uid, state === "ok"]);
-
   const reset = () => {
     setUid(null);
+    setProfile(null);
+    checked.current = "";
     setConflict(false);
     setState("idle");
     first.current = true;

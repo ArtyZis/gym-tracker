@@ -1,4 +1,4 @@
--- DYNAST ออนไลน์: บัญชี · สำรองข้อมูล · เพื่อน
+-- DYNAST ออนไลน์: บัญชี · สำรองข้อมูล · เพื่อน · ผู้ดูแล
 -- วิธีใช้: Supabase -> SQL Editor -> วางทั้งไฟล์ -> Run (รันซ้ำได้)
 --
 -- หลักความปลอดภัย: ทุกตารางเปิด RLS และ "ไม่มี policy เลย" แอปจึงแตะตารางตรงๆ ไม่ได้
@@ -33,10 +33,80 @@ create table if not exists public.friendships (
 );
 create index if not exists friendships_b on public.friendships (b);
 
+-- ── ของผู้ดูแล ──
+-- ตั้งผู้ดูแลได้จาก SQL Editor เท่านั้น ไม่มีฟังก์ชันไหนเพิ่มให้ได้ (ดู SUPABASE-SETUP.md)
+alter table public.profiles add column if not exists banned_at timestamptz;
+alter table public.profiles add column if not exists ban_reason text;
+
+create table if not exists public.admins (
+  user_id uuid primary key references auth.users (id) on delete cascade
+);
+
+-- วันที่เปิดแอป เก็บแค่ "วันไหน" ไม่เก็บเวลาหรือสิ่งที่กด และลบเองเมื่อเกิน 90 วัน
+create table if not exists public.active_days (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  day date not null,
+  primary key (user_id, day)
+);
+
+-- สิ่งที่ผู้ดูแลเห็น แอปของเจ้าตัวเป็นคนสร้าง (src/lib/report.ts) จึงไม่มีน้ำหนักตัว โน้ต การนอน ตั้งแต่ต้นทาง
+create table if not exists public.reports (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  data jsonb not null check (octet_length(data::text) <= 80000),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.offers (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  code text not null check (octet_length(code) <= 60000),
+  note text not null default '' check (char_length(note) <= 300),
+  sent_at timestamptz not null default now()
+);
+
+create table if not exists public.admin_log (
+  id bigint generated always as identity primary key,
+  admin_id uuid references auth.users (id) on delete set null,
+  target uuid not null references public.profiles (id) on delete cascade,
+  action text not null,
+  detail text not null default '',
+  at timestamptz not null default now()
+);
+create index if not exists admin_log_at on public.admin_log (at desc);
+
 alter table public.profiles enable row level security;
 alter table public.backups enable row level security;
 alter table public.friendships enable row level security;
-revoke all on public.profiles, public.backups, public.friendships from anon, authenticated;
+alter table public.admins enable row level security;
+alter table public.active_days enable row level security;
+alter table public.reports enable row level security;
+alter table public.offers enable row level security;
+alter table public.admin_log enable row level security;
+revoke all on public.profiles, public.backups, public.friendships, public.admins, public.active_days, public.reports, public.offers, public.admin_log
+  from anon, authenticated;
+
+-- ผู้เรียกที่ใช้ระบบออนไลน์ได้ — คนโดนแบนยังอ่านข้อมูลสำรองของตัวเองและลบบัญชีได้ (สองอันนั้นใช้ auth.uid() ตรงๆ)
+-- เพราะแบนคือปิดระบบออนไลน์ ไม่ใช่ยึดประวัติฝึกของเขา
+create or replace function public.me() returns uuid
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if exists (select 1 from public.profiles p where p.id = auth.uid() and p.banned_at is not null) then raise exception 'banned'; end if;
+  return auth.uid();
+end $$;
+
+create or replace function public.is_admin(p_user uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.admins a where a.user_id = p_user)
+$$;
+
+create or replace function public.need_admin() returns void
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if auth.uid() is null or not public.is_admin(auth.uid()) then raise exception 'not admin'; end if;
+end $$;
+
+create or replace function public.today_th() returns date
+language sql stable set search_path = '' as $$ select (now() at time zone 'Asia/Bangkok')::date $$;
 
 -- สมัครแล้วสร้างโปรไฟล์ให้ทันที ชื่อผู้ใช้ซ้ำ/ผิดรูปแบบ = สมัครไม่ผ่านทั้งก้อน ไม่มีบัญชีค้างครึ่งๆ
 create or replace function public.on_signup() returns trigger
@@ -55,9 +125,14 @@ language sql stable security definer set search_path = '' as $$
   select not exists (select 1 from public.profiles where username = lower(p_username))
 $$;
 
-create or replace function public.my_profile() returns table (username text, display_name text)
+-- เพิ่มคอลัมน์ที่คืนด้วย create or replace ไม่ได้ ต้องลบของเดิมก่อน
+drop function if exists public.my_profile();
+create function public.my_profile()
+returns table (username text, display_name text, admin boolean, banned boolean, ban_reason text, offer text, offer_note text)
 language sql stable security definer set search_path = '' as $$
-  select p.username, p.display_name from public.profiles p where p.id = auth.uid()
+  select p.username, p.display_name, public.is_admin(p.id), p.banned_at is not null, p.ban_reason, o.code, o.note
+  from public.profiles p left join public.offers o on o.user_id = p.id
+  where p.id = auth.uid()
 $$;
 
 create or replace function public.load_backup() returns table (data text, rev integer)
@@ -70,7 +145,7 @@ create or replace function public.save_backup(p_data text, p_rev integer) return
 language plpgsql security definer set search_path = '' as $$
 declare v integer;
 begin
-  if auth.uid() is null then raise exception 'not signed in'; end if;
+  perform public.me();
   if p_rev = 0 then
     insert into public.backups (user_id, data) values (auth.uid(), p_data)
     on conflict (user_id) do nothing returning rev into v;
@@ -84,10 +159,26 @@ end $$;
 create or replace function public.publish_stats(p_stats jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  if auth.uid() is null then raise exception 'not signed in'; end if;
+  perform public.me();
   if octet_length(p_stats::text) > 4000 then raise exception 'stats too large'; end if;
   update public.profiles set stats = p_stats, stats_at = now() where id = auth.uid();
 end $$;
+
+-- แอปเรียกวันละครั้งตอนเปิด และเมื่อผลฝึกเปลี่ยน
+create or replace function public.check_in(p_report jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v uuid := public.me();
+begin
+  insert into public.active_days (user_id, day) values (v, public.today_th()) on conflict do nothing;
+  delete from public.active_days where user_id = v and day < public.today_th() - 90;
+  insert into public.reports (user_id, data) values (v, p_report)
+  on conflict (user_id) do update set data = excluded.data, updated_at = now();
+end $$;
+
+create or replace function public.clear_offer() returns void
+language sql security definer set search_path = '' as $$
+  delete from public.offers where user_id = auth.uid()
+$$;
 
 -- ความก้าวหน้าเห็นได้เฉพาะคนที่ตอบรับเป็นเพื่อนแล้ว คำขอที่ค้างอยู่เห็นแค่ชื่อ
 create or replace function public.list_friends()
@@ -99,15 +190,14 @@ language sql stable security definer set search_path = '' as $$
          case when f.accepted then p.stats_at end
   from public.friendships f
   join public.profiles p on p.id = case when f.a = auth.uid() then f.b else f.a end
-  where auth.uid() in (f.a, f.b)
+  where public.me() in (f.a, f.b) and p.banned_at is null
 $$;
 
 create or replace function public.request_friend(p_username text) returns text
 language plpgsql security definer set search_path = '' as $$
-declare me uuid := auth.uid(); them uuid; rel public.friendships;
+declare me uuid := public.me(); them uuid; rel public.friendships;
 begin
-  if me is null then raise exception 'not signed in'; end if;
-  select p.id into them from public.profiles p where p.username = lower(trim(p_username));
+  select p.id into them from public.profiles p where p.username = lower(trim(p_username)) and p.banned_at is null;
   if them is null then return 'not_found'; end if;
   if them = me then return 'self'; end if;
   select * into rel from public.friendships f where f.a = least(me, them) and f.b = greatest(me, them);
@@ -125,7 +215,7 @@ end $$;
 create or replace function public.accept_friend(p_user uuid) returns void
 language sql security definer set search_path = '' as $$
   update public.friendships set accepted = true
-  where a = least(auth.uid(), p_user) and b = greatest(auth.uid(), p_user) and requested_by = p_user
+  where a = least(public.me(), p_user) and b = greatest(public.me(), p_user) and requested_by = p_user
 $$;
 
 create or replace function public.remove_friend(p_user uuid) returns void
@@ -139,7 +229,129 @@ language sql security definer set search_path = '' as $$
   delete from auth.users where id = auth.uid()
 $$;
 
+-- ══ หน้าผู้ดูแล ══ ทุกตัวต้องเริ่มด้วย need_admin() — ซ่อนปุ่มในแอปไม่ใช่การป้องกัน
+
+-- สถานะการใช้ นับจากวันที่เปิดแอป (weeks = 8 สัปดาห์ล่าสุด เก่าสุดก่อน แต่ละช่องคือจำนวนวันที่เปิด)
+--   new = สมัครไม่ถึง 2 สัปดาห์ · steady = เปิดอย่างน้อย 3 ใน 4 สัปดาห์ล่าสุด และไม่หายเกิน 7 วัน
+--   slipping = ยังเปิดอยู่แต่ห่าง หรือ 2 สัปดาห์นี้เปิดไม่ถึงครึ่งของ 2 สัปดาห์ก่อน (คนกำลังจะเลิก) · gone = ไม่เปิดเกิน 14 วัน
+create or replace function public.admin_rows()
+returns table (id uuid, username text, display_name text, joined date, seen date, days28 integer, weeks integer[], last_trained text, status text)
+language sql stable security definer set search_path = '' as $$
+  with a as (
+    select d.user_id, max(d.day) as seen,
+      count(*) filter (where public.today_th() - d.day < 28)::int as days28,
+      count(*) filter (where public.today_th() - d.day < 14)::int as days14,
+      count(distinct (public.today_th() - d.day) / 7) filter (where public.today_th() - d.day < 28) as wk4
+    from public.active_days d group by d.user_id
+  ), w as (
+    select g.user_id, array_agg(g.n order by g.k desc) as weeks from (
+      select u.user_id, k, (select count(*)::int from public.active_days d where d.user_id = u.user_id and (public.today_th() - d.day) / 7 = k) as n
+      from a u cross join generate_series(0, 7) k
+    ) g group by g.user_id
+  ), r as (
+    select p.*, (u.created_at at time zone 'Asia/Bangkok')::date as joined, a.seen, a.days28, a.days14, a.wk4, w.weeks
+    from public.profiles p join auth.users u on u.id = p.id
+    left join a on a.user_id = p.id left join w on w.user_id = p.id
+    where not public.is_admin(p.id)
+  )
+  select r.id, r.username, r.display_name, r.joined, r.seen, coalesce(r.days28, 0), coalesce(r.weeks, array[0,0,0,0,0,0,0,0]), r.stats ->> 'last',
+    case
+      when r.banned_at is not null then 'banned'
+      when public.today_th() - r.joined < 14 then 'new'
+      when r.seen is null or public.today_th() - r.seen > 14 then 'gone'
+      when r.days28 - r.days14 >= 4 and r.days14 * 2 <= r.days28 - r.days14 then 'slipping'
+      when r.wk4 >= 3 and public.today_th() - r.seen <= 7 then 'steady'
+      else 'slipping'
+    end
+  from r
+$$;
+
+create or replace function public.admin_overview() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.need_admin();
+  return (select jsonb_build_object('total', count(*), 'week', count(*) filter (where public.today_th() - r.seen < 7),
+    'new', count(*) filter (where r.status = 'new'), 'steady', count(*) filter (where r.status = 'steady'),
+    'slipping', count(*) filter (where r.status = 'slipping'), 'gone', count(*) filter (where r.status = 'gone'),
+    'banned', count(*) filter (where r.status = 'banned')) from public.admin_rows() r);
+end $$;
+
+create or replace function public.admin_users(p_search text, p_status text)
+returns table (id uuid, username text, display_name text, joined date, seen date, days28 integer, weeks integer[], last_trained text, status text)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.need_admin();
+  return query select * from public.admin_rows() r
+    where (coalesce(p_status, '') = '' or r.status = p_status)
+      and (coalesce(trim(p_search), '') = '' or strpos(lower(r.username || ' ' || r.display_name), lower(trim(p_search))) > 0)
+    order by r.seen desc nulls last, r.username limit 100;
+end $$;
+
+-- เปิดดูใครต้องมีบันทึก (คนเดิมภายในหนึ่งชั่วโมงนับเป็นครั้งเดียว)
+create or replace function public.admin_user(p_user uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare v jsonb;
+begin
+  perform public.need_admin();
+  select to_jsonb(r) || jsonb_build_object('ban_reason', p.ban_reason, 'banned_at', p.banned_at, 'stats', p.stats,
+      'report', rp.data, 'report_at', rp.updated_at, 'backup_at', b.updated_at, 'offer_at', o.sent_at,
+      'days', (select coalesce(jsonb_agg(d.day order by d.day), '[]'::jsonb) from public.active_days d where d.user_id = p.id))
+    into v
+  from public.admin_rows() r join public.profiles p on p.id = r.id
+  left join public.reports rp on rp.user_id = r.id left join public.backups b on b.user_id = r.id left join public.offers o on o.user_id = r.id
+  where r.id = p_user;
+  if v is null then return null; end if;
+  if not exists (select 1 from public.admin_log l where l.admin_id = auth.uid() and l.target = p_user and l.action = 'view' and l.at > now() - interval '1 hour') then
+    insert into public.admin_log (admin_id, target, action) values (auth.uid(), p_user, 'view');
+  end if;
+  return v;
+end $$;
+
+create or replace function public.admin_ban(p_user uuid, p_on boolean, p_reason text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.need_admin();
+  if public.is_admin(p_user) then raise exception 'cannot ban admin'; end if;
+  update public.profiles set banned_at = case when p_on then now() end, ban_reason = case when p_on then left(trim(p_reason), 200) end where id = p_user;
+  if not found then raise exception 'no such user'; end if;
+  insert into public.admin_log (admin_id, target, action, detail) values (auth.uid(), p_user, case when p_on then 'ban' else 'unban' end, left(coalesce(trim(p_reason), ''), 200));
+end $$;
+
+create or replace function public.admin_rename(p_user uuid, p_username text, p_display text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare old public.profiles; u text := lower(trim(p_username)); d text := trim(p_display);
+begin
+  perform public.need_admin();
+  select * into old from public.profiles where id = p_user;
+  if old.id is null then raise exception 'no such user'; end if;
+  if u !~ '^[a-z0-9_]{3,20}$' or char_length(d) not between 1 and 30 then return 'bad'; end if;
+  if exists (select 1 from public.profiles p where p.username = u and p.id <> p_user) then return 'taken'; end if;
+  update public.profiles set username = u, display_name = d where id = p_user;
+  insert into public.admin_log (admin_id, target, action, detail) values (auth.uid(), p_user, 'rename', old.username || ' / ' || old.display_name);
+  return 'ok';
+end $$;
+
+-- ไม่แก้ตารางให้ตรงๆ — วางไว้ให้เจ้าตัวกดรับเอง ข้อมูลที่เขากำลังจดอยู่จึงไม่มีทางโดนทับ
+create or replace function public.admin_offer(p_user uuid, p_code text, p_note text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.need_admin();
+  insert into public.offers (user_id, code, note) values (p_user, p_code, coalesce(trim(p_note), ''))
+  on conflict (user_id) do update set code = excluded.code, note = excluded.note, sent_at = now();
+  insert into public.admin_log (admin_id, target, action, detail) values (auth.uid(), p_user, 'offer', left(coalesce(trim(p_note), ''), 200));
+end $$;
+
+create or replace function public.admin_history() returns table (at timestamptz, action text, detail text, username text)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.need_admin();
+  return query select l.at, l.action, l.detail, p.username from public.admin_log l join public.profiles p on p.id = l.target order by l.at desc, l.id desc limit 50;
+end $$;
+
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function public.username_free(text) to anon, authenticated;
 grant execute on function public.my_profile(), public.load_backup(), public.save_backup(text, integer), public.publish_stats(jsonb),
-  public.list_friends(), public.request_friend(text), public.accept_friend(uuid), public.remove_friend(uuid), public.delete_account() to authenticated;
+  public.list_friends(), public.request_friend(text), public.accept_friend(uuid), public.remove_friend(uuid), public.delete_account(),
+  public.check_in(jsonb), public.clear_offer(),
+  public.admin_overview(), public.admin_users(text, text), public.admin_user(uuid), public.admin_ban(uuid, boolean, text),
+  public.admin_rename(uuid, text, text), public.admin_offer(uuid, text, text), public.admin_history() to authenticated;

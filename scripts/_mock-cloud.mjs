@@ -4,6 +4,7 @@
 //        VITE_SUPABASE_URL=http://localhost:5199
 //        VITE_SUPABASE_KEY=local
 //   3) npm run dev
+//   อยากลองหน้าผู้ดูแล เติม --demo ท้ายข้อ 1
 // ข้อมูลอยู่ในหน่วยความจำ ปิดแล้วหาย · รหัสผ่านไม่ได้เข้ารหัส ห้ามใช้จริง
 import fs from "node:fs";
 import http from "node:http";
@@ -12,11 +13,11 @@ import { PGlite } from "@electric-sql/pglite";
 
 const db = await PGlite.create();
 await db.exec(`create role anon nologin; create role authenticated nologin; create schema auth;
-  create table auth.users (id uuid primary key default gen_random_uuid(), email text unique, pw text, raw_user_meta_data jsonb);
+  create table auth.users (id uuid primary key default gen_random_uuid(), email text unique, pw text, raw_user_meta_data jsonb, created_at timestamptz not null default now());
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
   grant usage on schema public, auth to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;`);
 await db.exec(fs.readFileSync("supabase/schema.sql", "utf8"));
-const SCALAR = ["username_free", "save_backup", "publish_stats", "request_friend", "accept_friend", "remove_friend", "delete_account"];
+const SCALAR = ["username_free", "save_backup", "publish_stats", "request_friend", "accept_friend", "remove_friend", "delete_account", "check_in", "clear_offer", "admin_overview", "admin_user", "admin_ban", "admin_rename", "admin_offer"];
 const access = new Map(), refresh = new Map();
 const grant = (id) => {
   const a = crypto.randomUUID(), r = crypto.randomUUID();
@@ -47,7 +48,7 @@ async function handle(path, body, token) {
   const keys = Object.keys(body);
   await db.exec(`select set_config('test.uid','${uid ?? ""}',false); set role ${uid ? "authenticated" : "anon"}`);
   try {
-    const { rows } = await db.query(`select * from public.${fn}(${keys.map((k, i) => `${k} => $${i + 1}`).join(",")})`, keys.map((k) => (typeof body[k] === "object" ? JSON.stringify(body[k]) : body[k])));
+    const { rows } = await db.query(`select * from public.${fn}(${keys.map((k, i) => `${k} => $${i + 1}`).join(",")})`, keys.map((k) => (typeof body[k] === "object" ? JSON.stringify(body[k]) : body[k])), { parsers: { 1082: (v) => v } }); // วันที่ต้องเป็น YYYY-MM-DD แบบ PostgREST
     if (!SCALAR.includes(fn)) return [200, rows];
     const v = Object.values(rows[0] ?? {})[0];
     return v === "" || v === undefined ? [204] : [200, v];
@@ -55,6 +56,33 @@ async function handle(path, body, token) {
     return [400, { message: e.message }];
   } finally {
     await db.exec("reset role");
+  }
+}
+
+// --demo = มีผู้ดูแลกับผู้ใช้ตัวอย่างให้ลองหน้าผู้ดูแล (ชื่อสมมติทั้งหมด อยู่ในหน่วยความจำของเครื่องนี้)
+if (process.argv.includes("--demo")) {
+  const add = async (username, display_name, joined) =>
+    (await db.query("insert into auth.users (email,pw,raw_user_meta_data,created_at) values ($1,'demo-only',$2, now() - make_interval(days => $3)) returning id", [`${username}@demo.test`, JSON.stringify({ username, display_name }), joined])).rows[0].id;
+  await db.query("insert into admins values ($1)", [await add("demo_admin", "ผู้ดูแล", 90)]);
+  const iso = (n) => new Date(Date.now() + 7 * 36e5 - n * 864e5).toISOString().slice(0, 10);
+  const EX = [["Barbell Bench Press", "mon", 4, 5, 5, 60], ["Incline DB Press", "mon", 3, 8, 10, 20], ["Cable Lateral Raise", "mon", 4, 12, 15, 7.5], ["Barbell Deadlift", "wed", 4, 5, 5, 100], ["Lat Pulldown", "wed", 3, 8, 12, 50], ["Barbell Back Squat", "fri", 5, 5, 5, 80], ["Leg Press", "fri", 3, 10, 12, 120]];
+  const code = Buffer.from(["1", "", "mon\tดัน\twed\tดึง\tfri\tขา", ...EX.map((e) => [e[0], e[1], 0, e[2], e[3], e[4], 2.5, "kg", "", ""].join("\t"))].join("\n")).toString("base64url");
+  const every = (step, from, to) => Array.from({ length: Math.ceil((to - from) / step) }, (_, i) => from + i * step);
+  for (const [u, name, joined, opened, trainEvery, os, plan] of [
+    ["somchai_99", "สมชาย", 70, every(1, 0, 56).filter((n) => n % 4 !== 3), 2, "ios", "paid"],
+    ["ploy_lift", "พลอย", 65, every(2, 0, 56), 2, "android", "trial"],
+    ["bank_gym", "แบงค์", 60, [9, 4, ...every(2, 20, 56)], 3, "ios", "free"],
+    ["mint", "มิ้นท์", 58, every(3, 25, 56), 3, "in-app", "expired"],
+    ["newbie_01", "น้องใหม่", 4, [0, 1, 3], 1, "android", "trial"],
+    ["just_look", "เปิดดูอย่างเดียว", 40, every(1, 0, 30), 0, "ios", "free"],
+  ]) {
+    const id = await add(u, name, joined);
+    for (const n of opened) await db.query("insert into active_days values ($1, today_th() - $2::int)", [id, n]);
+    const trained = trainEvery ? opened.filter((_, i) => i % trainEvery === 0) : [];
+    const days = Object.fromEntries(trained.map((n) => [iso(n), 18]));
+    const last = trained.length ? EX.map((e) => [e[0], iso(trained[0]), Array(e[2]).fill([e[5], e[3]])]) : [];
+    await db.query("insert into reports (user_id, data) values ($1,$2)", [id, JSON.stringify({ v: 1, app: "5.3.0", os, installed: os === "ios", plan, program: code, last, days })]);
+    await db.query("update profiles set stats=$2 where id=$1", [id, JSON.stringify({ last: trained.length ? iso(trained[0]) : null })]);
   }
 }
 

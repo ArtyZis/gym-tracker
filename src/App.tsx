@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { AppContext } from "./AppContext";
 import type { Seg, TabId } from "./AppContext";
 import { useCloud } from "./lib/useCloud";
+import { clearOffer } from "./lib/cloud";
 import { cloudReady } from "./lib/cloudConfig";
 import type { Data } from "./lib/store";
 import { createDefault, noteNewDays, store } from "./lib/store";
@@ -82,7 +83,10 @@ export default function App() {
   const rest = useRef<RestTimerHandle | null>(null);
   const storageOk = useMemo(() => store.works(), []);
   // เปิดแอปมาจากลิงก์โปรแกรมของโค้ช — อ่านครั้งเดียวตอน mount
-  const [incoming, setIncoming] = useState<string | null>(() => readProgramFromUrl());
+  const [incoming, setIncoming] = useState<{ code: string; note?: string | null; fromTeam?: boolean } | null>(() => {
+    const code = readProgramFromUrl();
+    return code ? { code } : null;
+  });
 
   // ตั้งภาษาให้โมดูล i18n ก่อนลูกทุกตัว render — ตั้งใจทำใน render body ไม่ใช่ useEffect
   //
@@ -130,6 +134,13 @@ export default function App() {
   const notice = useCallback((n: SystemNoticeData) => setNoticeState(n), []);
 
   const cloud = useCloud(data, setData);
+
+  // ผู้ดูแลส่งตารางที่ปรับให้มา — โผล่ให้ดูก่อนเหมือนลิงก์จากโค้ช ไม่เปลี่ยนให้เอง
+  const offer = cloud.profile?.offer;
+  const answered = useRef<string | null>(null);
+  useEffect(() => {
+    if (offer && offer !== answered.current) setIncoming((cur) => cur ?? { code: offer, note: cloud.profile?.offer_note, fromTeam: true });
+  }, [offer]);
 
   const goTab = useCallback((next: TabId, nextSeg?: Seg) => {
     setTab(next);
@@ -225,7 +236,7 @@ export default function App() {
                   <svg viewBox="0 0 24 24" className="w-[22px] h-[22px]" fill="none" stroke="currentColor" strokeWidth={on ? 2.2 : 1.7} strokeLinecap="round" strokeLinejoin="round" style={{ transform: on ? "translateY(-1px) scale(1.06)" : "none", transition: "transform .3s cubic-bezier(.3,1.8,.5,1)" }}>
                     {tb.icon}
                   </svg>
-                  <span className="text-[11.5px] font-semibold">{tb.label()}</span>
+                  <span className="text-[11.5px] font-semibold">{tb.id === "friends" && cloud.profile?.admin ? t("ผู้ดูแล", "Admin") : tb.label()}</span>
                 </button>
               );
             })}
@@ -234,7 +245,18 @@ export default function App() {
 
         {guideFor && <ExerciseGuide name={guideFor} onClose={() => setGuideFor(null)} />}
 
-        {incoming && <IncomingProgram code={incoming} onClose={() => setIncoming(null)} />}
+        {incoming && (
+          <IncomingProgram
+            {...incoming}
+            onClose={() => {
+              if (incoming.fromTeam) {
+                answered.current = incoming.code;
+                clearOffer().catch(() => {}); // ส่งไม่ถึงก็แค่ถามใหม่ครั้งหน้า
+              }
+              setIncoming(null);
+            }}
+          />
+        )}
 
         {intro && <Intro onDone={() => setIntro(false)} />}
 

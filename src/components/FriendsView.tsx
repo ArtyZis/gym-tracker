@@ -13,6 +13,7 @@ import { todayStr } from "../lib/store";
 import { daysText, locale, t } from "../lib/i18n";
 import { clearInvite, pendingInvite } from "../lib/invite";
 import RankEmblem from "./RankEmblem";
+import AdminView from "./AdminView";
 import { Beetle } from "./Brand";
 import { useShareApp } from "./ShareAppCard";
 import { Kicker } from "./ui";
@@ -24,6 +25,7 @@ const ERR: Record<CloudErrorCode, () => string> = {
   email_taken: () => t("อีเมลนี้มีบัญชีแล้ว ลองเข้าสู่ระบบแทน", "That email already has an account. Log in instead."),
   weak_password: () => t("รหัสผ่านเดาง่ายเกินไป ใช้อย่างน้อย 8 ตัว", "That password is too weak. Use at least 8 characters."),
   confirm_email: () => t("ต้องกดยืนยันในอีเมลก่อน แล้วค่อยเข้าสู่ระบบ", "Confirm your email first, then log in."),
+  banned: () => t("บัญชีนี้ถูกปิดระบบออนไลน์", "Online features are off for this account."),
   rate_limit: () => t("ลองถี่เกินไป รอสักครู่แล้วลองใหม่", "Too many attempts. Wait a moment."),
   server: () => t("เซิร์ฟเวอร์มีปัญหา ข้อมูลในเครื่องยังอยู่ครบ ลองใหม่อีกครั้ง", "Server problem. Your data on this device is safe. Try again."),
 };
@@ -38,6 +40,15 @@ const Note = ({ children, bad }: { children: ReactNode; bad?: boolean }) => (
 export default function FriendsView() {
   const { cloud } = useApp();
   if (!cloud.uid) return <AuthCard />;
+  // ยังไม่รู้ว่าเป็นใคร — โชว์หน้าเพื่อนไปก่อนแล้วสลับเป็นหน้าผู้ดูแลทีหลังจะกดผิดปุ่ม
+  if (!cloud.profile && (cloud.state === "idle" || cloud.state === "syncing"))
+    return (
+      <div className="flex justify-center py-24" role="status" aria-label={t("กำลังโหลด", "Loading")}>
+        <Beetle size={72} pose="sleep" color="var(--edge-hi)" />
+      </div>
+    );
+  if (cloud.profile?.admin) return <AdminView />;
+  if (cloud.profile?.banned) return <BannedCard />;
   if (cloud.conflict) return <ConflictCard />;
   return (
     <div className="rise">
@@ -135,11 +146,29 @@ function AuthCard() {
               )}
             </p>
             <p className="mt-2">
-              {t("ข้อมูลฝึกทั้งหมดถูกสำรองบนเซิร์ฟเวอร์ของ DYNAST ผู้ดูแลระบบเข้าถึงได้เมื่อจำเป็นต้องแก้ปัญหา ลบบัญชีและข้อมูลได้เองทุกเมื่อ", "Your full log is backed up on DYNAST's server, where the operator can access it to fix problems. You can delete your account and its data at any time.")}
+              {t(
+                "ผู้ดูแล DYNAST เห็นวันที่คุณเปิดแอป ตาราง วันที่ฝึก ผลครั้งล่าสุดของแต่ละท่า สถานะการซื้อ และชนิดเครื่อง ไว้ช่วยแก้ปัญหา ข้อมูลฝึกทั้งหมดสำรองอยู่บนเซิร์ฟเวอร์ของเรา ลบบัญชีและข้อมูลได้เองทุกเมื่อ",
+                "To help fix problems, DYNAST's operator can see which days you open the app, your program, training days, latest result per lift, purchase status and device type. Your full log is backed up on our server. You can delete your account and its data at any time.",
+              )}
             </p>
           </div>
         )}
       </form>
+    </div>
+  );
+}
+
+function BannedCard() {
+  const { cloud } = useApp();
+  const why = cloud.profile?.ban_reason;
+  return (
+    <div className="rise">
+      <div className="glass">
+        <h2 className="font-disp font-bold text-[19px] mb-2">{t("บัญชีนี้ถูกปิดระบบออนไลน์", "Online features are off for this account")}</h2>
+        {why && <p className="text-[14px] mb-2">{t(`เหตุผล: ${why}`, `Reason: ${why}`)}</p>}
+        <Note>{t("สำรองข้อมูลและเพื่อนใช้ไม่ได้ แต่ตารางกับประวัติในเครื่องนี้ยังอยู่ครบ จดผลฝึกต่อได้ตามปกติ", "Backup and friends are unavailable. Your program and history on this device are intact, and you can keep logging.")}</Note>
+      </div>
+      <AccountCard />
     </div>
   );
 }
@@ -417,6 +446,9 @@ function AccountCard() {
   return (
     <div className="glass p-4 mt-5">
       <Kicker>{t("บัญชี", "Account")}</Kicker>
+      {/* โดนแบน: เหลือเฉพาะปุ่มที่กดแล้วทำงานจริง */}
+      {!cloud.profile?.banned && (
+        <>
       <div className="flex items-center gap-3 mb-3">
         <span className="flex-1 text-[13px]" style={{ color: cloud.state === "error" ? "var(--bad)" : "var(--mut)" }}>
           {status}
@@ -440,6 +472,8 @@ function AccountCard() {
           <span className="block w-[18px] h-[18px] rounded-full transition-transform" style={{ background: share ? "var(--on-acc)" : "var(--ink)", transform: share ? "translateX(20px)" : undefined }} />
         </span>
       </button>
+        </>
+      )}
       <button className="btn-gh w-full !py-2.5 !text-[13px] mt-2" disabled={busy} onClick={() => void go(cloud.leave, t("ออกจากระบบแล้ว ข้อมูลในเครื่องยังอยู่", "Logged out. Your data is still on this device."))}>
         {t("ออกจากระบบ", "Log out")}
       </button>

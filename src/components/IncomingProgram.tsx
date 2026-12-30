@@ -8,7 +8,7 @@ import { exText, t } from "../lib/i18n";
 
 // ลูกเทรนกดลิงก์จากโค้ช -> เด้งหน้านี้ให้ดูก่อนว่าได้อะไรบ้าง แล้วค่อยกดรับ
 // การรับ = แทนที่โปรแกรมเดิมทั้งหมด จึงต้องเห็นของจริงก่อนเสมอ ไม่รับให้อัตโนมัติ
-export default function IncomingProgram({ code, onClose }: { code: string; onClose: () => void }) {
+export default function IncomingProgram({ code, note, fromTeam, onClose }: { code: string; note?: string | null; fromTeam?: boolean; onClose: () => void }) {
   const { data, update, toast } = useApp();
   const program = useMemo(() => decodeProgram(code), [code]);
 
@@ -52,11 +52,12 @@ export default function IncomingProgram({ code, onClose }: { code: string; onClo
       >
         <div className="px-5 pt-5 pb-3">
           <div className="font-mono2 text-[11px] mb-1.5" style={{ color: "var(--acc)" }}>
-            {t("โปรแกรมจากโค้ช", "Program from your coach")}
+            {fromTeam ? t("ทีม DYNAST ปรับตารางให้คุณ", "The DYNAST team adjusted your program") : t("โปรแกรมจากโค้ช", "Program from your coach")}
           </div>
           {program ? (
             <>
               <h2 className="font-disp font-bold text-[19px] leading-tight">{program.title}</h2>
+              {note && <p className="text-[14px] mt-2 leading-relaxed whitespace-pre-wrap">{note}</p>}
               <p className="text-[12px] mt-1.5 leading-relaxed" style={{ color: "var(--mut)" }}>
                 {exText(program.exercises.length)} · {t(`${byDay.length} วันฝึก/สัปดาห์`, `${byDay.length} training days/week`)}
               </p>
