@@ -10,6 +10,7 @@ import { CountUp, Icon, NumberField } from "./ui";
 import DayNote from "./DayNote";
 import BeetleLift from "./BeetleLift";
 import ProgramTools from "./ProgramTools";
+import type { Tool } from "./ProgramTools";
 import type { CoachPlan } from "../lib/coach";
 import { coachPlan, coachState, nextSet } from "../lib/coach";
 import { barExtra, plateText, stepFor, suggestRest, warmupRamp } from "../lib/progression";
@@ -62,7 +63,7 @@ export default function TodayView() {
   const [day, setDay] = useState(() => todaySlot(data));
   const [openId, setOpenId] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
-  const [importing, setImporting] = useState(false);
+  const [tool, setTool] = useState<Tool | null>(null);
   const [quip, setQuip] = useState(0);
   const [gearFor, setGearFor] = useState<Exercise | null>(null); // ท่าที่กำลังตั้งหน่วยกับสเต็ป
   const [swapFor, setSwapFor] = useState<string | null>(null); // id ท่าที่กำลังเลือกเปลี่ยน
@@ -415,13 +416,16 @@ export default function TodayView() {
         (blankApp ? (
           <div className="pt-1">
             <p className="text-[15px] leading-relaxed mb-4 text-center">
-              {t("สร้างตารางของคุณเองครั้งเดียว แล้วแอปจะจำน้ำหนัก จับเวลาพัก และบอกว่าครั้งหน้ายกเท่าไหร่", "Build your program once. After that the app remembers your weights, times your rest and tells you what to lift next.")}
+              {t("ใส่ตารางครั้งเดียว แล้วแอปจะจำน้ำหนัก จับเวลาพัก และบอกว่าครั้งหน้ายกเท่าไหร่", "Set up a program once. After that the app remembers your weights, times your rest and tells you what to lift next.")}
             </p>
-            <button className="btn-cy w-full" onClick={() => setAdding("program")}>
-              {t(`เลือกท่าแรกจาก ${EXERCISE_COUNT} ท่า`, `Pick your first of ${EXERCISE_COUNT} exercises`)}
+            <button className="btn-cy w-full" onClick={() => setTool("goal")}>
+              {t("เลือกหุ่นที่อยากได้", "Pick the look you want")}
             </button>
-            <button className="btn-gh w-full mt-2" onClick={() => setImporting(true)}>
+            <button className="btn-gh w-full mt-2" onClick={() => setTool("import")}>
               {t("มีตารางอยู่แล้ว วางทีเดียว", "I have a program, paste it in")}
+            </button>
+            <button className="w-full h-11 mt-1 text-[15px] font-semibold" style={{ color: "var(--mut)" }} onClick={() => setAdding("program")}>
+              {t(`เลือกท่าเองจาก ${EXERCISE_COUNT} ท่า`, `Pick from ${EXERCISE_COUNT} exercises myself`)}
             </button>
           </div>
         ) : (
@@ -429,7 +433,7 @@ export default function TodayView() {
             {t("กล้ามโตตอนพัก กินให้ถึงแล้วนอนให้พอ", "Muscle grows while you rest. Eat enough, sleep enough.")}
           </p>
         ))}
-      {importing && <ProgramTools open="import" onClose={() => setImporting(false)} />}
+      {tool && <ProgramTools open={tool} onClose={() => setTool(null)} />}
 
       {/* ท่าที่กำลังเล่น = ท่าแรกที่ยังทำไม่ครบ — เน้นไว้ให้รู้ทันทีว่าอยู่ตรงไหน ไม่ต้องไล่หา */}
       {exs.map((ex) => {

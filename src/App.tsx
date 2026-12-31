@@ -16,6 +16,7 @@ import { readProgramFromUrl } from "./lib/programLink";
 import Intro from "./components/Intro";
 import Tour from "./components/Tour";
 import ProgramTools from "./components/ProgramTools";
+import type { Tool } from "./components/ProgramTools";
 import Splash from "./components/Splash";
 import { openingFor } from "./lib/opening";
 import IncomingProgram from "./components/IncomingProgram";
@@ -80,7 +81,7 @@ export default function App() {
   const [seg, setSeg] = useState<Seg | undefined>(undefined);
   const [opening, setOpening] = useState(() => openingFor(data));
   const [teaching, setTeaching] = useState(false);
-  const [importing, setImporting] = useState(false);
+  const [tool, setTool] = useState<Tool | null>(null);
   const [wiggle, setWiggle] = useState(false);
   const [guideFor, setGuideFor] = useState<string | null>(null);
   const [toastState, setToastState] = useState<Toast | null>(null);
@@ -273,14 +274,14 @@ export default function App() {
               setTeaching(false);
               goTab("today");
             }}
-            onImport={() => {
+            onProgram={(open) => {
               setTeaching(false);
               goTab("today");
-              setImporting(true);
+              setTool(open);
             }}
           />
         )}
-        {importing && <ProgramTools open="import" onClose={() => setImporting(false)} />}
+        {tool && <ProgramTools open={tool} onClose={() => setTool(null)} />}
 
         {opening === "intro" && <Intro
             onDone={(teach) => {

@@ -46,13 +46,16 @@ export default function ProgramView() {
         </div>
         <h2 className="font-disp font-bold text-[28px] leading-tight">{t("ยังไม่มีตารางฝึก", "No program yet")}</h2>
         <p className="text-[14px] mt-2 mb-5 leading-relaxed" style={{ color: "var(--mut)" }}>
-          {t("แตะท่าที่สนใจในคลัง แล้วเลือกวันที่จะฝึก", "Tap an exercise in the library, then pick the day you'll train it.")}
+          {t("ยังไม่รู้จะเริ่มยังไง เลือกจากหุ่นที่อยากได้ แล้วปรับทีหลังได้ทุกท่า", "Not sure where to start? Pick the look you want. You can change any exercise later.")}
         </p>
-        <button className="btn-cy w-full" onClick={() => goTab("program", "library")}>
-          {t("เปิดคลังท่า", "Open the library")}
+        <button className="btn-cy w-full" onClick={() => setTools({ open: "goal" })}>
+          {t("เลือกหุ่นที่อยากได้", "Pick the look you want")}
         </button>
         <button className="btn-gh w-full mt-2" onClick={() => setTools({ open: "import" })}>
           {t("มีตารางอยู่แล้ว วางเลย", "I have a program, paste it in")}
+        </button>
+        <button className="w-full h-11 mt-1 text-[15px] font-semibold" style={{ color: "var(--mut)" }} onClick={() => goTab("program", "library")}>
+          {t("เลือกท่าเองจากคลัง", "Pick exercises myself")}
         </button>
         {sheets}
       </div>

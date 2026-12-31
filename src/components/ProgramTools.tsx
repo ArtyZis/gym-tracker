@@ -5,6 +5,7 @@ import { useApp } from "../AppContext";
 import type { DayKey } from "../lib/store";
 import { activeDays as slotsOf, slotName } from "../lib/loop";
 import { exText, t } from "../lib/i18n";
+import GoalPrograms from "./GoalPrograms";
 import ImportProgramCard from "./ImportProgramCard";
 import LoopCard from "./LoopCard";
 import SavedProgramsCard from "./SavedProgramsCard";
@@ -12,9 +13,10 @@ import SeedWeightsCard from "./SeedWeightsCard";
 import Sheet from "./Sheet";
 import { FieldLabel } from "./ui";
 
-export type Tool = "import" | "saved" | "move" | "loop" | "seed";
+export type Tool = "goal" | "import" | "saved" | "move" | "loop" | "seed";
 
 const TOOLS: { id: Tool; name: () => string; desc: () => string }[] = [
+  { id: "goal", name: () => t("อยากได้หุ่นแบบไหน", "Pick the look you want"), desc: () => t("ตารางพร้อมใช้ เลือกจากหุ่นที่ชอบ", "Ready-made programs, chosen by physique") },
   { id: "import", name: () => t("นำเข้าตาราง", "Import a program"), desc: () => t("วางข้อความทั้งตารางทีเดียว", "Paste a whole program as text") },
   { id: "saved", name: () => t("ตารางที่เก็บไว้", "Saved programs"), desc: () => t("เก็บหลายชุดแล้วสลับใช้", "Keep several and switch between them") },
   { id: "move", name: () => t("ย้ายหรือสลับวัน", "Move or swap days"), desc: () => t("ยกท่าทั้งวันไปไว้อีกวัน", "Send a whole day to another day") },
@@ -40,6 +42,7 @@ export default function ProgramTools({ open, onClose }: { open?: Tool; onClose: 
             <span style={{ color: "var(--dim)" }}>›</span>
           </button>
         ))}
+      {tool === "goal" && <GoalPrograms onDone={onClose} />}
       {tool === "import" && <ImportProgramCard onDone={onClose} />}
       {tool === "saved" && <SavedProgramsCard />}
       {tool === "move" && <MoveDays />}

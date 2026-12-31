@@ -26,7 +26,7 @@ src/
                       + ExerciseGuide RestTimer StreakCard BodyCompCard ImportProgramCard
   App.tsx             shell, context, bottom nav
 
-ฟีเจอร์: นำเข้าโปรแกรมทีเดียว (ตาราง > เครื่องมือ), เวลาพักแนะนำต่อท่า (suggestRest — compound/rep range),
+ฟีเจอร์: ตารางพร้อมใช้เลือกจากหุ่นที่อยากได้ (8 แนว), นำเข้าโปรแกรมทีเดียว (ตาราง > เครื่องมือ), เวลาพักแนะนำต่อท่า (suggestRest — compound/rep range),
 ตัวจับเวลาลากขยับได้ + จำตำแหน่ง, เสียงตอบสนองการกด (ปิดได้), โหมดเครื่อง (machine — Exercise.machine,
 ใส่น้ำหนักรวม ไม่มี warm-up ramp, ผู้ใช้กดเปลี่ยนเองในฟอร์มแก้ท่า)
 

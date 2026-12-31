@@ -12,7 +12,7 @@ import { CountUp, Icon } from "./ui";
 
 const PAGES = 3;
 
-export default function Tour({ onClose, onImport }: { onClose: () => void; onImport: () => void }) {
+export default function Tour({ onClose, onProgram }: { onClose: () => void; onProgram: (how: "goal" | "import") => void }) {
   const { data } = useApp();
   const [page, setPage] = useState(0);
   const [ticks, setTicks] = useState([false, false, false]);
@@ -119,9 +119,14 @@ export default function Tour({ onClose, onImport }: { onClose: () => void; onImp
             </button>
           ) : (
             <>
-              <button className="btn-cy w-full !text-[16px]" onClick={onImport}>
+              <button className="btn-cy w-full !text-[16px]" onClick={() => onProgram("import")}>
                 {t("ใส่ตารางของฉัน", "Add my program")}
               </button>
+              {!data.exercises.length && (
+                <button className="btn-gh w-full mt-2 !text-[16px]" onClick={() => onProgram("goal")}>
+                  {t("ยังไม่มีตาราง เลือกจากหุ่นที่อยากได้", "No program yet? Pick a look")}
+                </button>
+              )}
               <button className="w-full h-11 mt-2 text-[15px] font-semibold" style={{ color: "var(--mut)" }} onClick={onClose}>
                 {data.exercises.length ? t("ปิด", "Close") : t("ไว้ทีหลัง หรือเลือกท่าเอง", "Later, or pick exercises myself")}
               </button>
