@@ -13,7 +13,9 @@ import { appTitle } from "./lib/edition";
 import { setSoundEnabled } from "./lib/sound";
 import { resolveAccent } from "./lib/accent";
 import { readProgramFromUrl } from "./lib/programLink";
-import Intro, { introSeen } from "./components/Intro";
+import Intro from "./components/Intro";
+import Splash from "./components/Splash";
+import { openingFor } from "./lib/opening";
 import IncomingProgram from "./components/IncomingProgram";
 import TodayView from "./components/TodayView";
 import ProgramTab from "./components/ProgramTab";
@@ -74,7 +76,7 @@ export default function App() {
   // เปิดมาจากลิงก์ชวน = พาไปแท็บเพื่อนเลย ชื่อคนชวนกรอกรออยู่แล้ว
   const [tab, setTab] = useState<TabId>(() => (takeInviteFromUrl() && cloudReady ? "friends" : "today"));
   const [seg, setSeg] = useState<Seg | undefined>(undefined);
-  const [intro, setIntro] = useState(() => !introSeen());
+  const [opening, setOpening] = useState(() => openingFor(data));
   const [wiggle, setWiggle] = useState(false);
   const [guideFor, setGuideFor] = useState<string | null>(null);
   const [toastState, setToastState] = useState<Toast | null>(null);
@@ -258,7 +260,8 @@ export default function App() {
           />
         )}
 
-        {intro && <Intro onDone={() => setIntro(false)} />}
+        {opening === "intro" && <Intro onDone={() => setOpening(null)} />}
+        {opening === "splash" && <Splash onDone={() => setOpening(null)} />}
 
         {toastState && (
           <div

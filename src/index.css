@@ -688,6 +688,19 @@ input.bare::-webkit-outer-spin-button {
   transform: translateY(-26px);
 }
 
+/* แบบสั้นทุกครั้งที่เปิด: เร็วกว่า และตอนฉากแยกต้องกดแอปข้างหลังได้แล้ว */
+.splash .intro-wing {
+  transition-duration: 0.38s;
+}
+
+.splash .elytron {
+  transition-duration: 0.42s;
+}
+
+.splash.leaving {
+  pointer-events: none;
+}
+
 @keyframes intro-bug {
   from {
     transform: translateY(105vh);

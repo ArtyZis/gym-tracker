@@ -1,4 +1,4 @@
-// หน้าเปิดตัว — ขึ้นครั้งเดียวตอนเปิดแอปครั้งแรกบนเครื่องนี้
+// หน้าเปิดตัว — ขึ้นครั้งเดียวตอนเปิดแอปครั้งแรกบนเครื่องนี้ (ครั้งต่อไปเป็นแบบสั้นใน Splash.tsx)
 //
 // ด้วงขึ้นแบกบาร์ แผ่นเข้าทีละคู่ แต่ละคู่คือหนึ่งอย่างที่แอปทำให้ ครบแล้วกางปีก
 // กดเข้าแอป ฉากแยกสองข้างแบบปีกแข็งด้วงแล้วเห็นแอปอยู่ข้างหลัง
@@ -10,20 +10,8 @@ import { useApp } from "../AppContext";
 import { WORDMARK, WORDMARK_W } from "../lib/brand";
 import { cloudReady } from "../lib/cloudConfig";
 import { t } from "../lib/i18n";
+import { calm, markIntroSeen } from "../lib/opening";
 import BeetleLift from "./BeetleLift";
-
-// แยกจาก gymtracker_v1 เพราะเป็นเรื่องของเครื่อง ไม่ใช่ข้อมูลฝึก ไม่ต้องซิงก์ข้ามเครื่อง
-const KEY = "dynast_intro_v1";
-
-export function introSeen(): boolean {
-  try {
-    return localStorage.getItem(KEY) === "1";
-  } catch {
-    return true; // เครื่องที่เก็บค่าไม่ได้จะเจอซ้ำทุกครั้งที่เปิด ไม่โชว์เลยดีกว่า
-  }
-}
-
-const calm = (): boolean => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 export default function Intro({ onDone }: { onDone: () => void }) {
   const { data, update } = useApp();
@@ -47,11 +35,7 @@ export default function Intro({ onDone }: { onDone: () => void }) {
 
   function enter() {
     if (leaving) return;
-    try {
-      localStorage.setItem(KEY, "1");
-    } catch {
-      /* ครั้งหน้าอาจเห็นอีก ไม่เสียหาย */
-    }
+    markIntroSeen();
     setLeaving(true);
     window.setTimeout(onDone, calm() ? 0 : 620);
   }
