@@ -11,7 +11,7 @@ import BeetleLift from "./BeetleLift";
 import ProgramTools from "./ProgramTools";
 import { plateText, suggestRest, suggestTarget, warmupRamp } from "../lib/progression";
 import { haptics } from "../lib/haptics";
-import { playDayDone, playExerciseDone, playPR, playTick, playUndo, unlockAudio } from "../lib/sound";
+import { playDayDone, playExerciseDone, playPR, playTalk, playTick, playUndo, unlockAudio } from "../lib/sound";
 import { isPremium, startTrialIfNeeded } from "../lib/premium";
 import { EXERCISE_COUNT, findTemplate } from "../lib/exerciseDB";
 import { activeDays, isLoop, slotName, slotShort, todaySlot } from "../lib/loop";
@@ -129,6 +129,12 @@ export default function TodayView() {
     [data, day],
   );
 
+  function talk() {
+    // ยังไม่ได้ยกอะไร บรรทัดแรกขึ้นอยู่แล้ว ต้องข้ามไปบรรทัดถัดไป ไม่งั้นแตะแล้วเหมือนไม่เกิดอะไรขึ้น
+    const n = quip || volume > 0 ? quip + 1 : 2;
+    setQuip(n);
+    playTalk(quips[(n - 1) % quips.length]);
+  }
 
   function draftFor(ex: Exercise, idx: number): Draft {
     const key = ex.id + "_" + idx;
@@ -332,7 +338,7 @@ export default function TodayView() {
                 plates={counted.map((e) => ({ done: Math.min(1, doneCount(e.id) / e.sets), big: findTemplate(e.name)?.fatigue === "high" }))}
                 pulse={doneSets}
                 label={t(`ทำไป ${doneSets} จาก ${totalSets} เซต`, `${doneSets} of ${totalSets} sets done`)}
-                onTap={() => setQuip((n) => n + 1)}
+                onTap={talk}
               />
             </div>
             <p className="text-center text-[14px] font-semibold mt-2 min-h-[21px]">

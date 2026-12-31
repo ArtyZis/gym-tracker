@@ -48,7 +48,7 @@ ok("หน้าเปิดตัว แผ่นคู่หลังเสี
 ok("เซตหลังเสียงสูงกว่าเซตแรก", freq(run(() => s.playTick(2))) > freq(run(() => s.playTick(0))));
 ok("เล่น 30 เซตเสียงไม่แหลมเกิน", freq(run(() => s.playTick(29))) < 1300);
 
-const all = ["playTick", "playUndo", "playExerciseDone", "playPR", "playDayDone", "playWings", "playLand", "playPlate", "playSplash", "playRestCount", "playRestDone"];
+const all = ["playTick", "playUndo", "playExerciseDone", "playPR", "playDayDone", "playWings", "playLand", "playPlate", "playSplash", "playFlutter", "playRestCount", "playRestDone"];
 for (const n of all) {
   const m = run(() => s[n](0));
   const end = Math.max(...m.map((x) => x.end ?? x.at));
@@ -56,7 +56,13 @@ for (const n of all) {
 }
 ok("เสียงแต่ละเหตุการณ์แยกออกจากกัน", new Set(["playUndo", "playExerciseDone", "playPR", "playDayDone", "playRestDone"].map((n) => run(() => s[n](0)).map((m) => m.at + ":" + (m.frequency?.first ?? "")).join())).size === 5);
 
+const lines = ["อีก 20 เซต แบกไหวอยู่แล้ว", "ครบแล้ว วางบาร์ได้", "ด้วงกว่างแบกได้ราว 100 เท่าของตัวเอง", "หนึ่งแผ่นคือหนึ่งท่า ใส่ให้เต็มบาร์", "หายใจก่อนยก อย่าลืม"];
+const said = lines.map((l) => run(() => s.playTalk(l)));
+ok("ด้วงพูดแต่ละประโยคเสียงไม่เหมือนกัน", new Set(said.map((m) => m.map((x) => x.at + ":" + x.frequency.first).join())).size === lines.length);
+ok("ด้วงพูดจบใน 1 วินาที", said.every((m) => m.length > 0 && Math.max(...m.map((x) => x.end)) <= 1));
+
 s.setSoundEnabled(false);
+ok("ปิดเสียงแล้วด้วงไม่พูดเสียงดัง", run(() => s.playTalk(lines[0])).length === 0);
 ok("ปิดเสียงแล้วเงียบทุกอย่าง", all.filter((n) => n !== "playRestDone").every((n) => run(() => s[n](0)).length === 0));
 ok("ยกเว้นพักครบยังเตือน", run(s.playRestDone).length > 0);
 s.setSoundEnabled(true);

@@ -10,7 +10,7 @@ import { createDefault, noteNewDays, store } from "./lib/store";
 import { setLang, t } from "./lib/i18n";
 import { takeInviteFromUrl } from "./lib/invite";
 import { appTitle } from "./lib/edition";
-import { setSoundEnabled } from "./lib/sound";
+import { playFlutter, setSoundEnabled } from "./lib/sound";
 import { resolveAccent } from "./lib/accent";
 import { readProgramFromUrl } from "./lib/programLink";
 import Intro from "./components/Intro";
@@ -169,6 +169,7 @@ export default function App() {
             aria-label="DYNAST"
             onClick={() => {
               setWiggle(true);
+              playFlutter();
               window.setTimeout(() => setWiggle(false), 1100);
             }}
           >

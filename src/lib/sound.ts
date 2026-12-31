@@ -176,6 +176,26 @@ export const playWings = () =>
     chime(c, 0.32);
   });
 
+/** แตะด้วงบนหัวแอป — กระพือปีกสั้นๆ */
+export const playFlutter = () => tapped((c) => wings(c, 0, 0.4, 0.26));
+
+/** ด้วงพูด — เสียงจิ๊บๆ แบบด้วงจริงถูปีก จังหวะกับสูงต่ำมาจากตัวหนังสือ แต่ละประโยคจึงฟังไม่เหมือนกัน */
+export const playTalk = (text: string) =>
+  tapped((c) => {
+    const n = Math.min(7, Math.max(3, Math.round(text.length / 6)));
+    let at = 0;
+    for (let i = 0; i < n; i++) {
+      const code = text.charCodeAt(Math.floor((i * text.length) / n));
+      const f = 440 * 2 ** (SCALE[code % SCALE.length] / 12);
+      // พยางค์ท้ายลากยาวและเสียงขึ้น ฟังเป็นจบประโยค
+      const end = i === n - 1;
+      const dur = end ? 0.16 : 0.08;
+      tone(c, at, f, dur, 0.34, "triangle", f * (end ? 1.35 : 0.86));
+      tone(c, at, f * 2, dur * 0.7, 0.1, "square", f * (end ? 2.6 : 1.8));
+      at += code % 3 === 0 ? 0.105 : 0.08;
+    }
+  });
+
 const SPLASH_OPENS = 0.56; // ฉากแยกหลังด้วงเริ่มกางปีก (วินาที) ต้องตรงกับเวลาใน Splash.tsx
 const SPLASH_WAIT = 350; // เครื่องปลุกระบบเสียงช้ากว่านี้ภาพผ่านไปแล้ว ไม่ต้องเล่น
 let splashDue = false;
