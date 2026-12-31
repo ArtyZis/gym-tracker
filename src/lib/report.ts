@@ -1,7 +1,7 @@
 // รายงานสำหรับผู้ดูแล — สิ่งเดียวที่หน้าผู้ดูแลเห็นเกี่ยวกับการฝึกของแต่ละคน
 //
 // สร้างในเครื่องของเจ้าตัว ไม่ได้ให้ผู้ดูแลเปิดข้อมูลสำรองทั้งก้อน เพราะในนั้นมีของที่ไม่เกี่ยวกับการแก้ปัญหา
-// **ห้ามใส่น้ำหนักตัว โน้ต การนอน โภชนาการ หรือรหัสปลดล็อก** หน้าสมัครสัญญาไว้
+// **ห้ามใส่น้ำหนักตัว โน้ต การนอน หรือโภชนาการ** หน้าสมัครสัญญาไว้
 // เพิ่มอะไรในนี้ต้องแก้ข้อความในหน้าสมัคร (FriendsView) ด้วย
 
 import type { Data } from "./store";
@@ -11,7 +11,6 @@ import { decodeProgram, encodeProgram } from "./programLink";
 import { setsPerDay } from "./streak";
 import { detectPlatform, isInstalled } from "./install";
 import { inTrial } from "./premium";
-import { licenseStatus } from "./license";
 import { accountPlan } from "./plan";
 
 export interface LastSets {
@@ -23,8 +22,7 @@ export interface Report {
   app: string;
   os: string;
   installed: boolean;
-  /** code = ปลดล็อกด้วยรหัสในเครื่อง ผู้ดูแลยกเลิกจากหน้าแพลนไม่ได้ */
-  plan: "trial" | "free" | "paid" | "code" | "expired";
+  plan: "trial" | "free" | "paid" | "expired";
   program: SharedProgram | null;
   /** ผลครั้งล่าสุดของแต่ละท่า ตามชื่อท่า */
   last: Record<string, LastSets>;
@@ -38,10 +36,8 @@ const LIMIT = 75_000; // เซิร์ฟเวอร์รับ 80,000 ไ�
 function plan(data: Data): Report["plan"] {
   const a = accountPlan().kind;
   if (a === "lifetime" || a === "active") return "paid";
-  const k = licenseStatus().kind;
-  if (k === "lifetime" || k === "active") return "code";
   if (inTrial(data)) return "trial";
-  return k === "expired" || a === "expired" ? "expired" : "free";
+  return a === "expired" ? "expired" : "free";
 }
 
 export function buildReport(data: Data): object {
@@ -90,7 +86,7 @@ export function readReport(raw: unknown): Report | null {
     app: str(o.app),
     os: str(o.os),
     installed: o.installed === true,
-    plan: ["trial", "paid", "code", "expired"].includes(o.plan as string) ? (o.plan as Report["plan"]) : "free",
+    plan: ["trial", "paid", "expired"].includes(o.plan as string) ? (o.plan as Report["plan"]) : "free",
     program: typeof o.program === "string" ? decodeProgram(o.program) : null,
     last,
     days,

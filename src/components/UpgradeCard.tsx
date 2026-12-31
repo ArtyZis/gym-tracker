@@ -1,10 +1,9 @@
-import { useState } from "react";
 import { useApp } from "../AppContext";
-import { PLANS, clearKey, formatKey, licenseStatus, saveKey, savedKey } from "../lib/license";
+import { PLANS } from "../lib/pricing";
 import { buyChannel } from "../lib/contact";
 import { TRIAL_DAYS, trialDaysLeft } from "../lib/premium";
 import { cloudReady } from "../lib/cloudConfig";
-import { accountPlan, planDate } from "../lib/plan";
+import { accountPlan, hadOldKey, planDate } from "../lib/plan";
 import { daysText, t } from "../lib/i18n";
 import { Kicker } from "./ui";
 
@@ -20,47 +19,9 @@ const perks = (): [string, string][] => [
 ];
 
 export default function UpgradeCard() {
-  const { data, toast, cloud, goTab } = useApp();
-  const [input, setInput] = useState("");
-  const [typing, setTyping] = useState(false);
-  const [lic, setLic] = useState(licenseStatus());
+  const { data, cloud, goTab } = useApp();
   const left = trialDaysLeft(data);
   const plan = accountPlan();
-  const paid = lic.kind === "active" || lic.kind === "lifetime";
-
-  function apply() {
-    if (!input.trim()) {
-      toast(t("ใส่รหัสก่อน", "Enter a key first"));
-      return;
-    }
-    if (!saveKey(input)) {
-      toast(t("รหัสไม่ถูกต้อง — ตรวจตัวอักษรอีกครั้ง", "That key isn't valid — check the characters again"));
-      return;
-    }
-    const s = licenseStatus();
-    // รหัสถูกยกเลิก — ต้องบอกให้ชัดว่าไม่ใช่พิมพ์ผิด และให้ทางไปต่อ
-    // (คนที่โดนอาจเป็นลูกค้าตัวจริงที่รหัสถูกเพื่อนเอาไปปล่อย เขาไม่รู้เรื่องด้วย)
-    if (s.kind === "revoked") {
-      toast(t("รหัสนี้ถูกยกเลิกแล้ว — ทักมาขอรหัสใหม่ได้", "This key was revoked — message us for a new one"), false);
-      setLic(s);
-      return;
-    }
-    // รหัสที่ถูกต้องแต่หมดอายุแล้ว ต้องไม่ปลดล็อก และต้องบอกเหตุผลตรงๆ
-    // ไม่งั้นลูกค้าเห็น "รหัสไม่ถูกต้อง" แล้วคิดว่าพิมพ์ผิด วนแก้อยู่นั่น
-    if (s.kind === "expired") {
-      toast(t(`รหัสนี้หมดอายุไปแล้วเมื่อสิ้นเดือน ${s.until}`, `This key expired at the end of ${s.until}`), false);
-      setLic(s);
-      return;
-    }
-    setLic(s);
-    setInput("");
-    toast(
-      s.kind === "active"
-        ? t(`ปลดล็อกแล้ว ใช้ได้ถึงสิ้นเดือน ${s.until}`, `Unlocked — good through the end of ${s.until}`)
-        : t("ปลดล็อกถาวรแล้ว ขอบคุณครับ", "Unlocked for good. Thank you"),
-      true,
-    );
-  }
 
   if (plan.kind === "active" || plan.kind === "lifetime")
     return (
@@ -80,43 +41,6 @@ export default function UpgradeCard() {
             : t(`ใช้ได้ทุกฟีเจอร์ถึง ${planDate(plan.until)}`, `Everything unlocked through ${planDate(plan.until)}`)}{" "}
           {t("แพลนอยู่กับบัญชี เข้าเครื่องไหนก็ใช้ได้", "Your plan stays with your account, on any device you log in to.")}
         </p>
-      </div>
-    );
-
-  if (paid)
-    return (
-      <div className="glass p-4 mb-3">
-        <Kicker
-          right={
-            <span className="font-mono2 text-[11px]" style={{ color: "var(--good)" }}>
-              {lic.kind === "active" ? t(`เหลือ ${lic.daysLeft} วัน`, `${daysText(lic.daysLeft)} left`) : t("ปลดล็อกถาวร", "Lifetime")}
-            </span>
-          }
-        >
-          {t("เวอร์ชันเต็ม", "Full version")}
-        </Kicker>
-        <p className="text-[13px] -mt-1" style={{ color: "var(--mut)" }}>
-          {lic.kind === "active"
-            ? t(
-                `ใช้ได้ทุกฟีเจอร์ถึงสิ้นเดือน ${lic.until} — ต่ออายุด้วยรหัสใบใหม่ได้ตลอด`,
-                `Everything unlocked through the end of ${lic.until} — renew any time with a new key`,
-              )
-            : t("ใช้ได้ทุกฟีเจอร์ ไม่มีวันหมดอายุ", "Everything unlocked, no expiry")}
-        </p>
-        <div className="glass-inset font-mono2 text-[12px] px-3 py-2.5 mt-2.5" style={{ color: "var(--mut)" }}>
-          {formatKey(savedKey() ?? "")}
-        </div>
-        <button
-          className="btn-gh w-full !py-2 !text-[13px] mt-2"
-          onClick={() => {
-            if (!confirm(t("เอารหัสออกจากเครื่องนี้? (ประวัติการฝึกยังอยู่ครบ)", "Remove the key from this device? Your training history stays."))) return;
-            clearKey();
-            setLic({ kind: "none" });
-            toast(t("เอารหัสออกแล้ว", "Key removed"));
-          }}
-        >
-          {t("เอารหัสออกจากเครื่องนี้", "Remove key from this device")}
-        </button>
       </div>
     );
 
@@ -149,6 +73,12 @@ export default function UpgradeCard() {
               "Logging, history, streaks, rank, and share cards stay free — get a plan to bring these four back.",
             )}
       </p>
+
+      {hadOldKey() && (
+        <p className="text-[13px] mt-3 leading-relaxed" style={{ color: "var(--warn)" }}>
+          {t("รหัสปลดล็อกแบบเดิมเลิกใช้แล้ว บอกชื่อผู้ใช้กับเรา เราจะเปิดแพลนให้ในบัญชีแทน", "Unlock keys have been retired. Tell us your username and we'll put a plan on your account instead.")}
+        </p>
+      )}
 
       <dl className="mt-3">
         {perks().map(([title, desc]) => (
@@ -217,28 +147,6 @@ export default function UpgradeCard() {
               : t("ทักมาซื้อได้จากช่องทางที่ประกาศไว้", "To buy, message us on the channel we've listed")}
             {cloud.profile && t(` แล้วบอกชื่อผู้ใช้ @${cloud.profile.username} เราเปิดให้ในบัญชีเลย`, ` and tell us your username, @${cloud.profile.username}. We'll switch it on in your account.`)}
           </p>
-        )}
-        {/* รหัสแบบเดิมต้องใช้ได้ตลอดไป แต่ไม่ใช่ทางหลักแล้ว จึงเก็บไว้หลังปุ่ม */}
-        {!typing ? (
-          <button className="w-full text-[13px] pt-3 pb-1 underline" style={{ color: "var(--dim)" }} onClick={() => setTyping(true)}>
-            {t("มีรหัสปลดล็อกอยู่แล้ว", "I already have an unlock key")}
-          </button>
-        ) : (
-        <div className="flex gap-2 mt-3">
-          <input
-            aria-label={t("รหัสปลดล็อก", "Unlock key")}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && apply()}
-            placeholder="RF-XXXX-XXXX-XXXX"
-            autoCapitalize="characters"
-            spellCheck={false}
-            className="flex-1 min-w-0 px-3.5 py-2.5 text-[16px]"
-          />
-          <button className="btn-cy !py-2.5 !px-4 !text-[13px] shrink-0" onClick={apply}>
-            {t("ใช้รหัส", "Apply")}
-          </button>
-        </div>
         )}
       </div>
     </div>

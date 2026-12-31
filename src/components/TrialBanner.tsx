@@ -11,7 +11,7 @@
 import { useState } from "react";
 import { useApp } from "../AppContext";
 import { isPaid, trialDaysLeft } from "../lib/premium";
-import { accountPlan } from "../lib/plan";
+import { accountPlan, hadOldKey } from "../lib/plan";
 import { daysText, t } from "../lib/i18n";
 import { todayStr } from "../lib/store";
 
@@ -58,7 +58,7 @@ export default function TrialBanner() {
       <div className="min-w-0 flex-1">
         <div className="font-disp font-bold text-[13px] leading-snug" style={{ color: "var(--ink)" }}>
           {over
-            ? accountPlan().kind === "expired" ? t("แพลนหมดอายุแล้ว", "Your plan has expired") : t("หมดช่วงทดลองแล้ว", "Your trial has ended")
+            ? accountPlan().kind === "expired" ? t("แพลนหมดอายุแล้ว", "Your plan has expired") : hadOldKey() ? t("รหัสปลดล็อกแบบเดิมเลิกใช้แล้ว", "Unlock keys have been retired") : t("หมดช่วงทดลองแล้ว", "Your trial has ended")
             : left === 1
               ? t("ทดลองฟรีเหลือวันสุดท้าย", "Last day of your free trial")
               : t(`ทดลองฟรีเหลือ ${left} วัน`, `${daysText(left)} left in your free trial`)}

@@ -3,11 +3,10 @@ import "./_install-env.mjs";
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
 mem.set("dynast_session_v1", JSON.stringify({ uid: "u1", access: "a", refresh: "r", exp: 0 }));
-const { savePlan, accountPlan, readPlan } = await import("../src/lib/plan");
+const { savePlan, accountPlan, readPlan, hadOldKey } = await import("../src/lib/plan");
 const { isPaid, isPremium } = await import("../src/lib/premium");
 const { createDefault, todayStr } = await import("../src/lib/store");
 const { buildReport } = await import("../src/lib/report");
-const { saveKey, clearKey, checksumOf } = await import("../src/lib/license");
 const { signOut } = await import("../src/lib/cloud");
 
 let pass = 0, fail = 0;
@@ -41,7 +40,7 @@ ok("โดนยกเลิกตอนยังอยู่ช่วงทด�
 savePlan("u2", me(true)); ok("แพลนของบัญชีอื่นใช้กับบัญชีนี้ไม่ได้", kind() === "none");
 savePlan("u1", me(true)); globalThis.fetch = async () => { throw new Error("offline"); };
 await signOut(); ok("ออกจากระบบแล้วแพลนไม่ค้างในเครื่องที่ยืมมา", kind() === "none" && !isPaid());
-saveKey("COACHTESTTEST" + checksumOf("TESTTEST")); ok("รหัสแบบเดิมยังใช้ได้โดยไม่ต้อง login", isPaid() && buildReport(old).plan === "code"); clearKey();
+mem.set("gymtracker_coach_license_v1", "COACHTESTTEST2222"); ok("รหัสแบบเดิมที่ค้างในเครื่องไม่ปลดล็อกอะไรแล้ว แต่รู้ว่าเคยมีเพื่อบอกเจ้าตัว", !isPaid() && !isPremium(old) && hadOldKey() && buildReport(old).plan === "free");
 for (const bad of ["x", "null", "[]", "{}", '{"uid":1}']) { mem.set("dynast_plan_v1", bad); ok(`ของที่จำไว้พัง (${bad}) ไม่ล้ม`, kind() === "none"); }
 ok("ค่าแปลกจากเซิร์ฟเวอร์ไม่กลายเป็นถาวร", readPlan("yes", null).kind === "none" && readPlan(undefined, undefined).kind === "none" && readPlan(false, null).kind === "none");
 console.log(`\n${fail ? "❌" : "✅"} ผ่าน ${pass} · ไม่ผ่าน ${fail}`);

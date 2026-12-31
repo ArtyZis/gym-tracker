@@ -23,7 +23,7 @@ $env:PATH = "C:\ARTY\COAD\CLAUDE\gym-tracker\.tools\node-v24.18.0-win-x64;" + $e
 ### ก่อน deploy
 1. `git status` — ต้องไม่มีอะไรค้างที่ยังไม่ commit (ถ้ามี ให้แจ้งผู้ใช้ก่อน อย่า commit เอง)
 2. `node scripts/run-tests.mjs` · `node scripts/check-i18n.mjs` · `npm run build` ต้องผ่านหมด
-3. **ตรวจของใน build** — `dist/assets/*.js` **ต้องมี** `artyz-coach-2026` (ไม่มี = แจกของขายฟรี)
+3. **ตรวจของใน build** — `dist/assets/*.js` **ต้องมี** `dynast_plan_v1` (ไม่มี = แจกของขายฟรี)
    และ**ต้องไม่มี** `sb_secret_`, `service_role`, `localhost:5199` — ผิดข้อไหน **หยุด อย่า deploy**
    อ่านไฟล์ด้วย UTF-8 (PowerShell 5.1 อ่าน UTF-8 ผิดเป็น ANSI ทำให้ค้นคำไทยพลาด):
    `[System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)`

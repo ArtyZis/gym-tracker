@@ -182,7 +182,6 @@ const PLAN: Record<Report["plan"], () => string> = {
   trial: () => t("ช่วงทดลอง", "Trial"),
   free: () => t("รุ่นฟรี", "Free"),
   paid: () => t("มีแพลน", "On a plan"),
-  code: () => t("ใช้รหัสปลดล็อก", "Unlock key"),
   expired: () => t("หมดอายุแล้ว", "Expired"),
 };
 
@@ -220,7 +219,7 @@ function UserPage({ id, onBack }: { id: string; onBack: () => void }) {
             {u.ban_reason && <p className="text-[13px] mt-1" style={{ color: "var(--mut)" }}>{t(`เหตุผลที่แบน: ${u.ban_reason}`, `Ban reason: ${u.ban_reason}`)}</p>}
           </div>
           <UseGrid opened={u.days} trained={rep?.days ?? {}} joined={u.joined} />
-          {u.plan_on !== undefined && <Plan u={u} rep={rep} reload={load} />}
+          {u.plan_on !== undefined && <Plan u={u} reload={load} />}
           <div className="glass">
             <Kicker>{t("ข้อมูลไว้ไล่ปัญหา", "For troubleshooting")}</Kicker>
             {(
@@ -287,7 +286,7 @@ function UseGrid({ opened, trained, joined }: { opened: string[]; trained: Recor
 }
 
 /** ให้วัน ให้ถาวร หรือยกเลิก — ปุ่มบอกผลลัพธ์เป็นวันที่ก่อนกด จะได้ไม่ต้องนับเอง */
-function Plan({ u, rep, reload }: { u: AdminUser; rep: Report | null; reload: () => Promise<void> }) {
+function Plan({ u, reload }: { u: AdminUser; reload: () => Promise<void> }) {
   const { toast } = useApp();
   const now = readPlan(u.plan_on, u.plan_until);
   const [days, setDays] = useState(30);
@@ -325,11 +324,6 @@ function Plan({ u, rep, reload }: { u: AdminUser; rep: Report | null; reload: ()
       </p>
       {(now.kind === "active" || now.kind === "expired") && (
         <p className="text-[13px] mt-0.5" style={{ color: "var(--mut)" }}>{t(`ใช้ได้ถึง ${planDate(now.until)}`, `Good through ${planDate(now.until)}`)}</p>
-      )}
-      {rep?.plan === "code" && (
-        <p className="text-[13px] mt-2 leading-relaxed" style={{ color: "var(--warn)" }}>
-          {t("เครื่องของเขาปลดล็อกด้วยรหัสแบบเดิมอยู่ ยกเลิกแพลนตรงนี้ไม่มีผลกับรหัส", "Their device is unlocked with an old key. Cancelling here doesn't affect it.")}
-        </p>
       )}
       <div className="flex items-center gap-2 mt-4 text-[13.5px]" style={{ color: "var(--mut)" }}>
         {[30, 90, 365].map((n) => (

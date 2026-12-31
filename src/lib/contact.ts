@@ -11,7 +11,7 @@
 //   "0812345678"           -> เบอร์โทร
 // ว่างไว้ = ไม่มีปุ่ม แสดงข้อความกลางๆ แทน (ดีกว่าโชว์ปุ่มที่กดแล้วไม่ไปไหน)
 
-import { BUY_CONTACT } from "./license";
+import { BUY_CONTACT } from "./pricing";
 import { t } from "./i18n";
 
 export type BuyChannel =

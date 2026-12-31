@@ -5,14 +5,12 @@ globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) 
 const { createDefault, applyProgram, todayStr } = await import("../src/lib/store");
 const { buildReport, readReport } = await import("../src/lib/report");
 const { encodeProgram, decodeProgram } = await import("../src/lib/programLink");
-const { saveKey, checksumOf } = await import("../src/lib/license");
 
 let pass = 0, fail = 0;
 const ok = (n, c, x = "") => { if (c) { pass++; console.log("  ✅ " + n); } else { fail++; console.log("  ❌ " + n + " — " + x); } };
 const ago = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return todayStr(d); };
 const ex = (id, name, day) => ({ id, name, day, type: "weight", sets: 4, rmin: 8, rmax: 10, inc: 2.5, unit: "kg", order: 0 });
 
-// สร้างรหัสปลอมตอนรัน — ห้ามเอารหัสที่ออกจริงมาใส่ไฟล์นี้ repo เป็นสาธารณะ
 const BODY = "TESTTEST";
 const d = createDefault();
 d.exercises = [ex("a", "เบนช์เพรส", "mon"), ex("b", "Squat", "tue")];
@@ -23,13 +21,13 @@ d.dayNotes = { [ago(2)]: "โน้ตลับ" };
 d.sleepLog = [{ date: ago(1), hours: 4.75 }];
 d.nutritionLog = [{ date: ago(1), hit: true }];
 d.profile = { experience: "intermediate", goal: "fatloss", injuries: ["shoulder"] };
-ok("รหัสทดสอบใช้ได้", saveKey("COACH" + BODY + checksumOf(BODY)));
+mem.set("gymtracker_coach_license_v1", BODY); // รหัสแบบเดิมที่ค้างในเครื่องคนเก่า
 const wire = JSON.stringify(buildReport(d));
 const r = readReport(JSON.parse(wire));
 ok("ตารางครบ ชื่อไทยไม่เพี้ยน", r.program.exercises.length === 2 && r.program.exercises[0].name === "เบนช์เพรส" && r.program.dayLabels.mon === "ดัน");
 ok("ผลครั้งล่าสุดของท่า ข้ามเซตที่ไม่ได้ติ๊ก", r.last["เบนช์เพรส"].date === ago(2) && JSON.stringify(r.last["เบนช์เพรส"].sets) === "[[62.5,8],[62.5,7]]", JSON.stringify(r.last));
 ok("วันที่ฝึกใน 8 สัปดาห์ ไม่เกินนั้น", JSON.stringify(Object.entries(r.days).sort()) === JSON.stringify([[ago(9), 1], [ago(2), 2]].sort()), JSON.stringify(r.days));
-ok("ปลดล็อกด้วยรหัส ผู้ดูแลต้องแยกออกจากแพลนในบัญชี", r.plan === "code", r.plan);
+ok("รหัสแบบเดิมไม่นับเป็นแพลน", r.plan === "trial", r.plan);
 for (const [n, s] of [["น้ำหนักตัว", "71.37"], ["โน้ต", "โน้ตลับ"], ["การนอน", "4.75"], ["อาการบาดเจ็บ", "shoulder"], ["รหัสปลดล็อก", BODY]]) ok(`ไม่มี${n}ในรายงาน`, !wire.includes(s) && !JSON.stringify(r).includes(s));
 
 const moved = structuredClone(d);

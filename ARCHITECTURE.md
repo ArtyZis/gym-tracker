@@ -66,7 +66,8 @@ goTab("analyze");                               // สลับแท็บ
 | `brand.ts` · `howto.ts` | เส้นโลโก้ · วิธีทำท่า |
 | `cloud.ts` · `sync.ts` · `social.ts` · `useCloud.ts` | บัญชี ซิงก์ เพื่อน (ดู CLAUDE.md หัวข้อระบบออนไลน์) |
 | `premium.ts` | ตรรกะสิทธิ์ใช้งาน — ทดลอง 30 วัน แล้วต้องมีรหัส |
-| `license.ts` | ตรวจรหัสปลดล็อกในเครื่อง (fnv1a checksum) + ราคา |
+| `pricing.ts` | ราคาและช่องทางซื้อ |
+| `plan.ts` | แพลนที่ผูกกับบัญชี (เซิร์ฟเวอร์เป็นคนบอก) |
 
 ### ชั้น UI (`src/components/`)
 | ไฟล์ | หน้าที่ |
@@ -88,7 +89,7 @@ goTab("analyze");                               // สลับแท็บ
 | `IncomingProgram.tsx` | หน้าต่างรับโปรแกรมจากลิงก์ที่แชร์มา |
 | `StreakCard.tsx` | สตรีค + heatmap |
 | `BodyCompCard.tsx` | น้ำหนักตัว + ผลสแกนร่างกาย (Inbody) |
-| `UpgradeCard.tsx` | การ์ดขาย/ใส่รหัสปลดล็อก (แสดงเฉพาะรุ่น pro) |
+| `UpgradeCard.tsx` | การ์ดขายและสถานะแพลน |
 | `ui.tsx` | คอมโพเนนต์ UI ที่ใช้ซ้ำ |
 
 ---
@@ -229,7 +230,6 @@ $env:PATH = "C:\ARTY\COAD\CLAUDE\gym-tracker\.tools\node-v24.18.0-win-x64;" + $e
 npm run dev        # dev server
 npm run build      # -> dist/ (typecheck ด้วย)
 npm run bundle     # Parcel -> bundle.html ไฟล์เดียว (ไม่มี offline/SW)
-npm run license 5  # สร้างรหัสปลดล็อก 5 อัน
 ```
 
 ### Deploy

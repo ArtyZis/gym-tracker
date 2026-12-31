@@ -34,7 +34,6 @@ model: sonnet
 3. **อ่านค่าจาก URL** — `grep -rn "location.search|location.hash|URLSearchParams" src/`
 
 4. **ความลับที่เผลอฝัง** — `grep -rniE "api[_-]?key|password|secret|token|private[_-]?key" src/`
-   หมายเหตุ: `artyz-coach-2026` ใน license.ts เป็นค่าที่ผู้ใช้ยอมรับความเสี่ยงแล้ว ไม่ต้องรายงานซ้ำ
 
 5. **dependency** — `npm audit --omit=dev` (ต้อง set PATH ก่อน ดู CLAUDE.md)
 

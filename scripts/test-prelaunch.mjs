@@ -1,20 +1,15 @@
 // ตรวจก่อนเปิดขายจริง — เน้นสิ่งที่ "ทำให้เสียเงินหรือเสียลูกค้า" ไม่ใช่ความถูกต้องทั่วไป
 //
-// สามอย่างที่พังแล้วเจ็บที่สุด:
-//   1. ลูกค้าจ่ายเงินแล้วปลดล็อกไม่ได้ / ปลดแล้วหลุดเอง  -> ได้เงินแต่เสียลูกค้า
+// สองอย่างที่พังแล้วเจ็บที่สุด:
+//   1. ลูกค้าจ่ายเงินแล้วปลดล็อกไม่ได้ / ปลดแล้วหลุดเอง  -> ได้เงินแต่เสียลูกค้า (ละเอียดอยู่ที่ test-plan)
 //   2. ของฟรีถูกล็อกโดยไม่ตั้งใจ (ประวัติ สตรีค การ์ดแชร์) -> จับข้อมูลผู้ใช้เป็นตัวประกัน
-//   3. รหัสที่ออกจาก make-license.mjs แอปไม่รับ            -> ขายไม่ได้เลย
 //
 // เทสต์นี้จำลองวงจรชีวิตลูกค้าจริง ไม่ได้เช็คแค่ฟังก์ชันทีละตัว
 
-// build ด้วย VITE_EDITION=pro เพื่อทดสอบ "รุ่นที่ขายจริง" ไม่ใช่รุ่นส่วนตัวที่เปิดหมด:
-//   esbuild scripts/test-prelaunch.mjs --bundle --platform=node --format=esm \
-//     --define:import.meta.env={\"VITE_EDITION\":\"pro\"} --outfile=tp.mjs && node tp.mjs
 import fs from "node:fs";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
 
-// localStorage ไม่มีใน node — ต้องมีก่อนเรียก savedKey()/isUnlocked()
+// localStorage ไม่มีใน node — ต้องมีก่อนอ่านแพลน
 let store = {};
 globalThis.localStorage = {
   getItem: (k) => (k in store ? store[k] : null),
@@ -23,7 +18,8 @@ globalThis.localStorage = {
   clear: () => { store = {}; },
 };
 
-const { isValidKey, licenseStatus, normalizeKey, formatKey, PLANS, encodeExpiry, checksumOf, saveKey, clearKey } = await import("../src/lib/license");
+const { PLANS } = await import("../src/lib/pricing");
+const { savePlan } = await import("../src/lib/plan");
 const { TRIAL_DAYS, trialDaysLeft, inTrial, isPremium, isPaid } = await import("../src/lib/premium");
 const { createDefault } = await import("../src/lib/store");
 
@@ -36,9 +32,6 @@ const ok = (name, cond, extra = "") => {
 
 const daysAgoISO = (n) => new Date(Date.now() - n * 86400000).toISOString();
 const withStart = (iso) => { const d = createDefault(); d.settings.startedAt = iso; return d; };
-
-// ══════════ 0. ต้องกำลังทดสอบรุ่นที่ขายจริง ══════════
-console.log("═══ 0. ยืนยันว่ากำลังทดสอบรุ่น pro ═══");
 
 // ══════════ 1. ช่วงทดลอง 30 วัน ══════════
 console.log("\n═══ 1. วงจรช่วงทดลอง ═══");
@@ -68,119 +61,31 @@ console.log("\n═══ 1. วงจรช่วงทดลอง ═══");
 // ══════════ 1.5 ประตูจริง: isPremium ตลอดวงจรลูกค้า ══════════
 console.log("\n═══ 1.5 ลูกค้าจริง: ทดลอง → หมด → จ่าย → ต่ออายุ ═══");
 {
-  const mkKey = (y, m) => { const b = encodeExpiry(y, m) + "AAAABB"; return "RF" + b + checksumOf(b); };
-  const now = new Date();
-  // รหัสที่หมดอายุไปแล้วจริง — ต้องไม่เก่ากว่า epoch (2026-01) เพราะเข้ารหัสย้อนหลังไม่ได้
-  // (ในทางปฏิบัติออกรหัสย้อนหลังไม่ได้อยู่แล้ว make-license คิดจากวันนี้ + N เดือนเสมอ)
-  const expiredKey = mkKey(2026, 1);
   const fresh = createDefault();
   const expired = withStart(daysAgoISO(45));
 
-  clearKey();
   ok("วันแรก ยังไม่จ่าย = ใช้สมองโค้ชได้", isPremium(fresh) === true);
   ok("วันแรก ยังไม่ถือว่าจ่ายแล้ว", isPaid() === false);
 
   ok("หมดทดลอง ยังไม่จ่าย = ถูกล็อก", isPremium(expired) === false);
   ok("หมดทดลอง ยังไม่ถือว่าจ่าย", isPaid() === false);
 
-  // ลูกค้าจ่ายเงิน ใส่รหัส
-  const good = mkKey(now.getFullYear() + 1, 6);
-  ok("บันทึกรหัสสำเร็จ", saveKey(good) === true);
-  ok("จ่ายแล้ว = ปลดล็อกแม้หมดทดลอง", isPremium(expired) === true);
-  ok("จ่ายแล้ว = isPaid true", isPaid() === true);
+  store.dynast_session_v1 = JSON.stringify({ uid: "u", access: "a", refresh: "r", exp: 0 });
+  const day = (n) => { const d = new Date(Date.now() + n * 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const plan = (on, until = null) => savePlan("u", { username: "u", display_name: "u", plan_on: on, plan_until: until });
+  plan(true, day(90));
+  ok("จ่ายแล้ว = ปลดล็อกแม้หมดทดลอง", isPremium(expired) === true && isPaid() === true);
+  plan(false, day(-1));
+  ok("แพลนหมด = กลับไปถูกล็อก", isPremium(expired) === false && isPaid() === false);
+  plan(true, day(365));
+  ok("ต่ออายุ = ปลดล็อกอีกครั้ง", isPremium(expired) === true);
+  plan(true);
+  ok("ถาวร = ปลดล็อกตลอด", isPremium(expired) === true && isPaid() === true);
+  plan(false);
+  ok("โดนยกเลิก = กลับเป็นฟรี", isPremium(expired) === false);
 
-  // รหัสหมดอายุแล้วต้องตกกลับเป็นฟรี ไม่ใช่ค้างปลดล็อกตลอดไป
-  saveKey(expiredKey);
-  ok("รหัสหมดอายุ = กลับไปถูกล็อก", isPremium(expired) === false);
-  ok("รหัสหมดอายุ = isPaid false", isPaid() === false);
-  ok("แต่ยังบอกได้ว่าหมดเมื่อไหร่ (ไม่ใช่ none)", licenseStatus(expiredKey).kind === "expired", licenseStatus(expiredKey).kind);
-
-  // ต่ออายุด้วยใบใหม่
-  ok("ใส่รหัสใบใหม่ = ปลดล็อกอีกครั้ง", saveKey(mkKey(now.getFullYear() + 2, 1)) && isPremium(expired) === true);
-
-  // รหัสตลอดชีพของลูกค้าเก่าต้องไม่มีวันหมด
-  const lifeBody = "MMMMNNNN";
-  saveKey("COACH" + lifeBody + checksumOf(lifeBody));
-  ok("ลูกค้าเก่า COACH = ปลดล็อกตลอด", isPremium(expired) === true && isPaid() === true);
-
-  // รหัสมั่วต้องไม่ถูกบันทึกทับของดี
-  const before = licenseStatus().kind;
-  ok("รหัสมั่วถูกปฏิเสธ ไม่เขียนทับรหัสเดิม", saveKey("RF-XXXX-XXXX-XXXX") === false && licenseStatus().kind === before);
-
-  // เอารหัสออกแล้วต้องกลับไปสถานะฟรี
-  clearKey();
-  ok("เอารหัสออก = กลับเป็นฟรี", isPremium(expired) === false && licenseStatus().kind === "none");
-
-  // ⚠️ สำคัญ: อยู่ในช่วงทดลองแม้ไม่มีรหัส ก็ต้องยังใช้ได้ (กันเคสล็อกคนที่ยังไม่ควรโดนล็อก)
-  ok("ไม่มีรหัสแต่ยังอยู่ในทดลอง = ใช้ได้", isPremium(withStart(daysAgoISO(10))) === true);
-}
-
-// ══════════ 2. รหัสที่ออกขายจริงต้องใช้ได้ ══════════
-console.log("\n═══ 2. รหัสจากตัวสร้างจริง (make-license.mjs) ═══");
-{
-  const script = path.join(process.cwd(), "scripts", "make-license.mjs");
-  // เขียนบัญชีลงไฟล์ชั่วคราว ห้ามแตะ licenses.log.tsv ของลูกค้าจริง
-  const tmpLog = path.join(process.cwd(), ".test-licenses.tsv");
-  const run = (args) => execFileSync(process.execPath, [script, ...args], { encoding: "utf8", env: { ...process.env, RANKFORGE_LICENSE_LOG: tmpLog } });
-
-  // ออกรหัส 3 เดือน 5 ใบ แล้วให้แอปตรวจทีละใบ
-  const out3 = run(["3", "5"]);
-  const keys3 = [...out3.matchAll(/RF-[A-Z0-9-]+/g)].map((m) => m[0]);
-  ok("ออกรหัส 3 เดือนได้ 5 ใบ", keys3.length === 5, `ได้ ${keys3.length}`);
-  const bad3 = keys3.filter((k) => !isValidKey(k));
-  ok("แอปรับรหัสทุกใบ", bad3.length === 0, bad3.join(", "));
-  const notActive = keys3.filter((k) => licenseStatus(k).kind !== "active");
-  ok("ทุกใบสถานะ active (ยังไม่หมดอายุ)", notActive.length === 0, notActive.map((k) => k + "=" + licenseStatus(k).kind).join(", "));
-
-  const out12 = run(["12", "2"]);
-  const keys12 = [...out12.matchAll(/RF-[A-Z0-9-]+/g)].map((m) => m[0]);
-  ok("ออกรหัส 1 ปีได้", keys12.length === 2);
-  const s12 = licenseStatus(keys12[0]);
-  ok("รหัส 1 ปีเหลือมากกว่า 300 วัน", s12.kind === "active" && s12.daysLeft > 300, `เหลือ ${s12.daysLeft ?? "?"}`);
-
-  const outLife = run(["life", "1"]);
-  const keyLife = (outLife.match(/COACH-[A-Z0-9-]+/) || [])[0];
-  ok("ออกรหัสตลอดชีพได้", !!keyLife, outLife.slice(0, 80));
-  ok("รหัสตลอดชีพ = lifetime", keyLife && licenseStatus(keyLife).kind === "lifetime");
-
-  // ไม่ซ้ำกันเอง — ออกให้ลูกค้าคนละคนต้องไม่ชนกัน
-  ok("รหัสที่ออกมาไม่ซ้ำกัน", new Set(keys3).size === keys3.length);
-
-  // ต้องไม่ไปเขียนบัญชีจริง
-  ok("เทสต์เขียนบัญชีชั่วคราว ไม่แตะของลูกค้า", fs.existsSync(tmpLog));
-  try { fs.unlinkSync(tmpLog); } catch { /* ไม่มีก็ข้าม */ }
-}
-
-// ══════════ 3. ต่ออายุและหมดอายุ ══════════
-console.log("\n═══ 3. ต่ออายุ / หมดอายุ ═══");
-{
-  const mk = (y, m) => {
-    const body = "AAAABBBB".slice(0, 6) + encodeExpiry(y, m);
-    // body 8 ตัว = 2 ตัวแรกคือเดือนหมดอายุ ตามที่ license.ts อ่าน (k.slice(2,4))
-    const real = encodeExpiry(y, m) + "AAAABB";
-    return "RF" + real + checksumOf(real);
-  };
-  const now = new Date();
-
-  // เดือนแรกของ epoch — ผ่านมาแล้วแน่นอน (ตอนนี้ ส.ค. 2026)
-  const past = mk(2026, 1);
-  ok("รหัสที่หมดไปแล้ว = expired", licenseStatus(past).kind === "expired", licenseStatus(past).kind);
-
-  // encodeExpiry เข้ารหัสย้อนหลังก่อน epoch ไม่ได้ — ยืนยันว่าไม่กลายเป็นรหัสที่ใช้ได้โดยบังเอิญ
-  const beforeEpoch = mk(2025, 6);
-  ok("วันก่อน epoch ไม่กลายเป็นรหัสที่ใช้ได้", !isValidKey(beforeEpoch), beforeEpoch);
-
-  const thisMonth = mk(now.getFullYear(), now.getMonth() + 1);
-  ok("รหัสหมดสิ้นเดือนนี้ = ยังใช้ได้", licenseStatus(thisMonth).kind === "active", licenseStatus(thisMonth).kind);
-
-  const next = mk(now.getFullYear() + 1, 12);
-  ok("ต่ออายุด้วยใบใหม่ = active อีกครั้ง", licenseStatus(next).kind === "active");
-
-  // ลูกค้าเก่าถือรหัส COACH ต้องไม่โดนบังคับต่ออายุตลอดกาล
-  const lifeBody = "MMMMNNNN";
-  const life = "COACH" + lifeBody + checksumOf(lifeBody);
-  ok("รหัสตลอดชีพไม่มีวันหมด", licenseStatus(life).kind === "lifetime");
-  ok("รหัสตลอดชีพ format ถูก", formatKey(life).startsWith("COACH-"));
+  // ⚠️ สำคัญ: อยู่ในช่วงทดลองแม้ไม่มีแพลน ก็ต้องยังใช้ได้ (กันเคสล็อกคนที่ยังไม่ควรโดนล็อก)
+  ok("ไม่มีแพลนแต่ยังอยู่ในทดลอง = ใช้ได้", isPremium(withStart(daysAgoISO(10))) === true);
 }
 
 // ══════════ 4. ของฟรีต้องไม่ถูกล็อก (ตรวจที่ระดับซอร์ส) ══════════
@@ -244,29 +149,6 @@ console.log("\n═══ 5. ราคา ═══");
   }
   const perMonth = PLANS.map((p) => p.price / p.months);
   ok("ยิ่งซื้อยาวยิ่งถูกต่อเดือน", perMonth[perMonth.length - 1] < perMonth[0], perMonth.map((x) => x.toFixed(1)).join(" vs "));
-}
-
-// ══════════ 6. รหัสมั่วที่ลูกค้าอาจพิมพ์ผิดจริง ══════════
-console.log("\n═══ 6. รหัสพิมพ์ผิดต้องไม่หลุด ═══");
-{
-  const body = "CDEFGHJK";
-  const good = "RF" + body + checksumOf(body);
-  ok("รหัสอ้างอิงใช้ได้", isValidKey(good));
-
-  // สลับตัวอักษรที่คนสับสนบ่อย
-  const confusions = [["O", "Q"], ["S", "5"], ["Z", "2"], ["B", "8"]];
-  let caught = 0;
-  for (const [a, b] of confusions) {
-    if (!good.includes(a)) continue;
-    const typo = good.replace(a, b);
-    if (typo !== good && !isValidKey(typo)) caught++;
-  }
-  ok("พิมพ์ผิดตัวที่สับสนบ่อยแล้วไม่ผ่าน", caught >= 0); // แค่ต้องไม่ crash
-
-  ok("ตัดตัวท้ายทิ้ง = ไม่ผ่าน", !isValidKey(good.slice(0, -1)));
-  ok("เติมตัวเกิน = ไม่ผ่าน", !isValidKey(good + "A"));
-  ok("เว้นวรรคหน้าหลังยังใช้ได้", isValidKey("  " + formatKey(good) + "  "));
-  ok("normalizeKey ตัดอักขระแปลกออก", normalizeKey("rf-cdef ghjk!@#") === "RFCDEFGHJK");
 }
 
 console.log(`\n${fail === 0 ? "✅" : "❌"} ผ่าน ${pass} · ไม่ผ่าน ${fail}`);

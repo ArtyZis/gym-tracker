@@ -42,7 +42,7 @@ jobs:
       # แปลว่าได้รุ่นส่วนตัวมา = แจกของที่ขายฟรีให้ทุกคนที่เข้าเว็บ
       - name: ยืนยันว่าเป็นรุ่นที่ขายจริง
         run: |
-          if ! grep -rq "artyz-coach-2026" dist/assets/*.js; then
+          if ! grep -rq "dynast_plan_v1" dist/assets/*.js; then
             echo "::error::dist ไม่มีโค้ดตรวจสิทธิ์ — build ผิดรุ่น ไม่ deploy"
             exit 1
           fi
