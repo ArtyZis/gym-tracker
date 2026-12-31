@@ -4,13 +4,15 @@
 // ก่อนเพิ่มแถวใหม่ให้ถามก่อนว่าเลือกค่าที่ดีให้เลยได้ไหม หน้านี้เคยยาวเกือบพันบรรทัด
 
 import { playExerciseDone, setSoundEnabled } from "../lib/sound";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useApp } from "../AppContext";
 import { createEmpty } from "../lib/store";
 import { ACCENTS, accentUnlocked, resolveAccent } from "../lib/accent";
 import { computeStreak } from "../lib/streak";
 import { daysText, t } from "../lib/i18n";
+import { cloudReady } from "../lib/cloudConfig";
 import { Beetle } from "./Brand";
+import FeedbackSheet from "./FeedbackSheet";
 import { InstallCard } from "./InstallPrompt";
 import ShareAppCard from "./ShareAppCard";
 import UpgradeCard from "./UpgradeCard";
@@ -19,6 +21,7 @@ import { Kicker, ToggleRow } from "./ui";
 export default function SettingsView() {
   const { data, update, toast, tour } = useApp();
   const s = data.settings;
+  const [writing, setWriting] = useState(false);
   return (
     <div className="rise">
       <UpgradeCard />
@@ -52,16 +55,10 @@ export default function SettingsView() {
       </div>
 
       <div className="glass">
-        <button className="w-full flex items-center gap-3 text-left" onClick={tour}>
-          <span className="flex-1 min-w-0">
-            <b className="block text-[15px] font-semibold">{t("สอนใช้แอป", "How it works")}</b>
-            <span className="block text-[12.5px] mt-0.5" style={{ color: "var(--mut)" }}>
-              {t("ติ๊กเซต เพิ่มน้ำหนัก และเอาตารางของคุณเข้าแอป", "Ticking sets, adding weight and bringing in your program")}
-            </span>
-          </span>
-          <span style={{ color: "var(--dim)" }}>›</span>
-        </button>
+        <LinkRow label={t("สอนใช้แอป", "How it works")} desc={t("ติ๊กเซต เพิ่มน้ำหนัก และเอาตารางของคุณเข้าแอป", "Ticking sets, adding weight and bringing in your program")} onClick={tour} />
+        {cloudReady && <LinkRow label={t("บอกปัญหาหรือสิ่งที่อยากได้", "Report a problem or suggest something")} desc={t("ส่งถึงทีม DYNAST โดยตรง ไม่ต้องมีบัญชี", "Goes straight to the DYNAST team. No account needed.")} onClick={() => setWriting(true)} />}
       </div>
+      {writing && <FeedbackSheet onClose={() => setWriting(false)} />}
 
       <AppearanceCard />
 
@@ -102,6 +99,18 @@ export default function SettingsView() {
     </div>
   );
 }
+
+const LinkRow = ({ label, desc, onClick }: { label: string; desc: string; onClick: () => void }) => (
+  <button className="hairline first:border-0 w-full flex items-center gap-3 text-left py-3 first:pt-0" onClick={onClick}>
+    <span className="flex-1 min-w-0">
+      <b className="block text-[15px] font-semibold">{label}</b>
+      <span className="block text-[12.5px] mt-0.5" style={{ color: "var(--mut)" }}>
+        {desc}
+      </span>
+    </span>
+    <span style={{ color: "var(--dim)" }}>›</span>
+  </button>
+);
 
 function AppearanceCard() {
   const { data, update, toast } = useApp();

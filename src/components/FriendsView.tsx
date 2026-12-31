@@ -29,7 +29,7 @@ const ERR: Record<CloudErrorCode, () => string> = {
   rate_limit: () => t("ลองถี่เกินไป รอสักครู่แล้วลองใหม่", "Too many attempts. Wait a moment."),
   server: () => t("เซิร์ฟเวอร์มีปัญหา ข้อมูลในเครื่องยังอยู่ครบ ลองใหม่อีกครั้ง", "Server problem. Your data on this device is safe. Try again."),
 };
-const errText = (e: unknown): string => ERR[e instanceof CloudError ? e.code : "server"]();
+export const errText = (e: unknown): string => ERR[e instanceof CloudError ? e.code : "server"]();
 
 const Note = ({ children, bad }: { children: ReactNode; bad?: boolean }) => (
   <p role={bad ? "alert" : undefined} className="text-[13px] leading-relaxed" style={{ color: bad ? "var(--bad)" : "var(--mut)" }}>

@@ -73,6 +73,19 @@ create table if not exists public.admin_log (
 );
 create index if not exists admin_log_at on public.admin_log (at desc);
 
+-- ข้อความจากผู้ใช้ถึงผู้ดูแล · user_id ว่าง = ส่งโดยไม่มีบัญชี · ลบบัญชีแล้วข้อความหายตาม
+create table if not exists public.feedback (
+  id bigint generated always as identity primary key,
+  user_id uuid references public.profiles (id) on delete cascade,
+  kind text not null check (kind in ('bug', 'idea', 'other')),
+  body text not null check (char_length(body) between 1 and 1000),
+  contact text not null default '' check (char_length(contact) <= 100),
+  info jsonb not null default '{}' check (octet_length(info::text) <= 500),
+  at timestamptz not null default now(),
+  done_at timestamptz
+);
+create index if not exists feedback_at on public.feedback (at desc);
+
 alter table public.profiles enable row level security;
 alter table public.backups enable row level security;
 alter table public.friendships enable row level security;
@@ -81,7 +94,8 @@ alter table public.active_days enable row level security;
 alter table public.reports enable row level security;
 alter table public.offers enable row level security;
 alter table public.admin_log enable row level security;
-revoke all on public.profiles, public.backups, public.friendships, public.admins, public.active_days, public.reports, public.offers, public.admin_log
+alter table public.feedback enable row level security;
+revoke all on public.profiles, public.backups, public.friendships, public.admins, public.active_days, public.reports, public.offers, public.admin_log, public.feedback
   from anon, authenticated;
 
 -- ผู้เรียกที่ใช้ระบบออนไลน์ได้ — คนโดนแบนยังอ่านข้อมูลสำรองของตัวเองและลบบัญชีได้ (สองอันนั้นใช้ auth.uid() ตรงๆ)
@@ -179,6 +193,19 @@ create or replace function public.clear_offer() returns void
 language sql security definer set search_path = '' as $$
   delete from public.offers where user_id = auth.uid()
 $$;
+
+-- ฟังก์ชันเขียนตัวเดียวที่คนไม่ login เรียกได้ จึงต้องมีเพดานรวมของทั้งระบบ ไม่ใช่ต่อคน (แยกคนไม่ออก)
+-- คนมีบัญชีมีโควตาของตัวเอง สแปมจากข้างนอกจึงปิดช่องทางของเขาไม่ได้
+create or replace function public.send_feedback(p_kind text, p_body text, p_contact text, p_info jsonb) returns text
+language plpgsql security definer set search_path = '' as $$
+declare v uuid := auth.uid(); n integer;
+begin
+  if v is not null then perform public.me(); end if;
+  select count(*) into n from public.feedback f where f.user_id is not distinct from v and f.at > now() - interval '1 day';
+  if n >= (case when v is null then 40 else 10 end) then return 'too_many'; end if;
+  insert into public.feedback (user_id, kind, body, contact, info) values (v, p_kind, trim(p_body), coalesce(trim(p_contact), ''), coalesce(p_info, '{}'));
+  return 'ok';
+end $$;
 
 -- ความก้าวหน้าเห็นได้เฉพาะคนที่ตอบรับเป็นเพื่อนแล้ว คำขอที่ค้างอยู่เห็นแค่ชื่อ
 create or replace function public.list_friends()
@@ -348,10 +375,35 @@ begin
   return query select l.at, l.action, l.detail, p.username from public.admin_log l join public.profiles p on p.id = l.target order by l.at desc, l.id desc limit 50;
 end $$;
 
+create or replace function public.admin_feedback(p_done boolean)
+returns table (id bigint, at timestamptz, kind text, body text, contact text, info jsonb, user_id uuid, username text, display_name text)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.need_admin();
+  return query select f.id, f.at, f.kind, f.body, f.contact, f.info, f.user_id, p.username, p.display_name
+    from public.feedback f left join public.profiles p on p.id = f.user_id
+    where (f.done_at is not null) = p_done order by f.at desc, f.id desc limit 100;
+end $$;
+
+create or replace function public.admin_feedback_done(p_id bigint, p_on boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.need_admin();
+  update public.feedback f set done_at = case when p_on then now() end where f.id = p_id;
+end $$;
+
+create or replace function public.admin_feedback_delete(p_id bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.need_admin();
+  delete from public.feedback f where f.id = p_id;
+end $$;
+
 revoke execute on all functions in schema public from public, anon, authenticated;
-grant execute on function public.username_free(text) to anon, authenticated;
+grant execute on function public.username_free(text), public.send_feedback(text, text, text, jsonb) to anon, authenticated;
 grant execute on function public.my_profile(), public.load_backup(), public.save_backup(text, integer), public.publish_stats(jsonb),
   public.list_friends(), public.request_friend(text), public.accept_friend(uuid), public.remove_friend(uuid), public.delete_account(),
   public.check_in(jsonb), public.clear_offer(),
   public.admin_overview(), public.admin_users(text, text), public.admin_user(uuid), public.admin_ban(uuid, boolean, text),
-  public.admin_rename(uuid, text, text), public.admin_offer(uuid, text, text), public.admin_history() to authenticated;
+  public.admin_rename(uuid, text, text), public.admin_offer(uuid, text, text), public.admin_history(),
+  public.admin_feedback(boolean), public.admin_feedback_done(bigint, boolean), public.admin_feedback_delete(bigint) to authenticated;

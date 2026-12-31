@@ -2,6 +2,7 @@
 // ไม่ต้องแบก supabase-js ทั้งก้อน (เคยถอดออกมาแล้วครั้งหนึ่งเพราะแอปหนัก)
 // ฟังก์ชันฝั่งเซิร์ฟเวอร์อยู่ที่ supabase/schema.sql ต้องแก้คู่กัน
 
+import type { FeedbackInfo, FeedbackKind } from "./feedback";
 import { SUPABASE_KEY, SUPABASE_URL } from "./cloudConfig";
 
 const KEY = "dynast_session_v1";
@@ -130,6 +131,22 @@ export async function usernameFree(username: string): Promise<boolean> {
   return r.json === true;
 }
 
+export async function sendFeedback(kind: FeedbackKind, body: string, contact: string, info: FeedbackInfo): Promise<void> {
+  const args = { p_kind: kind, p_body: body, p_contact: contact, p_info: info };
+  let out: string | null = null;
+  try {
+    if (getSession()) out = await rpc<string>("send_feedback", args);
+  } catch (e) {
+    if (!(e instanceof CloudError) || e.code !== "signed_out") throw e; // login หมดอายุ ส่งแบบไม่มีชื่อแทน ดีกว่าส่งไม่ได้
+  }
+  if (out === null) {
+    const r = await call("/rest/v1/rpc/send_feedback", args);
+    if (!r.ok) throw new CloudError("server");
+    out = r.json;
+  }
+  if (out !== "ok") throw new CloudError("rate_limit");
+}
+
 export interface FriendRow {
   id: string;
   username: string;
@@ -191,6 +208,22 @@ export const adminBan = (id: string, on: boolean, reason: string) => rpc<null>("
 export const adminRename = (id: string, username: string, display: string) => rpc<"ok" | "taken" | "bad">("admin_rename", { p_user: id, p_username: username, p_display: display });
 export const adminOffer = (id: string, code: string, note: string) => rpc<null>("admin_offer", { p_user: id, p_code: code, p_note: note });
 export const adminHistory = () => rpc<{ at: string; action: string; detail: string; username: string }[]>("admin_history");
+
+export interface FeedbackRow {
+  id: number;
+  at: string;
+  kind: FeedbackKind;
+  body: string;
+  contact: string;
+  info: unknown;
+  /** ว่าง = ส่งโดยไม่ได้ login */
+  user_id: string | null;
+  username: string | null;
+  display_name: string | null;
+}
+export const adminFeedback = (done: boolean) => rpc<FeedbackRow[]>("admin_feedback", { p_done: done });
+export const adminFeedbackDone = (id: number, on: boolean) => rpc<null>("admin_feedback_done", { p_id: id, p_on: on });
+export const adminFeedbackDelete = (id: number) => rpc<null>("admin_feedback_delete", { p_id: id });
 
 export async function deleteAccount(): Promise<void> {
   await rpc<null>("delete_account");

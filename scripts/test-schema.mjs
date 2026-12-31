@@ -47,7 +47,7 @@ ok("ชื่อแปลกๆ สมัครไม่ได้", (await signu
 ok("เช็คชื่อว่างได้ก่อน login", val(await as(null, "select username_free('Dew')")) === false && val(await as(null, "select username_free('newbie')")) === true);
 
 console.log("═══ 3. เจาะตรงๆ ═══");
-for (const t of ["profiles", "backups", "friendships", "admins", "active_days", "reports", "offers", "admin_log"])
+for (const t of ["profiles", "backups", "friendships", "admins", "active_days", "reports", "offers", "admin_log", "feedback"])
   for (const [who, uid] of [["ไม่ login", null], ["login แล้ว", C]]) {
     const r = await as(uid, `select * from public.${t}`);
     ok(`${who}: อ่านตาราง ${t} ไม่ได้`, /permission denied/.test(r.err ?? ""), JSON.stringify(r));
@@ -86,7 +86,7 @@ ok("สถิติก้อนใหญ่เกินไม่รับ", /too
 
 console.log("═══ 6. ผู้ดูแล ═══");
 const ADM = await signup("boss", "ผู้ดูแล");
-const ADMIN = ["admin_overview()", "admin_users('','')", `admin_user('${A}')`, `admin_ban('${A}',true,'x')`, `admin_rename('${A}','hacked','x')`, `admin_offer('${A}','x','x')`, "admin_history()"];
+const ADMIN = ["admin_overview()", "admin_users('','')", `admin_user('${A}')`, `admin_ban('${A}',true,'x')`, `admin_rename('${A}','hacked','x')`, `admin_offer('${A}','x','x')`, "admin_history()", "admin_feedback(false)", "admin_feedback_done(1,true)", "admin_feedback_delete(1)"];
 for (const f of ADMIN) ok(`คนธรรมดาเรียก ${f.split("(")[0]} ไม่ได้`, /not admin/.test((await as(C, `select * from ${f}`)).err ?? ""));
 for (const f of ["admin_rows()", "me()", "need_admin()", `is_admin('${A}')`]) ok(`ฟังก์ชันภายใน ${f.split("(")[0]} เรียกจากแอปไม่ได้`, /permission denied/.test((await as(C, `select * from ${f}`)).err ?? ""));
 ok("ตั้งตัวเองเป็นผู้ดูแลไม่ได้", /permission denied/.test((await as(C, `insert into public.admins values ('${C}')`)).err ?? "") && (await as(C, "select * from my_profile()")).rows[0].admin === false);
@@ -143,13 +143,34 @@ ok("เพื่อนไม่เห็นคนโดนแบน และแ
 ok("แบนผู้ดูแลไม่ได้", /cannot ban admin/.test((await as(ADM, `select admin_ban('${ADM}',true,'x')`)).err ?? ""));
 await as(ADM, `select admin_ban('${A}',false,'')`);
 ok("ปลดแบนแล้วกลับมาครบ เพื่อนยังอยู่", (await as(B, "select * from list_friends()")).rows.length === 1 && val(await as(A, "select save_backup('a3',3)")) === 4);
+
+console.log("═══ 6.5 ข้อความจากผู้ใช้ ═══");
+const say = (u, body, kind = "bug", contact = "", info = "{}") => as(u, "select send_feedback($1,$2,$3,$4)", [kind, body, contact, info]);
+ok("ส่งได้ทั้งมีบัญชีและไม่มี", val(await say(A, " เสียงไม่ดัง ", "bug", " line: a ", '{"app":"5.7.0"}')) === "ok" && val(await say(null, "สมัครไม่ได้")) === "ok");
+const box = (await as(ADM, "select * from admin_feedback(false)")).rows;
+ok("ผู้ดูแลเห็นครบ รู้ว่าใครส่ง", box.length === 2 && box[1].username === "arty_1" && box[1].body === "เสียงไม่ดัง" && box[1].contact === "line: a" && box[1].info.app === "5.7.0" && box[0].user_id === null, JSON.stringify(box));
+let refused = 0;
+for (const a of [["   "], ["x".repeat(1001)], ["x", "spam"], ["x", "bug", "y".repeat(101)], ["x", "bug", "", JSON.stringify({ a: "z".repeat(600) })]]) refused += /check constraint/.test((await say(A, ...a)).err ?? "") ? 1 : 0;
+ok("ข้อความว่าง / ยาวเกิน / ชนิดมั่ว / ข้อมูลเครื่องก้อนใหญ่ ไม่รับ", refused === 5, refused);
+await as(ADM, `select admin_feedback_done(${box[1].id}, true)`);
+ok("จัดการแล้วย้ายไปอีกกอง ย้ายกลับได้", (await as(ADM, "select * from admin_feedback(false)")).rows.length === 1 && (await as(ADM, "select * from admin_feedback(true)")).rows[0].id === box[1].id && !(await as(ADM, `select admin_feedback_done(${box[1].id}, false)`)).err && (await as(ADM, "select * from admin_feedback(false)")).rows.length === 2);
+for (let i = 0; i < 45; i++) await say(null, "spam");
+ok("ไม่ login ส่งรัวโดนเพดานรวม", val(await say(null, "spam")) === "too_many" && (await db.query("select count(*)::int n from public.feedback where user_id is null")).rows[0].n === 40);
+ok("แต่คนมีบัญชียังส่งได้", val(await say(A, "ยังส่งได้")) === "ok");
+for (let i = 0; i < 12; i++) await say(C, "รัว");
+ok("คนมีบัญชีได้วันละ 10", (await db.query("select count(*)::int n from public.feedback where user_id=$1", [C])).rows[0].n === 10);
+await as(ADM, `select admin_ban('${C}',true,'รัว')`);
+ok("คนโดนแบนส่งในชื่อตัวเองไม่ได้", /banned/.test((await say(C, "x")).err ?? "")); await as(ADM, `select admin_ban('${C}',false,'')`);
+await as(ADM, `select admin_feedback_delete(${box[0].id})`);
+ok("ลบแล้วหาย", !(await db.query("select 1 from public.feedback where id=$1", [box[0].id])).rows.length);
+
 await db.query("delete from public.admins where user_id=$1", [ADM]);
 ok("ถอนสิทธิ์แล้วใช้ไม่ได้ทันที", /not admin/.test((await as(ADM, "select admin_overview()")).err ?? ""));
 await db.query("delete from auth.users where id=$1", [ADM]);
 
 console.log("═══ 7. ลบบัญชี ═══");
 await as(A, "select delete_account()");
-const left = (await db.query("select (select count(*) from auth.users)::int u,(select count(*) from profiles)::int p,(select count(*) from backups)::int b,(select count(*) from friendships)::int f,(select count(*) from active_days where user_id=$1)::int+(select count(*) from reports where user_id=$1)::int+(select count(*) from admin_log where target=$1)::int x", [A])).rows[0];
+const left = (await db.query("select (select count(*) from auth.users)::int u,(select count(*) from profiles)::int p,(select count(*) from backups)::int b,(select count(*) from friendships)::int f,(select count(*) from active_days where user_id=$1)::int+(select count(*) from reports where user_id=$1)::int+(select count(*) from admin_log where target=$1)::int+(select count(*) from feedback where user_id=$1)::int x", [A])).rows[0];
 ok("ลบเฉพาะของตัวเอง และลบครบทุกตาราง", left.u === 2 && left.p === 2 && left.b === 0 && left.f === 0 && left.x === 0, JSON.stringify(left));
 
 console.log(`\n${fail ? "❌" : "✅"} ผ่าน ${pass} · ไม่ผ่าน ${fail}`);

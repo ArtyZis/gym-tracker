@@ -16,6 +16,7 @@ import type { Report } from "../lib/report";
 import { readReport } from "../lib/report";
 import { DAYS, dayName, normName, repTargetText, todayStr } from "../lib/store";
 import { daysText, exText, locale, setsText, t } from "../lib/i18n";
+import AdminInbox from "./AdminInbox";
 import { Beetle } from "./Brand";
 import { Icon, Kicker, NumberField } from "./ui";
 
@@ -39,8 +40,8 @@ const did = (th: string, en: string, d: string | null): string => {
   const a = agoText(d);
   return t(/^\d/.test(a) ? `${th} ${a}` : th + a, `${en} ${a}`);
 };
-const when = (iso: string | null): string => (iso ? new Date(iso).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : t("ยังไม่มี", "none"));
-const failed = () => t("โหลดไม่สำเร็จ ลองใหม่อีกครั้ง", "Couldn't load. Try again.");
+export const when = (iso: string | null): string => (iso ? new Date(iso).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : t("ยังไม่มี", "none"));
+export const failed = () => t("โหลดไม่สำเร็จ ลองใหม่อีกครั้ง", "Couldn't load. Try again.");
 
 /** 8 สัปดาห์ล่าสุดเป็นแผ่นน้ำหนักบนบาร์ ขวาสุดคือสัปดาห์นี้ */
 function WeekPlates({ weeks, color }: { weeks: number[]; color: string }) {
@@ -58,6 +59,10 @@ export default function AdminView() {
   const { cloud } = useApp();
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const openUser = (id: string) => {
+    setOpen(id);
+    window.scrollTo({ top: 0 });
+  };
   if (open)
     return (
       <UserPage
@@ -70,7 +75,7 @@ export default function AdminView() {
     );
   return (
     <div className="rise">
-      <People onOpen={(id) => { setOpen(id); window.scrollTo({ top: 0 }); }} />
+      <People onOpen={openUser} />
       <History />
       <div className="glass">
         <Kicker>{t("บัญชีผู้ดูแล", "Admin account")}</Kicker>
@@ -132,6 +137,8 @@ function People({ onOpen }: { onOpen: (id: string) => void }) {
         </div>
       </div>
 
+      <AdminInbox onOpen={onOpen} />
+
       <div className="glass">
         <input className="w-full px-3.5 py-3 text-[16px] mb-2" type="search" placeholder={t("ค้นชื่อหรือชื่อผู้ใช้", "Search name or username")} aria-label={t("ค้นหาผู้ใช้", "Search users")} autoCapitalize="none" value={q} onChange={(e) => setQ(e.target.value)} />
         {err && (
@@ -168,7 +175,7 @@ function People({ onOpen }: { onOpen: (id: string) => void }) {
   );
 }
 
-const OS: Record<string, string> = { ios: "iPhone/iPad", android: "Android" };
+export const OS: Record<string, string> = { ios: "iPhone/iPad", android: "Android" };
 const PLAN: Record<Report["plan"], () => string> = {
   trial: () => t("ช่วงทดลอง", "Trial"),
   free: () => t("รุ่นฟรี", "Free"),
