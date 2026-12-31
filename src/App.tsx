@@ -14,6 +14,8 @@ import { setSoundEnabled } from "./lib/sound";
 import { resolveAccent } from "./lib/accent";
 import { readProgramFromUrl } from "./lib/programLink";
 import Intro from "./components/Intro";
+import Tour from "./components/Tour";
+import ProgramTools from "./components/ProgramTools";
 import Splash from "./components/Splash";
 import { openingFor } from "./lib/opening";
 import IncomingProgram from "./components/IncomingProgram";
@@ -77,6 +79,8 @@ export default function App() {
   const [tab, setTab] = useState<TabId>(() => (takeInviteFromUrl() && cloudReady ? "friends" : "today"));
   const [seg, setSeg] = useState<Seg | undefined>(undefined);
   const [opening, setOpening] = useState(() => openingFor(data));
+  const [teaching, setTeaching] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [wiggle, setWiggle] = useState(false);
   const [guideFor, setGuideFor] = useState<string | null>(null);
   const [toastState, setToastState] = useState<Toast | null>(null);
@@ -144,6 +148,8 @@ export default function App() {
     if (offer && offer !== answered.current) setIncoming((cur) => cur ?? { code: offer, note: cloud.profile?.offer_note, fromTeam: true });
   }, [offer]);
 
+  const openTour = useCallback(() => setTeaching(true), []);
+
   const goTab = useCallback((next: TabId, nextSeg?: Seg) => {
     setTab(next);
     setSeg(nextSeg);
@@ -154,7 +160,7 @@ export default function App() {
   const at = tabs.findIndex((tb) => tb.id === tab);
 
   return (
-    <AppContext.Provider value={{ data, update, toast, notice, rest, goTab, guide: setGuideFor, cloud }}>
+    <AppContext.Provider value={{ data, update, toast, notice, rest, goTab, guide: setGuideFor, tour: openTour, cloud }}>
       <div className="mx-auto max-w-[520px] flex flex-col relative" style={{ minHeight: "100dvh" }}>
         <header className="px-4 pb-3 flex items-center gap-2" style={{ paddingTop: "calc(16px + env(safe-area-inset-top))" }}>
           {/* แตะด้วงแล้วกางปีก — ไม่มีหน้าที่อะไร มีไว้ให้คนเจอเอง */}
@@ -260,7 +266,27 @@ export default function App() {
           />
         )}
 
-        {opening === "intro" && <Intro onDone={() => setOpening(null)} />}
+        {teaching && (
+          <Tour
+            onClose={() => {
+              setTeaching(false);
+              goTab("today");
+            }}
+            onImport={() => {
+              setTeaching(false);
+              goTab("today");
+              setImporting(true);
+            }}
+          />
+        )}
+        {importing && <ProgramTools open="import" onClose={() => setImporting(false)} />}
+
+        {opening === "intro" && <Intro
+            onDone={(teach) => {
+              setOpening(null);
+              setTeaching(teach);
+            }}
+          />}
         {opening === "splash" && <Splash onDone={() => setOpening(null)} />}
 
         {toastState && (

@@ -14,7 +14,7 @@ import { calm, markIntroSeen } from "../lib/opening";
 import { playWings } from "../lib/sound";
 import BeetleLift from "./BeetleLift";
 
-export default function Intro({ onDone }: { onDone: () => void }) {
+export default function Intro({ onDone }: { onDone: (teach: boolean) => void }) {
   const { data, update } = useApp();
   const lines = [
     t("บอกว่าวันนี้ต้องยกเท่าไหร่", "Know what to lift today"),
@@ -34,12 +34,12 @@ export default function Intro({ onDone }: { onDone: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function enter() {
+  function enter(teach: boolean) {
     if (leaving) return;
     markIntroSeen();
     playWings();
     setLeaving(true);
-    window.setTimeout(onDone, calm() ? 0 : 620);
+    window.setTimeout(() => onDone(teach), calm() ? 0 : 620);
   }
 
   return (
@@ -80,8 +80,11 @@ export default function Intro({ onDone }: { onDone: () => void }) {
           </ul>
         </div>
 
-        <button ref={go} className="intro-go font-disp font-bold text-[19px]" onClick={enter}>
-          {t("เข้าแอป", "Let's go")}
+        <button ref={go} className="intro-go font-disp font-bold text-[19px]" onClick={() => enter(true)}>
+          {t("สอนใช้ก่อน 1 นาที", "Show me how, 1 minute")}
+        </button>
+        <button className="shrink-0 w-full h-12 mt-1 text-[16px] font-semibold" onClick={() => enter(false)}>
+          {t("ข้าม เข้าแอปเลย", "Skip, open the app")}
         </button>
       </div>
     </div>

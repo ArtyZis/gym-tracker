@@ -761,3 +761,61 @@ input.bare::-webkit-outer-spin-button {
 .intro-go:active {
   transform: scale(0.98);
 }
+
+/* ── สอนใช้ ── ครึ่งบนคือเวทีสีแบรนด์ ครึ่งล่างคือคำอธิบายกับปุ่ม */
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: var(--bg0);
+  animation: fade 0.2s backwards;
+}
+
+.tour > * {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.tour-stage {
+  flex: 0 0 auto;
+  min-height: min(41dvh, 390px);
+  display: flex;
+  flex-direction: column;
+  padding: calc(8px + env(safe-area-inset-top)) 24px 34px;
+  background: var(--acc);
+  color: var(--on-acc);
+  border-radius: 0 0 50% 50% / 0 0 34px 34px;
+}
+
+.tour-body {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 24px calc(16px + env(safe-area-inset-bottom));
+}
+
+.tour-note,
+.tour-clean {
+  padding: 11px 15px;
+  line-height: 1.6;
+}
+
+.tour-note {
+  font-size: 15px;
+  font-style: italic;
+  transform: rotate(-2deg);
+  border: 1.5px dashed color-mix(in srgb, var(--on-acc) 55%, transparent);
+  border-radius: 4px 12px 6px 10px;
+}
+
+.tour-clean {
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 12px;
+  background: var(--on-acc);
+  color: var(--acc);
+}

@@ -153,7 +153,9 @@ export default function SeedWeightsCard() {
                 update((d) => {
                   for (const p of preview) {
                     const ex = d.exercises.find((e) => e.id === p.exId);
-                    if (ex) ex.seededTarget = p.weight;
+                    if (!ex) continue;
+                    ex.seededTarget = p.weight;
+                    delete ex.seedNoted;
                   }
                 });
                 toast(t(`ตั้งค่าประมาณให้ ${preview.length} ท่าแล้ว`, `Estimated starting weights for ${exText(preview.length)}`), true);

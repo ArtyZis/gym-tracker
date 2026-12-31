@@ -27,6 +27,8 @@ export interface Exercise {
   // เป้าเริ่มต้นที่ระบบประเมินให้ (ฟีเจอร์ตั้งน้ำหนักเริ่มต้น) — เป็น "ค่าประมาณ" ไม่ใช่ของจริง
   // เก็บแยกจาก history โดยตั้งใจ ถ้าเขียนปนกันกราฟความก้าวหน้าและ forecast จะเพี้ยน
   seededTarget?: number;
+  // seededTarget นี้เจ้าของจดมาในตารางเอง ไม่ใช่ค่าที่ระบบประเมิน — ข้อความบนจอจะได้ไม่เรียกว่าค่าประมาณ
+  seedNoted?: boolean;
   // น้ำหนักที่หน้าวิเคราะห์ตั้งให้ใช้ครั้งถัดไป — ใช้ครั้งเดียว พอเล่นท่านี้ตั้งแต่วัน from ไปแล้วก็หมดหน้าที่
   nextTarget?: { kg: number; from: string };
   // วันที่ปรับท่านี้ตามคำแนะนำล่าสุด — กันไม่ให้แนะนำซ้ำก่อนที่ร่างกายจะมีเวลาตอบสนอง
@@ -398,6 +400,7 @@ function cleanExercise(e: any): Exercise | null {
   if (e.machine !== undefined) out.machine = !!e.machine;
   if (e.barKg !== undefined) out.barKg = num(e.barKg, 0, 500, 20);
   if (e.seededTarget !== undefined) out.seededTarget = num(e.seededTarget, 0, 100000, 0);
+  if (e.seedNoted !== undefined) out.seedNoted = !!e.seedNoted;
   if (isObj(e.nextTarget) && typeof e.nextTarget.kg === "number" && isDate(e.nextTarget.from))
     out.nextTarget = { kg: num(e.nextTarget.kg, 0, 100000, 0), from: e.nextTarget.from };
   if (isDate(e.tunedAt)) out.tunedAt = e.tunedAt;

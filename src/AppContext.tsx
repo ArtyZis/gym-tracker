@@ -20,6 +20,8 @@ export interface AppCtx {
   goTab: (tab: TabId, seg?: Seg) => void;
   /** เปิดแผ่นวิธีทำท่า — รับชื่อท่าอะไรก็ได้ รวมถึงท่าที่ผู้ใช้ตั้งเอง */
   guide: (exerciseName: string) => void;
+  /** เปิดหน้าสอนใช้อีกครั้ง */
+  tour: () => void;
   cloud: Cloud;
 }
 

@@ -152,10 +152,15 @@ export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
       return {
         weight: ex.seededTarget,
         kind: "start",
-        msg: t(
-          `ค่าประมาณจากท่าหลัก ~${ex.seededTarget} ${ex.unit || "kg"} — ลองเซตแรกแล้วปรับตามจริงได้เลย`,
-          `Estimated from your main lifts ~${ex.seededTarget} ${ex.unit || "kg"} — try a set and adjust from there.`,
-        ),
+        msg: ex.seedNoted
+          ? t(
+              `เริ่มที่ ${ex.seededTarget} ${ex.unit || "kg"} ตามที่จดไว้ในตาราง`,
+              `Start at ${ex.seededTarget} ${ex.unit || "kg"}, as written in your program.`,
+            )
+          : t(
+              `ค่าประมาณจากท่าหลัก ~${ex.seededTarget} ${ex.unit || "kg"} — ลองเซตแรกแล้วปรับตามจริงได้เลย`,
+              `Estimated from your main lifts ~${ex.seededTarget} ${ex.unit || "kg"} — try a set and adjust from there.`,
+            ),
       };
     return {
       weight: null,

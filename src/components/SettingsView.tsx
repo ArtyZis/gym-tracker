@@ -17,7 +17,7 @@ import UpgradeCard from "./UpgradeCard";
 import { Kicker, ToggleRow } from "./ui";
 
 export default function SettingsView() {
-  const { data, update, toast } = useApp();
+  const { data, update, toast, tour } = useApp();
   const s = data.settings;
   return (
     <div className="rise">
@@ -49,6 +49,18 @@ export default function SettingsView() {
           on={s.toFailure === true}
           onToggle={() => update((d) => void (d.settings.toFailure = d.settings.toFailure ? undefined : true))}
         />
+      </div>
+
+      <div className="glass">
+        <button className="w-full flex items-center gap-3 text-left" onClick={tour}>
+          <span className="flex-1 min-w-0">
+            <b className="block text-[15px] font-semibold">{t("สอนใช้แอป", "How it works")}</b>
+            <span className="block text-[12.5px] mt-0.5" style={{ color: "var(--mut)" }}>
+              {t("ติ๊กเซต เพิ่มน้ำหนัก และเอาตารางของคุณเข้าแอป", "Ticking sets, adding weight and bringing in your program")}
+            </span>
+          </span>
+          <span style={{ color: "var(--dim)" }}>›</span>
+        </button>
       </div>
 
       <AppearanceCard />

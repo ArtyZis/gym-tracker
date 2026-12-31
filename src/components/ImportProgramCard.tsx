@@ -5,6 +5,7 @@ import { applyProgram, applyTransfer, decodeTransfer, exercisesForDay, repTarget
 import { parseProgram } from "../lib/programParser";
 import { slotName } from "../lib/loop";
 import { daysText, exText, t } from "../lib/i18n";
+import AiFormatHelp from "./AiFormatHelp";
 
 // ตัวอย่างต้องใช้คำวันในภาษาที่ผู้ใช้เห็น ไม่งั้นกด "ลองใส่ตัวอย่าง" แล้วตัว parser
 // อ่านหัวข้อวันไม่ออก (มันจับได้ทั้งสองภาษา แต่ตัวอย่างควรสอนรูปแบบที่ผู้ใช้จะพิมพ์จริง)
@@ -48,6 +49,7 @@ Incline DB Curl 3x12`,
 export default function ImportProgramCard({ onDone }: { onDone: () => void }) {
   const { data, update, toast } = useApp();
   const [text, setText] = useState("");
+  const blank = data.exercises.length === 0;
 
   // โค้ดย้ายเครื่องรุ่นก่อนมีบัญชี — ปุ่มสร้างโค้ดเอาออกแล้ว แต่คนที่เก็บโค้ดไว้ต้องกู้ได้เสมอ
   // จึงรับที่ช่องเดียวกันนี้เงียบๆ: หัว RFZ1: หรือ eyJ (= {" ในรูป base64) ไม่มีทางเป็นตารางที่คนพิมพ์
@@ -110,7 +112,9 @@ export default function ImportProgramCard({ onDone }: { onDone: () => void }) {
       }
     });
     toast(
-      mode === "replace"
+      blank
+        ? t(`ใส่ตารางแล้ว ${parsed.exercises.length} ท่า`, `Program added, ${exText(parsed.exercises.length)}`)
+        : mode === "replace"
         ? t(`แทนที่ด้วย ${parsed.exercises.length} ท่าแล้ว (เก็บประวัติไว้)`, `Replaced with ${exText(parsed.exercises.length)} — history kept`)
         : t(`เพิ่ม ${parsed.exercises.length} ท่าแล้ว`, `Added ${exText(parsed.exercises.length)}`),
     );
@@ -132,9 +136,14 @@ export default function ImportProgramCard({ onDone }: { onDone: () => void }) {
             onChange={(e) => setText(e.target.value)}
             placeholder={example()}
           />
-          <button className="btn-gh w-full !py-2 !text-[12.5px] mb-3" onClick={() => setText(example())}>
-            {t("ลองใส่ตัวอย่าง", "Fill in an example")}
-          </button>
+          {!text.trim() && (
+            <button className="btn-gh w-full !py-2 !text-[12.5px] mb-4" onClick={() => setText(example())}>
+              {t("ลองใส่ตัวอย่าง", "Fill in an example")}
+            </button>
+          )}
+
+          {/* อ่านได้ครบแล้วไม่ต้องเห็น — โผล่ตอนยังไม่มีอะไร กับตอนที่แอปอ่านไม่ออก */}
+          {!isCode && (!parsed || parsed.unread > 0 || !parsed.exercises.length) && <AiFormatHelp raw={text} />}
 
           {isCode && (
             <button className="btn-cy w-full mb-3" onClick={() => void restore()}>
@@ -167,7 +176,7 @@ export default function ImportProgramCard({ onDone }: { onDone: () => void }) {
                       <span className="flex-1 truncate">{ex.name}</span>
                       <span className="font-mono2 text-[11px]" style={{ color: "var(--cyan)" }}>
                         {ex.sets}×{repTargetText(ex as any)}
-                        {ex.type === "weight" && ex.unit ? ` · ${ex.unit}` : ""}
+                        {ex.seededTarget ? ` · ${ex.seededTarget} ${ex.unit}` : ""}
                       </span>
                     </div>
                   ))}
@@ -186,6 +195,11 @@ export default function ImportProgramCard({ onDone }: { onDone: () => void }) {
           )}
 
           {parsed && parsed.exercises.length > 0 && (
+            blank ? (
+              <button className="btn-cy w-full" onClick={() => apply("replace")}>
+                {t("ใช้ตารางนี้", "Use this program")}
+              </button>
+            ) : (
             <div className="flex gap-2">
               <button className="btn-cy flex-1 !py-2.5 !text-[12.5px]" onClick={() => apply("append")}>
                 {t("เพิ่มต่อของเดิม", "Add to existing")}
@@ -208,6 +222,7 @@ export default function ImportProgramCard({ onDone }: { onDone: () => void }) {
                 {t("แทนที่ทั้งหมด", "Replace all")}
               </button>
             </div>
+            )
           )}
     </div>
   );
