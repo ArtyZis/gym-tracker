@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { useApp } from "../AppContext";
 import { daysText, t } from "../lib/i18n";
+import { playSplash } from "../lib/sound";
 import { computeStreak } from "../lib/streak";
 import { Beetle, Wordmark } from "./Brand";
 
@@ -13,7 +14,7 @@ export default function Splash({ onDone }: { onDone: () => void }) {
   const [streak] = useState(() => computeStreak(data).current);
 
   useEffect(() => {
-    const ids = [window.setTimeout(() => setStep(1), 140), window.setTimeout(() => setStep(2), 700), window.setTimeout(onDone, 1080)];
+    const ids = [window.setTimeout(() => (setStep(1), playSplash()), 140), window.setTimeout(() => setStep(2), 700), window.setTimeout(onDone, 1080)];
     return () => ids.forEach((id) => window.clearTimeout(id));
     // เล่นรอบเดียว ห้ามเริ่มนับใหม่ตอน App วาดซ้ำ ไม่งั้นฉากค้าง
     // eslint-disable-next-line react-hooks/exhaustive-deps

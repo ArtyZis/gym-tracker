@@ -11,7 +11,7 @@ import BeetleLift from "./BeetleLift";
 import ProgramTools from "./ProgramTools";
 import { plateText, suggestRest, suggestTarget, warmupRamp } from "../lib/progression";
 import { haptics } from "../lib/haptics";
-import { playExerciseDone, playPR, playTick, unlockAudio } from "../lib/sound";
+import { playDayDone, playExerciseDone, playPR, playTick, playUndo, unlockAudio } from "../lib/sound";
 import { isPremium, startTrialIfNeeded } from "../lib/premium";
 import { EXERCISE_COUNT, findTemplate } from "../lib/exerciseDB";
 import { activeDays, isLoop, slotName, slotShort, todaySlot } from "../lib/loop";
@@ -250,7 +250,8 @@ export default function TodayView() {
       if (session.sets.every((s) => !s)) d.history[ex.id] = d.history[ex.id].filter((s) => s !== session);
     });
 
-    if (!already) {
+    if (already) playUndo();
+    else {
       const lastSet = cntBefore + 1 >= ex.sets;
       // เสียง + สั่น ต่างกันตามเหตุการณ์: PR > ครบท่า > ติ๊กปกติ
       if (isPR) {
@@ -258,10 +259,11 @@ export default function TodayView() {
         playPR();
       } else if (lastSet) {
         haptics.exerciseDone();
-        playExerciseDone();
+        if (doneSets + 1 >= totalSets) playDayDone();
+        else playExerciseDone();
       } else {
         haptics.tick();
-        playTick();
+        playTick(cntBefore);
       }
       // PR = เหตุการณ์ที่คนอยากแคปหน้าจอเก็บไว้ ใช้หน้าต่างระบบเต็มจอแทน toast ที่หายเร็วเกิน
       if (isPR) {

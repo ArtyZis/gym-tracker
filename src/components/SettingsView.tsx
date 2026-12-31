@@ -3,6 +3,7 @@
 // ของที่ใช้จัดตารางอยู่ในแท็บตารางตรงที่ใช้มัน ไม่ได้อยู่ที่นี่
 // ก่อนเพิ่มแถวใหม่ให้ถามก่อนว่าเลือกค่าที่ดีให้เลยได้ไหม หน้านี้เคยยาวเกือบพันบรรทัด
 
+import { playExerciseDone, setSoundEnabled } from "../lib/sound";
 import { useMemo } from "react";
 import { useApp } from "../AppContext";
 import { createEmpty } from "../lib/store";
@@ -30,7 +31,18 @@ export default function SettingsView() {
           on={s.autoRest}
           onToggle={() => update((d) => void (d.settings.autoRest = !d.settings.autoRest))}
         />
-        <ToggleRow label={t("เสียง", "Sounds")} on={s.soundEnabled !== false} onToggle={() => update((d) => void (d.settings.soundEnabled = d.settings.soundEnabled === false))} />
+        <ToggleRow
+          label={t("เสียง", "Sounds")}
+          desc={t("ปิดแล้วเหลือแค่เสียงเตือนพักครบ", "When off, only the rest alert still plays")}
+          on={s.soundEnabled !== false}
+          onToggle={() => {
+            const on = s.soundEnabled === false;
+            update((d) => void (d.settings.soundEnabled = on));
+            // เปิดแล้วให้ได้ยินเลยว่าเสียงเป็นแบบไหน ดังแค่ไหน
+            setSoundEnabled(on);
+            playExerciseDone();
+          }}
+        />
         <ToggleRow
           label={t("ฉันเล่นจนหมดแรงทุกเซต", "I take every set to failure")}
           desc={t("เซตท้ายๆ ครั้งตกถือเป็นเรื่องปกติ จะไม่สั่งให้ลดน้ำหนัก", "Later sets dropping off is expected and won't lower your weights")}

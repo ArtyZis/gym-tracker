@@ -1,7 +1,11 @@
-// เสียงสั้นๆ ตอบสนองการกด — เบา ไม่รำคาญ ปิดได้จาก settings
-// ใช้ Web Audio สังเคราะห์เอง ไม่ต้องโหลดไฟล์เสียง (bundle เล็ก + ทำงาน offline)
+// เสียงของแอป — แผ่นเหล็กกระทบกัน กับปีกด้วง
+// สังเคราะห์เองด้วย Web Audio ไม่มีไฟล์เสียง (bundle เล็ก ใช้ออฟไลน์ได้ ไม่ติดลิขสิทธิ์)
+//
+// ทุกเสียงต้องบอกอะไรบางอย่างโดยไม่ต้องมองจอ: เซตที่เท่าไหร่ · จบท่า · จบวัน · ใกล้หมดเวลาพัก
+// กดเปลี่ยนหน้า/เปิดเมนูไม่มีเสียงโดยตั้งใจ — ดังทุกปุ่มแล้วคนจะปิดเสียงทั้งแอป
 
 let ctx: AudioContext | null = null;
+let noise: AudioBuffer | null = null;
 let enabled = true; // ตั้งจาก settings ผ่าน setSoundEnabled
 
 export function setSoundEnabled(on: boolean) {
@@ -12,72 +16,155 @@ export function setSoundEnabled(on: boolean) {
 export function unlockAudio() {
   try {
     if (!ctx) {
+      // ambient = เล่นทับเพลงที่เปิดฟังอยู่ ไม่ไปหยุดเพลงเขา (Safari เท่านั้นที่มีให้ตั้ง)
+      const session = (navigator as { audioSession?: { type: string } }).audioSession;
+      if (session) session.type = "ambient";
       const AC = window.AudioContext || (window as any).webkitAudioContext;
       if (AC) ctx = new AC();
     }
-    if (ctx?.state === "suspended") ctx.resume();
+    // iOS ใช้สถานะ "interrupted" หลังมีสายเข้า/ล็อกจอ ไม่ใช่ "suspended" จึงต้องเทียบกับ running
+    if (ctx && ctx.state !== "running") void ctx.resume().catch(() => {});
   } catch {
     /* ไม่มีเสียงก็ทำงานต่อได้ */
   }
 }
 
-// โน้ตเดียว: ความถี่, ความยาว, ความดัง, รูปคลื่น
-function tone(freq: number, dur: number, gain = 0.18, type: OscillatorType = "sine", startAt = 0) {
-  if (!ctx) return;
-  const t = ctx.currentTime + startAt;
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, t);
+// ไม่มีตัวบีบเสียง (compressor) โดยตั้งใจ — มันกดเสียงกระทบสั้นๆ จนแทบไม่ได้ยิน คุมด้วยค่า gain แทน รวมกันแล้วต้องไม่เกิน 1
+function env(c: AudioContext, t: number, dur: number, gain: number, attack = 0.004): GainNode {
+  const g = c.createGain();
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(gain, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(gain, t + attack);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  osc.connect(g);
-  g.connect(ctx.destination);
-  osc.start(t);
-  osc.stop(t + dur + 0.02);
+  g.connect(c.destination);
+  return g;
 }
 
-// ติ๊กเซตปกติ — click สั้นเบามาก
-export function playTick() {
+function tone(c: AudioContext, at: number, freq: number, dur: number, gain: number, type: OscillatorType = "sine", to?: number) {
+  const t = c.currentTime + at;
+  const o = c.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  o.connect(env(c, t, dur, gain));
+  o.start(t);
+  o.stop(t + dur + 0.02);
+}
+
+/** แผ่นเหล็กกระทบ: เสียงโลหะมีเสียงย่อยที่ไม่ลงตัวกัน ตัวสูงหายก่อน บวกเสียงกระแทกสั้นๆ ตอนชน */
+function clank(c: AudioContext, at: number, base: number, gain: number, ring = 1) {
+  for (const [ratio, vol, dur] of [
+    [1, 1, 0.24],
+    [1.51, 0.6, 0.17],
+    [2.32, 0.45, 0.11],
+    [3.17, 0.25, 0.07],
+  ])
+    tone(c, at, base * ratio, dur * ring, gain * vol);
+  if (!noise) {
+    noise = c.createBuffer(1, Math.ceil(c.sampleRate * 0.03), c.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const t = c.currentTime + at;
+  const hit = c.createBufferSource();
+  hit.buffer = noise;
+  const hp = c.createBiquadFilter();
+  hp.type = "highpass";
+  hp.frequency.value = 2600;
+  hit.connect(hp);
+  hp.connect(env(c, t, 0.025, gain * 0.7, 0.001));
+  hit.start(t);
+}
+
+/** ปีกด้วง: เสียงหึ่งที่สั่นเป็นจังหวะตามการกระพือ */
+function wings(c: AudioContext, at: number, dur: number, gain: number) {
+  const t = c.currentTime + at;
+  const o = c.createOscillator();
+  o.type = "sawtooth";
+  o.frequency.setValueAtTime(150, t);
+  o.frequency.exponentialRampToValueAtTime(265, t + dur);
+  const lp = c.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = 1500;
+  const flap = c.createGain();
+  flap.gain.value = 0.55;
+  const lfo = c.createOscillator();
+  lfo.frequency.value = 34;
+  const depth = c.createGain();
+  depth.gain.value = 0.45;
+  lfo.connect(depth);
+  depth.connect(flap.gain);
+  o.connect(lp);
+  lp.connect(flap);
+  flap.connect(env(c, t, dur, gain, dur * 0.4));
+  o.start(t);
+  lfo.start(t);
+  o.stop(t + dur + 0.02);
+  lfo.stop(t + dur + 0.02);
+}
+
+/** เสียงจากการกด — ปลุกเสียงได้เพราะอยู่ในจังหวะที่ผู้ใช้แตะ */
+function tapped(draw: (c: AudioContext) => void, always = false) {
+  if (!enabled && !always) return;
+  unlockAudio();
+  try {
+    if (ctx) draw(ctx);
+  } catch {
+    /* เสียงพังต้องไม่ทำให้บันทึกเซตพังตาม */
+  }
+}
+
+/** เสียงที่ดังเองไม่ได้มาจากการกด — ถ้าเครื่องยังไม่ให้เล่นต้องทิ้ง ไม่งั้นจะค้างไปดังตอนแตะครั้งหน้า */
+function selfPlayed(draw: (c: AudioContext) => void) {
+  if (ctx?.state === "running") tapped(draw);
+}
+
+const SCALE = [0, 2, 4, 7, 9, 12]; // เพนทาโทนิก — ไล่ขึ้นกี่เซตก็ไม่เพี้ยน
+
+/** ติ๊กเซต — แผ่นเหล็กเข้าบาร์ เซตหลังๆ เสียงสูงขึ้น (nth เริ่มที่ 0) */
+export const playTick = (nth = 0) => tapped((c) => clank(c, 0, 587 * 2 ** (SCALE[Math.min(Math.max(0, nth), SCALE.length - 1)] / 12), 0.22));
+
+/** เอาติ๊กออก — เสียงลง ให้รู้ว่าเผลอกดโดนเซตที่ทำไปแล้ว */
+export const playUndo = () => tapped((c) => tone(c, 0, 420, 0.16, 0.3, "triangle", 250));
+
+/** จบท่า — แผ่นคู่เข้าบาร์สองข้าง */
+export const playExerciseDone = () =>
+  tapped((c) => {
+    clank(c, 0, 659, 0.2);
+    clank(c, 0.11, 988, 0.24, 1.5);
+  });
+
+/** สถิติใหม่ — เหล็กหนักลงพื้น แล้วไล่ขึ้น */
+export const playPR = () =>
+  tapped((c) => {
+    clank(c, 0, 330, 0.24, 1.8);
+    [659, 880, 1319].forEach((f, i) => tone(c, 0.12 + i * 0.09, f, i === 2 ? 0.5 : 0.16, 0.18, "triangle"));
+    clank(c, 0.3, 1319, 0.08, 2);
+  });
+
+/** จบวัน — ด้วงกางปีกบิน */
+export const playDayDone = () =>
+  tapped((c) => {
+    wings(c, 0, 0.6, 0.3);
+    [523, 659, 784, 1047].forEach((f, i) => tone(c, 0.22 + i * 0.1, f, i === 3 ? 0.58 : 0.28, 0.26, "triangle"));
+  });
+
+/** กดเข้าแอปครั้งแรก — ฉากปีกเปิด */
+export const playWings = () => tapped((c) => wings(c, 0, 0.5, 0.34));
+
+/** ด้วงกางปีกตอนเปิดแอป — iPhone ไม่ให้เว็บมีเสียงก่อนแตะจอ จึงได้ยินเฉพาะเครื่องที่อนุญาต */
+export function playSplash() {
   if (!enabled) return;
   unlockAudio();
-  tone(660, 0.05, 0.12, "triangle");
+  window.setTimeout(() => selfPlayed((c) => wings(c, 0, 0.42, 0.22)), 60);
 }
 
-// ครบทุกเซตของท่า — สองโน้ตไล่ขึ้น
-export function playExerciseDone() {
-  if (!enabled) return;
-  unlockAudio();
-  tone(660, 0.09, 0.16, "sine", 0);
-  tone(880, 0.12, 0.16, "sine", 0.08);
-}
+/** 3 2 1 ก่อนหมดเวลาพัก — เตรียมตัวได้โดยไม่ต้องจ้องจอ */
+export const playRestCount = () => selfPlayed((c) => tone(c, 0, 587, 0.12, 0.4, "triangle"));
 
-// ทำ PR ใหม่ — อาร์เพจิโอสั้น
-export function playPR() {
-  if (!enabled) return;
-  unlockAudio();
-  tone(659, 0.1, 0.18, "sine", 0);
-  tone(880, 0.1, 0.18, "sine", 0.08);
-  tone(1319, 0.22, 0.2, "sine", 0.16);
-}
-
-// พักครบ — beep คู่โดดเด่น (เดิมอยู่ใน RestTimer)
-export function playRestDone() {
-  // เสียงพักครบดังได้แม้ปิดเสียงติ๊ก เพราะเป็นการแจ้งเตือนสำคัญ
-  unlockAudio();
-  if (!ctx) return;
-  const t = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
-  osc.type = "sine";
-  osc.frequency.setValueAtTime(880, t);
-  osc.frequency.setValueAtTime(1320, t + 0.11);
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(0.35, t + 0.02);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
-  osc.connect(g);
-  g.connect(ctx.destination);
-  osc.start(t);
-  osc.stop(t + 0.6);
-}
+/** พักครบ — ดังแม้ปิดเสียงอื่น เพราะเป็นการแจ้งเตือน ไม่ใช่ลูกเล่น */
+export const playRestDone = () =>
+  tapped((c) => {
+    tone(c, 0, 880, 0.16, 0.32, "triangle");
+    tone(c, 0.13, 1320, 0.5, 0.34, "triangle");
+    clank(c, 0.13, 880, 0.12, 1.6);
+  }, true);

@@ -11,6 +11,7 @@ import { WORDMARK, WORDMARK_W } from "../lib/brand";
 import { cloudReady } from "../lib/cloudConfig";
 import { t } from "../lib/i18n";
 import { calm, markIntroSeen } from "../lib/opening";
+import { playWings } from "../lib/sound";
 import BeetleLift from "./BeetleLift";
 
 export default function Intro({ onDone }: { onDone: () => void }) {
@@ -36,6 +37,7 @@ export default function Intro({ onDone }: { onDone: () => void }) {
   function enter() {
     if (leaving) return;
     markIntroSeen();
+    playWings();
     setLeaving(true);
     window.setTimeout(onDone, calm() ? 0 : 620);
   }

@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { haptics } from "../lib/haptics";
-import { playRestDone, unlockAudio } from "../lib/sound";
+import { playRestCount, playRestDone, unlockAudio } from "../lib/sound";
 import { t } from "../lib/i18n";
 import { Beetle } from "./Brand";
 import { Icon } from "./ui";
@@ -39,6 +39,7 @@ const RestTimer = forwardRef<RestTimerHandle, { mini?: boolean }>(({ mini }, ref
   const endTimeRef = useRef<number | null>(null);
   const pausedMsRef = useRef<number | null>(null);
   const firedRef = useRef(false);
+  const countedRef = useRef(0); // วินาทีที่นับออกเสียงไปแล้ว — sync ทำงานหลายครั้งต่อวินาที
   const tickRef = useRef<number | undefined>(undefined);
   const notifyTimerRef = useRef<number | undefined>(undefined);
   const barRef = useRef<HTMLDivElement | null>(null);
@@ -95,6 +96,11 @@ const RestTimer = forwardRef<RestTimerHandle, { mini?: boolean }>(({ mini }, ref
     if (end == null) return;
     const rem = Math.max(0, Math.ceil((end - Date.now()) / 1000));
     setRemainingSec(rem);
+    if (rem > 3) countedRef.current = 0;
+    else if (rem > 0 && rem !== countedRef.current && document.visibilityState === "visible") {
+      countedRef.current = rem;
+      playRestCount();
+    }
     if (rem <= 0) finish();
   }
 
