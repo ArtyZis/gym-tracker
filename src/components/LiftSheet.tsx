@@ -2,9 +2,11 @@
 // ไม่มีอะไรในแผ่นนี้ถูกล็อก ยกเว้นการคาดการณ์ ซึ่งผู้เรียกเป็นคนส่งมาว่าให้เห็นไหม
 
 import { useApp } from "../AppContext";
-import type { SetLog } from "../lib/store";
+import type { SessionLog, SetLog } from "../lib/store";
 import { normName } from "../lib/store";
 import type { LiftReport } from "../lib/performance";
+import { keyOf } from "../lib/performance";
+import { sessionKind, unitsById } from "../lib/units";
 import { locale, t } from "../lib/i18n";
 import Sheet from "./Sheet";
 import { Kicker } from "./ui";
@@ -23,9 +25,16 @@ export default function LiftSheet({ lift, forecast, onClose }: { lift: LiftRepor
     if (!confirm(t(`ลบประวัติทั้งหมดของ "${lift.name}"? กู้กลับไม่ได้`, `Delete all history for "${lift.name}"? This can't be undone.`))) return;
     update((d) => {
       // ท่าเดียวกันอาจอยู่หลายวัน และมีสำเนาในคลัง ต้องลบให้ครบ ไม่งั้นรีเฟรชแล้วโผล่กลับมา
-      const same = (n?: string) => !!n && (normName(n) === lift.key || normName(n) === normName(lift.name));
-      for (const id of Object.keys(d.history)) if (lift.exIds.includes(id) || same(d.exNames?.[id]?.name)) delete d.history[id];
-      for (const n of Object.keys(d.historyArchive ?? {})) if (same(n)) delete d.historyArchive![n];
+      const same = (n?: string) => !!n && (keyOf(n) === lift.key.split("|")[0] || normName(n) === normName(lift.name));
+      // ลบเฉพาะหน่วยที่กราฟนี้แสดง — ลบกราฟ "แผ่น" แล้วประวัติที่จดเป็น kg ต้องไม่หายตาม
+      const unit = unitsById(d);
+      const inProgram = (id: string) => lift.exIds.includes(id) || same(d.exercises.find((e) => e.id === id)?.name);
+      const clear = (map: Record<string, SessionLog[]>, k: string, u?: string) => {
+        map[k] = map[k].filter((s) => sessionKind(s, u) !== lift.kind);
+        if (!map[k].length) delete map[k];
+      };
+      for (const id of Object.keys(d.history)) if (inProgram(id) || same(d.exNames?.[id]?.name)) clear(d.history, id, unit(id));
+      for (const n of Object.keys(d.historyArchive ?? {})) if (same(n)) clear(d.historyArchive!, n, d.exercises.find((e) => same(e.name))?.unit);
     });
     toast(t("ลบประวัติท่านี้แล้ว", "History deleted"));
     onClose();

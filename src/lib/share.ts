@@ -1,5 +1,6 @@
 // การ์ดสรุปรายสัปดาห์แชร์ได้ — วาดด้วย canvas ให้แคปแชร์ลง social
 
+import { sessionKg, sessionKind, unitKind, unitName } from "./units";
 import type { Data, SetLog } from "./store";
 import { computeStreak, trainingProof } from "./streak";
 import { resolveAccent } from "./accent";
@@ -49,13 +50,14 @@ export function weeklyStats(data: Data): WeeklyStats {
     let priorBest = 0;
     let weekBest = 0;
     for (const s of sessions) {
+      const comparable = sessionKind(s, ex.unit) === unitKind(ex.unit);
       const inWeek = s.date >= fromKey && s.date <= toKey;
+      if (inWeek) volume += sessionKg(s, ex.unit);
       for (const st of s.sets.filter(Boolean) as SetLog[]) {
-        const w = st.weight || 0;
+        const w = comparable ? st.weight || 0 : 0;
         if (inWeek) {
           setsDone++;
           days.add(s.date);
-          if (w && st.reps) volume += w * st.reps;
           if (w > weekBest) weekBest = w;
         } else if (s.date < fromKey && w > priorBest) {
           priorBest = w;
@@ -63,7 +65,7 @@ export function weeklyStats(data: Data): WeeklyStats {
       }
     }
     if (ex.type === "weight" && weekBest > priorBest && priorBest > 0)
-      newPRs.push({ name: ex.name, weight: weekBest, unit: ex.unit || "kg" });
+      newPRs.push({ name: ex.name, weight: weekBest, unit: unitName(ex.unit) });
   }
   newPRs.sort((a, b) => b.weight - a.weight);
 

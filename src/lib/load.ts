@@ -13,12 +13,13 @@
 //   ถึงเวลาเบา  = ไต่ขึ้น/คงที่ติดกัน 4 สัปดาห์โดยไม่มีสัปดาห์เบาเลย
 
 import type { Data } from "./store";
+import { sessionKg, unitsById } from "./units";
 
 export interface WeekLoad {
   /** วันจันทร์ของสัปดาห์นั้น รูปแบบ YYYY-MM-DD (เวลาท้องถิ่น) */
   start: string;
   sets: number;
-  /** น้ำหนักรวมที่ยก (kg) — เซตที่ไม่มีน้ำหนักนับเป็น 0 */
+  /** น้ำหนักรวมที่ยก (kg) — เซตที่ไม่มีน้ำหนัก และเครื่องที่จดเป็นเลขแผ่น นับเป็น 0 */
   volume: number;
   days: number;
 }
@@ -55,7 +56,8 @@ export function currentWeekStart(today = new Date()): string {
  */
 export function weeklyLoad(data: Data, limit = 8): WeekLoad[] {
   const acc: Record<string, { sets: number; volume: number; days: Set<string> }> = {};
-  for (const logs of Object.values(data.history ?? {}))
+  const unit = unitsById(data);
+  for (const [id, logs] of Object.entries(data.history ?? {}))
     for (const s of logs) {
       const done = s.sets.filter(Boolean);
       if (!done.length) continue;
@@ -63,7 +65,7 @@ export function weeklyLoad(data: Data, limit = 8): WeekLoad[] {
       const bucket = (acc[w] ??= { sets: 0, volume: 0, days: new Set() });
       bucket.sets += done.length;
       bucket.days.add(s.date);
-      for (const st of done) bucket.volume += (st?.weight ?? 0) * (st?.reps ?? 0);
+      bucket.volume += sessionKg(s, unit(id));
     }
   return Object.entries(acc)
     .map(([start, v]) => ({ start, sets: v.sets, volume: Math.round(v.volume), days: v.days.size }))

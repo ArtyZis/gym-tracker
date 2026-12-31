@@ -46,6 +46,7 @@ ${formatExample()}
 - หนึ่งท่าต่อหนึ่งบรรทัด เขียนชื่อท่าแล้วตามด้วย เซตxครั้ง ถ้ามีน้ำหนักให้ต่อท้าย
 - ใช้ชื่อท่าภาษาอังกฤษที่คนใช้กันทั่วไป
 - จำนวนครั้งแต่ละเซตไม่เท่ากันให้เขียนเป็นช่วง เช่น 4x6-10 ทำจนหมดแรงใช้ AMRAP จับเวลาใช้วินาที เช่น 3x45s
+- เครื่องที่ฉันจดเป็นจำนวนแผ่น ไม่ใช่กิโล ให้เขียนว่า plates เช่น Lat Pulldown 4x10 7 plates
 - วันที่ฝึกเหมือนกันให้เขียนแยกครบทุกวัน
 - ห้ามเพิ่ม ตัด หรือเปลี่ยนท่าของฉัน ถ้าตรงไหนไม่ชัดหรือไม่มีจำนวนเซต ให้ถามฉันก่อน
 - คำตอบสุดท้ายขอเป็นกล่องโค้ดกล่องเดียว ไม่ต้องอธิบาย
@@ -61,6 +62,7 @@ Rules:
 - One exercise per line: the name, then sets x reps. Add the weight at the end if there is one.
 - Use common English exercise names.
 - If reps differ between sets, write a range like 4x6-10. To failure is AMRAP. Timed sets use seconds, like 3x45s.
+- If I logged a machine by plate number instead of kg, write plates, like Lat Pulldown 4x10 7 plates.
 - If two days are the same, write both out in full.
 - Don't add, remove or change my exercises. If something is unclear or has no set count, ask me first.
 - Give the final answer as one code block with no explanation.

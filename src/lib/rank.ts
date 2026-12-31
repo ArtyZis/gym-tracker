@@ -11,6 +11,8 @@ import type { Data, Exercise } from "./store";
 import { normName } from "./store";
 import { findTemplate } from "./exerciseDB";
 import { barExtra, epley1RM } from "./progression";
+import type { WeightKind } from "./units";
+import { KINDS, sessionKind, toKg, unitKind, unitName } from "./units";
 import { pick, t } from "./i18n";
 
 export type Rank = "E" | "D" | "C" | "B" | "A" | "S";
@@ -63,7 +65,8 @@ export interface BestLift {
   reps: number; // จำนวนครั้งที่ทำได้ที่น้ำหนักนั้น
   sets: number; // จำนวนเซตที่ทำได้ที่น้ำหนักนั้นในวันเดียว
   unit: string;
-  oneRM: number; // ประเมินจากสูตร Epley
+  kind: WeightKind;
+  oneRM: number; // ประเมินจากสูตร Epley เป็น kg — ท่าที่จดเป็นเลขแผ่นเป็นจำนวนแผ่น เทียบกับท่าอื่นไม่ได้
   date: string;
 }
 
@@ -78,42 +81,48 @@ export function bestLifts(data: Data): BestLift[] {
   const out: BestLift[] = [];
   const byId = new Map(data.exercises.map((e) => [e.id, e]));
 
-  for (const [exId, sessions] of Object.entries(data.history)) {
+  for (const [exId, all] of Object.entries(data.history)) {
     const known = byId.get(exId);
     const outside = known ? undefined : data.exNames?.[exId];
     if (!known && !outside) continue; // ท่าถูกลบและไม่รู้ชื่อ — ไม่เดา
     if (known && known.type !== "weight") continue;
-    const ex = known ?? ({ name: outside!.name, unit: outside!.unit || "kg" } as Exercise);
+    const own = known ?? ({ name: outside!.name, unit: outside!.unit || "kg" } as Exercise);
+    // เปลี่ยนหน่วยกลางทาง = คนละสถิติ ของเก่ายังอยู่ แค่ไม่เอามาเทียบกัน
+    for (const kind of KINDS) {
+      const sessions = all.filter((s) => sessionKind(s, own.unit) === kind);
+      const ex = unitKind(own.unit) === kind ? own : { ...own, unit: kind };
 
-    let best = 0;
-    let bestReps = 0;
-    let bestDate = "";
-    for (const s of sessions)
-      for (const st of s.sets) {
-        if (!st?.weight || !st.reps) continue;
-        // หนักกว่าเดิม หรือหนักเท่ากันแต่ทำได้มากครั้งกว่า = สถิติที่ดีกว่า
-        if (st.weight > best || (st.weight === best && st.reps > bestReps)) {
-          best = st.weight;
-          bestReps = st.reps;
-          bestDate = s.date;
+      let best = 0;
+      let bestReps = 0;
+      let bestDate = "";
+      for (const s of sessions)
+        for (const st of s.sets) {
+          if (!st?.weight || !st.reps) continue;
+          // หนักกว่าเดิม หรือหนักเท่ากันแต่ทำได้มากครั้งกว่า = สถิติที่ดีกว่า
+          if (st.weight > best || (st.weight === best && st.reps > bestReps)) {
+            best = st.weight;
+            bestReps = st.reps;
+            bestDate = s.date;
+          }
         }
-      }
-    if (!best) continue;
+      if (!best) continue;
 
-    // นับว่าวันนั้นทำน้ำหนักสูงสุดนี้ได้กี่เซต
-    const day = sessions.find((s) => s.date === bestDate);
-    const sets = day ? day.sets.filter((st) => st?.weight === best).length : 1;
+      // นับว่าวันนั้นทำน้ำหนักสูงสุดนี้ได้กี่เซต
+      const day = sessions.find((s) => s.date === bestDate);
+      const sets = day ? day.sets.filter((st) => st?.weight === best).length : 1;
 
-    out.push({
-      name: ex.name,
-      weight: best,
-      reps: bestReps,
-      sets,
-      unit: ex.unit || "kg",
-      // จดเป็นแผ่นล้วนต้องบวกบาร์กลับก่อน ไม่งั้นแรงค์ต่ำกว่าจริงไป 20 กก.
-      oneRM: Math.round(epley1RM(best + barExtra(data, ex), bestReps) * 10) / 10,
-      date: bestDate,
-    });
+      out.push({
+        name: ex.name,
+        weight: best,
+        reps: bestReps,
+        sets,
+        unit: unitName(ex.unit),
+        kind,
+        // จดเป็นแผ่นล้วนต้องบวกบาร์กลับก่อน ไม่งั้นแรงค์ต่ำกว่าจริงไป 20 กก.
+        oneRM: Math.round(epley1RM(kind === "plate" ? best : toKg(kind, best + barExtra(data, ex)), bestReps) * 10) / 10,
+        date: bestDate,
+      });
+    }
   }
 
   // ท่าชื่อเดียวกันต้องเหลือบรรทัดเดียว — เก็บสถิติที่ดีที่สุด
@@ -123,7 +132,7 @@ export function bestLifts(data: Data): BestLift[] {
   // ด้วยตัวเลขคนละชุดแล้วไม่รู้ว่าอันไหนคือสถิติจริง
   const bestByName = new Map<string, BestLift>();
   for (const b of out) {
-    const key = normName(b.name);
+    const key = normName(b.name) + "|" + b.kind;
     const cur = bestByName.get(key);
     // ยึด 1RM เป็นตัวตัดสินว่าอันไหน "ดีกว่า" เพราะเทียบข้ามช่วงเรปได้
     if (!cur || b.oneRM > cur.oneRM) bestByName.set(key, b);
@@ -178,7 +187,7 @@ export function computeRank(data: Data): RankResult {
     // จับคู่ทั้งชื่อตรงและชื่อที่ผู้ใช้ตั้งเองที่ map กลับไปท่าเดียวกันได้
     const hit = lifts.find((l) => {
       const canon = findTemplate(l.name)?.name ?? l.name;
-      return std.names.includes(canon);
+      return l.kind !== "plate" && std.names.includes(canon);
     });
     if (!hit || !bw) {
       missing.push(std.label());

@@ -5,6 +5,7 @@ import { todayStr } from "./store";
 import { muscleMap } from "./analyzer";
 import { findTemplate } from "./exerciseDB";
 import { pick, repsText, secText, t } from "./i18n";
+import { fromKg, sameUnit, toKg, unitKind, unitName } from "./units";
 
 export interface TargetSuggestion {
   weight: number | null;
@@ -88,8 +89,17 @@ function groupByWeight(done: SetLog[]): SetGroup[] {
   return [...map.entries()].map(([weight, reps]) => ({ weight, reps })).sort((a, b) => b.weight - a.weight);
 }
 
-/** ปัดน้ำหนักให้ลงหมุด/แผ่นที่มีจริง */
-const roundToStep = (w: number, step: number): number => Math.max(step, +(Math.round(w / step) * step).toFixed(2));
+/**
+ * ปัดน้ำหนักให้ลงหมุด/แผ่นที่มีจริง
+ *
+ * เครื่องนับจากเลขที่เพิ่งใช้ (from) ไม่ใช่จากศูนย์ — แผ่นบนสุดมักหนักไม่เท่าแผ่นอื่น
+ * เครื่องที่เป็น 5, 12, 19, 26 ขยับทีละ 7 แต่ไม่มีเลขไหนหาร 7 ลงตัวเลย
+ */
+const roundToStep = (w: number, step: number, from = 0): number => {
+  const v = +(from + Math.round((w - from) / step) * step).toFixed(2);
+  return v > 0 ? v : from || step;
+};
+const pinned = (ex: Exercise): boolean => ex.machine === true || unitKind(ex.unit) === "plate";
 
 /**
  * สเต็ปที่ขยับได้จริงของท่านี้
@@ -100,7 +110,8 @@ const roundToStep = (w: number, step: number): number => Math.max(step, +(Math.r
  */
 export function stepFor(data: Data, ex: Exercise): number {
   const base = ex.inc || 2.5;
-  if (!usesPlates(data, ex)) return base;
+  // ไม่เคยบอกว่ายิมมีแผ่นเล็กสุดเท่าไหร่ = เชื่อสเต็ปที่ตั้งไว้ในท่า
+  if (!usesPlates(data, ex) || data.settings.minPlateKg === undefined) return base;
   return Math.max(base, barbellStep(data));
 }
 
@@ -130,7 +141,7 @@ function failedAt(sessions: SessionLog[], weight: number, rmin: number): boolean
 }
 
 export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
-  const sessions = (data.history[ex.id] || []).filter((s) => s.date !== todayStr());
+  const sessions = sameUnit(data.history[ex.id] || [], ex.unit).filter((s) => s.date !== todayStr());
   const last = sessions[sessions.length - 1];
   const done: SetLog[] = last ? (last.sets.filter(Boolean) as SetLog[]) : [];
 
@@ -140,8 +151,8 @@ export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
       weight: ex.nextTarget.kg,
       kind: "settle",
       msg: t(
-        `ตามแผนที่ปรับไว้: ${ex.nextTarget.kg} ${ex.unit || "kg"} × ${ex.rmin === ex.rmax ? ex.rmax : `${ex.rmin}-${ex.rmax}`} ครั้ง`,
-        `From your adjusted plan: ${ex.nextTarget.kg} ${ex.unit || "kg"} × ${ex.rmin === ex.rmax ? ex.rmax : `${ex.rmin}-${ex.rmax}`} reps`,
+        `ตามแผนที่ปรับไว้: ${ex.nextTarget.kg} ${unitName(ex.unit)} × ${ex.rmin === ex.rmax ? ex.rmax : `${ex.rmin}-${ex.rmax}`} ครั้ง`,
+        `From your adjusted plan: ${ex.nextTarget.kg} ${unitName(ex.unit)} × ${ex.rmin === ex.rmax ? ex.rmax : `${ex.rmin}-${ex.rmax}`} reps`,
       ),
     };
 
@@ -154,12 +165,12 @@ export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
         kind: "start",
         msg: ex.seedNoted
           ? t(
-              `เริ่มที่ ${ex.seededTarget} ${ex.unit || "kg"} ตามที่จดไว้ในตาราง`,
-              `Start at ${ex.seededTarget} ${ex.unit || "kg"}, as written in your program.`,
+              `เริ่มที่ ${ex.seededTarget} ${unitName(ex.unit)} ตามที่จดไว้ในตาราง`,
+              `Start at ${ex.seededTarget} ${unitName(ex.unit)}, as written in your program.`,
             )
           : t(
-              `ค่าประมาณจากท่าหลัก ~${ex.seededTarget} ${ex.unit || "kg"} — ลองเซตแรกแล้วปรับตามจริงได้เลย`,
-              `Estimated from your main lifts ~${ex.seededTarget} ${ex.unit || "kg"} — try a set and adjust from there.`,
+              `ค่าประมาณจากท่าหลัก ~${ex.seededTarget} ${unitName(ex.unit)} — ลองเซตแรกแล้วปรับตามจริงได้เลย`,
+              `Estimated from your main lifts ~${ex.seededTarget} ${unitName(ex.unit)} — try a set and adjust from there.`,
             ),
       };
     return {
@@ -170,10 +181,12 @@ export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
   }
 
   if (ex.type === "weight") {
-    const unit = ex.unit || "kg";
+    const unit = unitName(ex.unit);
     const inc = stepFor(data, ex);
     const style = liftStyle(ex, data.settings.toFailure === true);
     const groups = groupByWeight(done);
+    const heaviest = groups[0].weight;
+    const fit = (x: number): number => roundToStep(x, inc, pinned(ex) ? heaviest : 0);
     const rir = done.map((s) => s.rir).filter((v): v is number => typeof v === "number").pop();
     const tail = style.note ? ` · ${style.note}` : "";
 
@@ -187,9 +200,9 @@ export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
       const bottom = groups[groups.length - 1]; // เบาสุด
       const topOk = top.reps.every((r) => r >= ex.rmax);
       if (!topOk) {
-        const mid = roundToStep((top.weight + bottom.weight) / 2, inc);
+        const mid = fit((top.weight + bottom.weight) / 2);
         // ค่ากลางต้องอยู่ระหว่างสองฝั่งจริง ไม่งั้นเสนอเท่าเดิมก็ไม่มีประโยชน์
-        const target = mid >= top.weight ? roundToStep(top.weight - inc, inc) : mid <= bottom.weight ? roundToStep(bottom.weight + inc, inc) : mid;
+        const target = mid >= top.weight ? fit(top.weight - inc) : mid <= bottom.weight ? fit(bottom.weight + inc) : mid;
         return {
           weight: target,
           kind: "settle",
@@ -201,7 +214,7 @@ export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
       }
     }
 
-    const w = groups[0].weight;
+    const w = heaviest;
     const rounds = roundsAtWeight(sessions, w);
     const worst = Math.min(...done.map((s) => s.reps || 0));
 
@@ -234,7 +247,7 @@ export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
     const shortfall = toFailure ? first : worst;
 
     if (allHit) {
-      const next = roundToStep(w + inc * style.stepMul, inc);
+      const next = fit(w + inc * style.stepMul);
       const easy = rir !== undefined && rir >= 3;
 
       // เคยขึ้นไปน้ำหนักนี้แล้วทำไม่ถึงช่วงเป้ามาก่อน — อย่ากระโดดกลับไปซ้ำทันที
@@ -315,7 +328,7 @@ export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
                 `You got ${worst} reps last time, short of the ${ex.rmin}-${ex.rmax} range — give ${w} ${unit} another go before dropping down${tail}`,
               ),
         };
-      const down = roundToStep(w - inc, inc);
+      const down = fit(w - inc);
       return {
         weight: down,
         kind: "settle",
@@ -339,7 +352,7 @@ export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
     // ถ้าสั่งถอยเพราะนับรอบอย่างเดียว = สั่งถอยตอนที่เขากำลังไปได้ดี
     const stalled = toFailure ? prevTotal !== null && totalReps <= prevTotal : true;
     if (rounds >= 4 && stalled) {
-      const down = roundToStep(w - inc, inc);
+      const down = fit(w - inc);
       return {
         weight: down,
         kind: "settle",
@@ -422,10 +435,13 @@ export interface WarmupStep {
 export function warmupRamp(ex: Exercise, workingWeight: number | null): WarmupStep[] {
   if (ex.type !== "weight" || !workingWeight || workingWeight <= 0) return [];
   const inc = ex.inc || 2.5;
-  const round = (w: number) => Math.max(inc, Math.round(w / inc) * inc);
-  return workingWeight < 15
+  const round = (w: number) => roundToStep(w, inc, pinned(ex) ? workingWeight : 0);
+  // เลขแผ่นไม่ใช่กิโล แต่ต้องรู้คร่าวๆ ว่าหนักพอให้วอร์มกี่ขั้น — แผ่นเครื่องหนักราว 5 kg
+  const kind = unitKind(ex.unit);
+  const kg = kind === "plate" ? workingWeight * 5 : toKg(kind, workingWeight);
+  return kg < 15
     ? [{ pct: 50, weight: round(0.5 * workingWeight), reps: 10 }]
-    : workingWeight < 40
+    : kg < 40
       ? [
           { pct: 50, weight: round(0.5 * workingWeight), reps: 8 },
           { pct: 75, weight: round(0.75 * workingWeight), reps: 3 },
@@ -481,7 +497,9 @@ export function barExtra(data: Data, ex: Pick<Exercise, "name"> & Partial<Exerci
   // ท่าที่พิมพ์ชื่อเองไม่รู้ว่าใช้บาร์ไหม — ไม่บวก ดีกว่าแถมน้ำหนักให้ฟรี 20 กก.
   if (!findTemplate(ex.name)) return 0;
   const full = { type: "weight", ...ex } as Exercise;
-  return usesPlates(data, full) ? barKgFor(data, full) : 0;
+  const kind = unitKind(ex.unit);
+  if (kind === "plate" || !usesPlates(data, full)) return 0;
+  return fromKg(kind, barKgFor(data, full)); // คืนเป็นหน่วยเดียวกับที่ท่านี้จด
 }
 
 // ข้อความสั้นบอกว่าต้องใส่แผ่นอะไรข้างละกี่แผ่น
@@ -489,7 +507,7 @@ export function barExtra(data: Data, ex: Pick<Exercise, "name"> & Partial<Exerci
 // โหมดเริ่มต้นคือ "ตัวเลขที่บันทึก = แผ่นล้วน" จึงหารสองตรงๆ ไม่ต้องลบบาร์ออกก่อน
 // เปิด countBarWeight เมื่อไหร่ค่อยกลับไปคิดแบบเดิม (ยอดรวมแล้วลบบาร์)
 export function plateText(data: Data, ex: Exercise, target: number): string | null {
-  if (!usesPlates(data, ex) || !target) return null;
+  if (!usesPlates(data, ex) || !target || unitKind(ex.unit) !== "kg") return null; // แผ่นที่คิดให้เป็นกิโล
   const unit = ex.unit || "kg";
   if (!countsBar(data)) {
     const { list, leftover } = plateCalc(target, 0);
@@ -627,7 +645,9 @@ export function seedTargets(data: Data, oneRM: OneRMMap): SeedResult[] {
     if (!base) continue;
     // เป้าคือน้ำหนักที่ทำได้ตามจำนวนเรปของท่านั้น ไม่ใช่ 1RM
     const reps = ex.amrap ? 10 : Math.round((ex.rmin + ex.rmax) / 2);
-    const raw = weightForReps(base * row.ratio, Math.max(1, Math.min(15, reps)));
+    const kind = unitKind(ex.unit);
+    if (kind === "plate") continue; // ไม่รู้ว่าแผ่นหนักเท่าไหร่ เดาไปก็ผิด
+    const raw = fromKg(kind, 1) * weightForReps(base * row.ratio, Math.max(1, Math.min(15, reps)));
     const inc = ex.inc || 2.5;
     const weight = Math.max(inc, Math.round(raw / inc) * inc);
     out.push({ exId: ex.id, name: ex.name, weight });

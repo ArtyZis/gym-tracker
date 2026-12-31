@@ -6,6 +6,7 @@
 //
 // แสดงเฉพาะวันที่ "มีโน้ต" ตามที่ต้องการ — วันที่ฝึกแต่ไม่ได้เขียนอะไรดูได้จากกราฟอยู่แล้ว
 
+import { sessionKg, unitsById } from "../lib/units";
 import { useMemo, useState } from "react";
 import { useApp } from "../AppContext";
 import type { Data } from "../lib/store";
@@ -25,6 +26,7 @@ function collect(data: Data): NotedDay[] {
   const dates = Object.keys(notes);
   if (!dates.length) return [];
 
+  const unit = unitsById(data);
   const nameOf = new Map(data.exercises.map((e) => [e.id, e.name]));
   const stat = new Map<string, { sets: number; volume: number; names: string[] }>();
   for (const d of dates) stat.set(d, { sets: 0, volume: 0, names: [] });
@@ -37,7 +39,7 @@ function collect(data: Data): NotedDay[] {
       const done = s.sets.filter(Boolean);
       if (!done.length) continue;
       cur.sets += done.length;
-      for (const st of done) if (st?.weight && st.reps) cur.volume += st.weight * st.reps;
+      cur.volume += sessionKg(s, unit(exId));
       const nm = nameOf.get(exId);
       if (nm && !cur.names.includes(nm)) cur.names.push(nm);
     }

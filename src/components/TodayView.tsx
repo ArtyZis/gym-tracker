@@ -1,3 +1,4 @@
+import { sameUnit, sessionKg, unitKind, unitName, unitsById } from "../lib/units";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Beetle } from "./Brand";
@@ -9,13 +10,14 @@ import { CountUp, Icon, NumberField } from "./ui";
 import DayNote from "./DayNote";
 import BeetleLift from "./BeetleLift";
 import ProgramTools from "./ProgramTools";
-import { plateText, suggestRest, suggestTarget, warmupRamp } from "../lib/progression";
+import { plateText, stepFor, suggestRest, suggestTarget, warmupRamp } from "../lib/progression";
 import { haptics } from "../lib/haptics";
 import { playDayDone, playExerciseDone, playPR, playTalk, playTick, playUndo, unlockAudio } from "../lib/sound";
 import { isPremium, startTrialIfNeeded } from "../lib/premium";
 import { EXERCISE_COUNT, findTemplate } from "../lib/exerciseDB";
 import { activeDays, isLoop, slotName, slotShort, todaySlot } from "../lib/loop";
 import { exText, repsText, secText, setsText, t } from "../lib/i18n";
+import GearSheet from "./GearSheet";
 import InstallPrompt from "./InstallPrompt";
 import TrialBanner from "./TrialBanner";
 import { heavyAs } from "../lib/heavy";
@@ -39,9 +41,10 @@ function setNotation(ex: Exercise): string {
 
 function todayVolume(data: Data, exIds: string[]): number {
   let vol = 0;
+  const unit = unitsById(data);
   for (const id of exIds) {
     const session = (data.history[id] || []).find((s) => s.date === todayStr());
-    if (session) for (const st of session.sets) if (st?.weight && st.reps) vol += st.weight * st.reps;
+    if (session) vol += sessionKg(session, unit(id));
   }
   return Math.round(vol);
 }
@@ -59,6 +62,7 @@ export default function TodayView() {
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [importing, setImporting] = useState(false);
   const [quip, setQuip] = useState(0);
+  const [gearFor, setGearFor] = useState<Exercise | null>(null); // ท่าที่กำลังตั้งหน่วยกับสเต็ป
   const [swapFor, setSwapFor] = useState<string | null>(null); // id ท่าที่กำลังเลือกเปลี่ยน
   const [adding, setAdding] = useState<"extra" | "program" | null>(null); // extra = เฉพาะวันนี้ · program = ถาวร
   const [pickMakeup, setPickMakeup] = useState(false); // กำลังเลือกวันที่จะดึงมาชดเชย
@@ -147,7 +151,7 @@ export default function TodayView() {
     const prev = idx > 0 ? drafts[ex.id + "_" + (idx - 1)] : undefined;
     const target = suggestTarget(data, ex);
     return {
-      weight: prev ? prev.weight : (target.weight ?? (ex.type === "weight" ? 4 * (ex.inc || 2.5) : 0)),
+      weight: prev ? prev.weight : (target.weight ?? (ex.type === "weight" ? 4 * stepFor(data, ex) : 0)),
       reps: prev ? prev.reps : ex.type === "time" ? ex.rmax : ex.rmax > 100 ? 8 : ex.rmax,
     };
   }
@@ -167,11 +171,11 @@ export default function TodayView() {
   }
 
   function bump(ex: Exercise, idx: number, field: "weight" | "reps", dir: number) {
-    setVal(ex, idx, field, draftFor(ex, idx)[field] + dir * (field === "weight" ? ex.inc || 2.5 : ex.type === "time" ? 5 : 1));
+    setVal(ex, idx, field, draftFor(ex, idx)[field] + dir * (field === "weight" ? stepFor(data, ex) : ex.type === "time" ? 5 : 1));
   }
 
-  function bestPriorWeight(exId: string): number {
-    const sessions = (data.history[exId] || []).filter((s) => s.date !== todayStr());
+  function bestPriorWeight(ex: Exercise): number {
+    const sessions = sameUnit(data.history[ex.id] || [], ex.unit).filter((s) => s.date !== todayStr());
     let best = 0;
     for (const s of sessions) for (const st of s.sets) if (st?.weight && st.weight > best) best = st.weight;
     return best;
@@ -220,7 +224,7 @@ export default function TodayView() {
     const draft = override ?? draftFor(ex, idx);
     const already = !!todaySession(ex.id)?.sets[idx];
     const cntBefore = doneCount(ex.id);
-    const best = bestPriorWeight(ex.id);
+    const best = bestPriorWeight(ex);
     // PR ขึ้นครั้งเดียวต่อท่า และเฉพาะตอน "ทำครบทุกเซตแล้ว" เท่านั้น
     //
     // เดิมเช็คแค่ว่าน้ำหนักเซตนี้ชนะสถิติเดิมไหม ซึ่ง bestPriorWeight ไม่นับของวันนี้
@@ -236,7 +240,8 @@ export default function TodayView() {
       if (!d.history[ex.id]) d.history[ex.id] = [];
       let session = d.history[ex.id].find((s) => s.date === todayStr());
       if (!session) {
-        session = { date: todayStr(), sets: [] };
+        const kind = unitKind(ex.unit);
+        session = { date: todayStr(), sets: [], ...(kind === "kg" ? {} : { unit: kind }) };
         d.history[ex.id].push(session);
         d.history[ex.id].sort((a, b) => a.date.localeCompare(b.date));
       }
@@ -277,10 +282,10 @@ export default function TodayView() {
         notice({
           kind: "pr",
           title: t("สถิติใหม่", "New record"),
-          big: `${top} ${ex.unit || "kg"}`,
+          big: `${top} ${unitName(ex.unit)}`,
           lines: [
-            { label: ex.name, value: `+${+(top - best).toFixed(2)} ${ex.unit || "kg"}` },
-            { label: t("สถิติเดิม", "Old best"), value: `${best} ${ex.unit || "kg"}` },
+            { label: ex.name, value: `+${+(top - best).toFixed(2)} ${unitName(ex.unit)}` },
+            { label: t("สถิติเดิม", "Old best"), value: `${best} ${unitName(ex.unit)}` },
           ],
         });
       }
@@ -504,6 +509,11 @@ export default function TodayView() {
                   >
                     {t("พัก", "Rest")} {formatRest(suggestRest(ex))}
                   </Act>
+                  {ex.type === "weight" && (
+                    <Act onClick={() => setGearFor(ex)}>
+                      {unitKind(ex.unit) === "plate" && ex.inc === 1 ? t("ปรับทีละแผ่น", "By plate") : `${t("ปรับทีละ", "Step")} ${stepFor(data, ex)} ${unitName(ex.unit)}`}
+                    </Act>
+                  )}
                   <Act onClick={() => guide(ex.name)}>{t("วิธีทำ", "How to")}</Act>
                   {isToday && !ex.extra && (
                     <Act
@@ -569,7 +579,7 @@ export default function TodayView() {
                         {idx + 1}
                       </span>
                       {ex.type === "weight" && (
-                        <Stepper val={draft.weight} unit={ex.unit || "kg"} decimals={2} onSet={(v) => setVal(ex, idx, "weight", v)} onDelta={(d) => bump(ex, idx, "weight", d)} />
+                        <Stepper val={draft.weight} unit={unitName(ex.unit)} decimals={2} onSet={(v) => setVal(ex, idx, "weight", v)} onDelta={(d) => bump(ex, idx, "weight", d)} />
                       )}
                       <Stepper
                         val={draft.reps}
@@ -743,6 +753,16 @@ export default function TodayView() {
       )}
       {/* อยู่ท้ายหน้า — เรื่องติดตั้งสำคัญ แต่ไม่สำคัญกว่าเซตที่กำลังจะยก */}
       {showInstall && <InstallPrompt onDone={() => setShowInstall(false)} />}
+      {gearFor && (
+        <GearSheet
+          ex={gearFor}
+          onClose={(changed) => {
+            // เลขที่ค้างในช่องเป็นของหน่วยเก่า ให้คิดใหม่
+            if (changed) setDrafts((d) => Object.fromEntries(Object.entries(d).filter(([k]) => !k.startsWith(gearFor.id + "_"))));
+            setGearFor(null);
+          }}
+        />
+      )}
     </div>
   );
 }

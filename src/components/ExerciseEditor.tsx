@@ -3,11 +3,14 @@
 import { useMemo, useState } from "react";
 import { useApp } from "../AppContext";
 import type { Exercise, ExType } from "../lib/store";
-import { exercisesForDay, uid } from "../lib/store";
+import { exercisesForDay, normName, uid } from "../lib/store";
 import { equipName, muscleName } from "../lib/muscles";
 import { EXERCISE_COUNT, findTemplate, incFor, isMachineEx, searchExercises, tipOf, unitFor } from "../lib/exerciseDB";
 import { activeDays as slotsOf, slotName } from "../lib/loop";
 import { isEN, t } from "../lib/i18n";
+import { defaultStep, setGear, stampUnit, unitKind, withKnownGear } from "../lib/units";
+import type { Gear } from "./GearSheet";
+import { GearFields } from "./GearSheet";
 import Sheet from "./Sheet";
 import { Chip, FieldLabel, NumberField, selectAllOnFocus } from "./ui";
 
@@ -16,13 +19,20 @@ export type ExerciseDraft = Omit<Exercise, "id" | "order"> & Partial<Pick<Exerci
 export default function ExerciseEditor({ initial, onClose }: { initial: ExerciseDraft; onClose: () => void }) {
   const { data, update, toast } = useApp();
   const [draft, setDraft] = useState<ExerciseDraft>(initial);
+  const [gear, setGearState] = useState<Gear>({ kind: unitKind(initial.unit), inc: initial.inc ?? 2.5, relabel: false });
+  const [touched, setTouched] = useState(false); // ผู้ใช้เลือกหน่วยหรือสเต็ปเองแล้ว
   const editingId = initial.id;
   const inputCls = "w-full px-3.5 py-2.5 text-[15px]";
 
   return (
     <Sheet title={editingId ? t("แก้ท่า", "Edit exercise") : t("เพิ่มท่าเอง", "Add your own")} sub={initial.name || undefined} onClose={onClose}>
         <ExerciseSearchField
-          onPick={(patch) => setDraft({ ...draft, ...patch, day: draft.day, id: draft.id, order: draft.order })}
+          onPick={(patch) => {
+            const next = { ...draft, ...patch, day: draft.day, id: draft.id, order: draft.order };
+            const known = withKnownGear(data, next);
+            setDraft({ ...next, unit: known.unit });
+            setGearState({ kind: unitKind(known.unit), inc: known.inc ?? 2.5, relabel: false });
+          }}
         />
 
         <FieldLabel>{t("ชื่อท่า", "Exercise name")}</FieldLabel>
@@ -63,32 +73,26 @@ export default function ExerciseEditor({ initial, onClose }: { initial: Exercise
           <>
             <FieldLabel>{t("ประเภทน้ำหนัก", "Weight type")}</FieldLabel>
             <div className="flex gap-1.5 mb-2.5">
-              <Chip on={!draft.machine} onClick={() => setDraft({ ...draft, machine: false })}>
+              <Chip
+                on={!draft.machine}
+                onClick={() => {
+                  setDraft({ ...draft, machine: false });
+                  if (gear.kind === "plate") setGearState({ kind: "kg", inc: 2.5, relabel: false });
+                }}
+              >
                 {t("ฟรีเวท (บาร์/ดัมเบล)", "Free weight (bar/dumbbell)")}
               </Chip>
               <Chip
                 on={!!draft.machine}
-                onClick={() =>
-                  setDraft({
-                    ...draft,
-                    machine: true,
-                    // "kg/ข้าง" คือหน่วยที่ผู้ใช้เดิมเคยพิมพ์ไว้ — เทียบข้อมูลเก่า ไม่ใช่ข้อความบนจอ
-                    unit: draft.unit?.includes("ข้าง") ? "kg" : draft.unit || "kg", // i18n-ok
-                    inc: draft.inc && draft.inc !== 2.5 ? draft.inc : 5,
-                  })
-                }
+                onClick={() => {
+                  // "kg/ข้าง" คือหน่วยที่ผู้ใช้เดิมเคยพิมพ์ไว้ — เทียบข้อมูลเก่า ไม่ใช่ข้อความบนจอ
+                  setDraft({ ...draft, machine: true, unit: draft.unit?.includes("ข้าง") ? "kg" : draft.unit || "kg" }); // i18n-ok
+                  if (gear.inc === 2.5) setGearState({ ...gear, inc: defaultStep(gear.kind, "", true) });
+                }}
               >
                 {t("เครื่อง (machine)", "Machine")}
               </Chip>
             </div>
-            {draft.machine && (
-              <p className="text-[11px] mb-2.5 -mt-1" style={{ color: "var(--dim)" }}>
-                {t(
-                  "เครื่อง = ใส่น้ำหนักรวมทั้งเครื่อง (ไม่ใช่ต่อข้าง) ปรับทีละ 5 ตามหมุด",
-                  "Machine = log the whole stack (not per side), moving 5 at a time like the pin does",
-                )}
-              </p>
-            )}
           </>
         )}
         <div className="grid grid-cols-2 gap-2 mb-2.5">
@@ -102,19 +106,6 @@ export default function ExerciseEditor({ initial, onClose }: { initial: Exercise
               onCommit={(v) => setDraft({ ...draft, sets: v })}
             />
           </div>
-          {draft.type === "weight" && (
-            <div>
-              <FieldLabel>{t("เพิ่มทีละ", "Increment")}</FieldLabel>
-              <NumberField
-                className={inputCls}
-                decimals={1}
-                step="0.5"
-                min={0.5}
-                value={draft.inc ?? 2.5}
-                onCommit={(v) => setDraft({ ...draft, inc: v })}
-              />
-            </div>
-          )}
         </div>
         {!(draft.type === "bodyweight" && draft.amrap) && (
           <div className="grid grid-cols-2 gap-2 mb-2.5">
@@ -140,12 +131,7 @@ export default function ExerciseEditor({ initial, onClose }: { initial: Exercise
             </div>
           </div>
         )}
-        {draft.type === "weight" && (
-          <div className="mb-2.5">
-            <FieldLabel>{t("หน่วย", "Unit")}</FieldLabel>
-            <input className={inputCls} value={draft.unit || "kg"} onChange={(e) => setDraft({ ...draft, unit: e.target.value })} />
-          </div>
-        )}
+        {draft.type === "weight" && <GearFields ex={draft} gear={gear} onChange={(g) => (setTouched(true), setGearState(g))} />}
         {draft.type === "bodyweight" && (
           <label className="flex items-center gap-2.5 mb-3 text-[13px]">
             <input
@@ -179,12 +165,20 @@ export default function ExerciseEditor({ initial, onClose }: { initial: Exercise
                 toast(t("ใส่ชื่อท่าก่อน", "Give it a name first"));
                 return;
               }
+              // พิมพ์ชื่อท่าที่มีอยู่แล้วโดยไม่ได้แตะหน่วย = เครื่องเดิม อย่าไปล้างค่าที่ตั้งไว้
+              const twin = normName(draft.name) !== normName(initial.name ?? "") && !touched ? data.exercises.find((e) => e.id !== editingId && e.type === "weight" && normName(e.name) === normName(draft.name!)) : undefined;
+              const g = twin ? { kind: unitKind(twin.unit), inc: twin.inc ?? 2.5, relabel: false } : gear;
               update((d) => {
                 if (editingId) {
                   const ex = d.exercises.find((e) => e.id === editingId);
-                  if (ex) Object.assign(ex, draft, { id: editingId });
+                  if (ex) {
+                    if (unitKind(ex.unit) !== unitKind(draft.unit)) stampUnit(d.history[ex.id], ex.unit);
+                    Object.assign(ex, draft, { id: editingId });
+                  }
+                  if (draft.type === "weight") setGear(d, draft.name, g.kind, g.inc, g.relabel);
                 } else {
                   d.exercises.push({ ...(draft as Exercise), id: uid(), order: exercisesForDay(d, draft.day).length });
+                  if (draft.type === "weight") setGear(d, draft.name, g.kind, g.inc, g.relabel);
                 }
               });
               toast(editingId ? t("แก้ไขแล้ว", "Saved") : t("เพิ่มท่าแล้ว", "Exercise added"));

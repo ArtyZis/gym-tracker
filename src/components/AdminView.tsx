@@ -5,6 +5,7 @@
 //
 // การซ่อนหน้านี้ไม่ใช่การป้องกัน เซิร์ฟเวอร์เช็กสิทธิ์เองทุกฟังก์ชัน (need_admin ใน schema.sql)
 
+import { unitKind, unitName } from "../lib/units";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useApp } from "../AppContext";
@@ -354,7 +355,7 @@ function Program({ u, rep, reload }: { u: AdminUser; rep: Report | null; reload:
                   </div>
                 ) : (
                   <div className="text-[12.5px] mt-0.5" style={{ color: "var(--mut)" }}>
-                    {last ? `${last.sets.map(([w, r]) => (w ? `${w}×${r}` : r)).join("  ")} · ${agoText(last.date)}` : t("ยังไม่เคยเล่น", "Not done yet")}
+                    {last ? `${last.sets.map(([w, r]) => (w ? `${w}×${r}` : r)).join("  ")}${unitKind(x.unit) === "kg" ? "" : ` ${unitName(x.unit)}`} · ${agoText(last.date)}` : t("ยังไม่เคยเล่น", "Not done yet")}
                   </div>
                 )}
               </div>

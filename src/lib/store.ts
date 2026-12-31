@@ -3,6 +3,8 @@
 import type { EquipTag, Experience, Goal, InjuryKey } from "./muscles";
 import { pick, t } from "./i18n";
 import { decodeTransferCode } from "./transferCode";
+import type { WeightKind } from "./units";
+import { gearFromLogs, stampUnit, withKnownGear } from "./units";
 
 export type DayKey = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
 export type ExType = "weight" | "bodyweight" | "time";
@@ -51,6 +53,8 @@ export interface SetLog {
 export interface SessionLog {
   date: string; // YYYY-MM-DD
   sets: (SetLog | null)[];
+  // หน่วยของตัวเลขน้ำหนักในวันนั้น — ไม่มี = หน่วยของท่าตอนนี้ (ดู units.ts)
+  unit?: WeightKind;
 }
 
 export interface BwEntry {
@@ -425,7 +429,11 @@ function cleanSetLog(s: any): SetLog | null {
 const cleanSessions = (arr: any): SessionLog[] =>
   (Array.isArray(arr) ? arr : [])
     .filter((s: any) => isObj(s) && typeof s.date === "string" && Array.isArray(s.sets))
-    .map((s: any) => ({ date: s.date.slice(0, 32), sets: s.sets.slice(0, MAX_SETS).map(cleanSetLog) }));
+    .map((s: any) => ({
+      date: s.date.slice(0, 32),
+      sets: s.sets.slice(0, MAX_SETS).map(cleanSetLog),
+      ...(s.unit === "kg" || s.unit === "lb" || s.unit === "plate" ? { unit: s.unit } : {}),
+    }));
 
 // ชื่อวันต้องเป็นสตริงเสมอ — ถ้าเป็น object แล้วเอาไปวางใน JSX React จะโยนทิ้งทั้งหน้า
 function cleanDayLabels(m: any): Record<DayKey, string> {
@@ -759,6 +767,7 @@ export function archiveHistory(d: Data) {
     if (logs?.length) {
       const key = normName(ex.name);
       d.historyArchive[key] = mergeSessions(d.historyArchive[key] || [], logs);
+      stampUnit(d.historyArchive[key], ex.unit);
     }
   }
   archiveSwapLogs(d);
@@ -771,12 +780,16 @@ export function archiveOne(d: Data, ex: Exercise) {
   if (!d.historyArchive) d.historyArchive = {};
   const key = normName(ex.name);
   d.historyArchive[key] = mergeSessions(d.historyArchive[key] || [], logs);
+  stampUnit(d.historyArchive[key], ex.unit);
 }
 
 // ดึงประวัติจาก archive มาผูกกับท่า (ถ้าท่ายังไม่มีประวัติในรอบนี้)
 export function restoreHistory(d: Data, ex: Exercise) {
   const arch = d.historyArchive?.[normName(ex.name)];
-  if (arch?.length && !d.history[ex.id]?.length) d.history[ex.id] = structuredClone(arch);
+  if (!arch?.length || d.history[ex.id]?.length) return;
+  d.history[ex.id] = structuredClone(arch);
+  // เคยจดเครื่องนี้เป็นเลขแผ่น ท่าที่เพิ่มกลับมาก็ต้องเป็นแผ่น เว้นแต่ตารางที่วางมาระบุน้ำหนักเอง
+  if (ex.type === "weight" && !ex.seededTarget) Object.assign(ex, gearFromLogs(arch, ex));
 }
 
 // ── สลับท่าชั่วคราวเฉพาะวันนี้ ──
@@ -921,7 +934,8 @@ export function effectiveExercisesForDay(data: Data, day: DayKey, isTodaySlot?: 
 }
 
 // เพิ่มท่าเข้ามาเล่นวันนี้ (เช่น ดึงท่าขาจากวันขามาทำเพิ่ม)
-export function addExtra(d: Data, target: SwapTarget) {
+export function addExtra(d: Data, picked: SwapTarget) {
+  const target = withKnownGear(d, picked);
   if (!d.swaps || d.swaps.date !== todayStr()) d.swaps = { date: todayStr(), map: {}, extras: [] };
   if (!d.swaps.extras) d.swaps.extras = [];
   if (d.swaps.extras.some((t) => normName(t.name) === normName(target.name))) return;
@@ -943,7 +957,8 @@ function rememberExName(d: Data, id: string, target: SwapTarget) {
  * เพิ่มท่าเข้าตารางถาวร — คนละเรื่องกับ addExtra ที่หายไปเมื่อข้ามวัน
  * ปุ่ม "เพิ่มท่าแรก" ของคนใหม่เคยใช้ addExtra วันรุ่งขึ้นแอปจึงกลับไปว่างเปล่า
  */
-export function addToProgram(d: Data, target: SwapTarget, day: DayKey): boolean {
+export function addToProgram(d: Data, picked: SwapTarget, day: DayKey): boolean {
+  const target = withKnownGear(d, picked);
   const same = exercisesForDay(d, day);
   if (same.some((e) => normName(e.name) === normName(target.name))) return false;
   const ex: Exercise = {
@@ -971,7 +986,8 @@ export function removeExtra(d: Data, name: string) {
 }
 
 // ตั้งท่าแทนสำหรับวันนี้ (ดึงประวัติของท่านั้นกลับมาถ้าเคยทำ)
-export function setSwap(d: Data, origId: string, target: SwapTarget) {
+export function setSwap(d: Data, origId: string, picked: SwapTarget) {
+  const target = withKnownGear(d, picked);
   if (!d.swaps || d.swaps.date !== todayStr()) d.swaps = { date: todayStr(), map: {} };
   d.swaps.map[origId] = target;
   const sid = swapIdFor(origId, target.name);
@@ -988,18 +1004,21 @@ export function clearSwap(d: Data, origId: string) {
 export function archiveSwapLogs(d: Data) {
   if (!d.swaps) return;
   if (!d.historyArchive) d.historyArchive = {};
-  const keep = (name: string, logs?: SessionLog[]) => {
+  const keep = (name: string, unit?: string, logs?: SessionLog[]) => {
     if (!logs?.length) return;
     const key = normName(name);
     d.historyArchive![key] = mergeSessions(d.historyArchive![key] || [], logs);
+    stampUnit(d.historyArchive![key], unit);
   };
-  for (const [origId, t] of Object.entries(d.swaps.map)) keep(t.name, d.history[swapIdFor(origId, t.name)]);
-  for (const t of d.swaps.extras ?? []) keep(t.name, d.history[extraIdFor(t.name)]);
+  for (const [origId, t] of Object.entries(d.swaps.map)) keep(t.name, t.unit, d.history[swapIdFor(origId, t.name)]);
+  for (const t of d.swaps.extras ?? []) keep(t.name, t.unit, d.history[extraIdFor(t.name)]);
 }
 
 // แทนที่โปรแกรมทั้งหมดโดยเก็บประวัติไว้ (archive แล้ว restore ตามชื่อ)
 export function applyProgram(d: Data, exercises: Omit<Exercise, "id" | "order">[], labels?: Partial<Record<DayKey, string>>) {
   archiveHistory(d);
+  // เครื่องในยิมยังตัวเดิม เปลี่ยนแค่ตาราง — หน่วยกับสเต็ปที่ตั้งไว้ต้องตามมา
+  exercises = exercises.map((ex) => (ex.seededTarget ? ex : withKnownGear(d, ex)));
   d.history = {};
   d.exercises = [];
   const orderByDay: Partial<Record<DayKey, number>> = {};

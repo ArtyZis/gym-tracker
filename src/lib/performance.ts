@@ -8,6 +8,8 @@
 //   2. ทุกข้อสรุปต้องพกตัวเลขที่ใช้ตัดสินมาด้วย ผู้ใช้จะได้เถียงกับมันได้
 //   3. ใช้สถิติที่ทนค่าเพี้ยน (Theil–Sen / Kendall) — กรอกผิดเซตเดียวต้องไม่พลิกคำตอบ
 
+import type { WeightKind } from "./units";
+import { KINDS, sessionKind, toKg, unitKind, unitName, unitsById } from "./units";
 import type { Data, Exercise, SessionLog, SetLog } from "./store";
 import { DELOAD_KEEP, exercisesForDay, isDeloading, normName, todayStr } from "./store";
 import type { MuscleKey } from "./muscles";
@@ -138,6 +140,7 @@ export interface LiftReport extends TrendResult {
   name: string;
   metric: Metric;
   unit: string;
+  kind: WeightKind;
   points: LiftPoint[];
   /** ค่าดีสุดใน 28 วันล่าสุด (ไม่มี = ครั้งล่าสุดที่เล่น) */
   current: number;
@@ -150,7 +153,7 @@ export interface LiftReport extends TrendResult {
   exIds: string[];
 }
 
-const keyOf = (name: string): string => normName(findTemplate(name)?.name ?? name);
+export const keyOf = (name: string): string => normName(findTemplate(name)?.name ?? name);
 const rirOf = (sets: SetLog[]): number | undefined => {
   const v = sets[sets.length - 1]?.rir;
   return typeof v === "number" ? v : undefined;
@@ -163,8 +166,9 @@ export function liftReports(data: Data, today = todayStr()): LiftReport[] {
     ex?: Exercise;
     unit?: string;
     exIds: string[];
-    logs: SessionLog[];
+    logs: { s: SessionLog; kind: WeightKind }[];
   }
+  const unit = unitsById(data);
   const buckets = new Map<string, Bucket>();
   const byId = new Map(data.exercises.map((e) => [e.id, e]));
   const at = (name: string): Bucket => {
@@ -180,18 +184,23 @@ export function liftReports(data: Data, today = todayStr()): LiftReport[] {
   }
   for (const [id, logs] of Object.entries(data.history)) {
     const name = byId.get(id)?.name ?? data.exNames?.[id]?.name;
-    if (name) at(name).logs.push(...logs);
+    if (name) at(name).logs.push(...logs.map((s) => ({ s, kind: sessionKind(s, unit(id)) })));
   }
   // ประวัติในคลังเก็บเป็น "สำเนา" ของท่าที่เคยเล่น เอามารวมกับของสดจะนับเซตซ้ำ
   for (const [name, logs] of Object.entries(data.historyArchive ?? {})) {
     const b = at(name);
-    if (!b.logs.length) b.logs.push(...logs);
+    if (!b.logs.length) b.logs.push(...logs.map((s) => ({ s, kind: sessionKind(s, b.unit) })));
   }
 
   const out: LiftReport[] = [];
-  for (const [key, b] of buckets) {
+  // คนละหน่วย = คนละเส้นกราฟ ของหน่วยเก่าไปอยู่กับท่าที่ไม่ได้อยู่ในตาราง ไม่หายไปไหน
+  const split = [...buckets].flatMap(([key, b]) => {
+    const now = b.ex ? unitKind(b.unit) : (b.logs.at(-1)?.kind ?? "kg");
+    return KINDS.map((kind) => ({ key: kind === now ? key : `${key}|${kind}`, b: kind === now ? b : { ...b, exIds: [] }, kind }));
+  });
+  for (const { key, b, kind } of split) {
     const byDate = new Map<string, SetLog[]>();
-    for (const s of b.logs) {
+    for (const { s } of b.logs.filter((l) => l.kind === kind)) {
       const done = s.sets.filter(Boolean) as SetLog[];
       if (done.length && s.date <= today) byDate.set(s.date, [...(byDate.get(s.date) ?? []), ...done]);
     }
@@ -199,7 +208,7 @@ export function liftReports(data: Data, today = todayStr()): LiftReport[] {
     const days = [...byDate.entries()].sort(([a], [c]) => a.localeCompare(c));
     const all = days.flatMap(([, s]) => s);
     const metric: Metric = all.some((s) => s.weight) ? "kg" : all.some((s) => s.reps) ? "reps" : "sec";
-    const extra = metric === "kg" ? barExtra(data, b.ex ?? { name: b.name }) : 0;
+    const extra = metric === "kg" ? barExtra(data, { ...(b.ex ?? { name: b.name }), unit: kind }) : 0;
 
     // ใช้ RIR ต่อเมื่อกดบันทึกเกือบทุกครั้ง — ถ้ากดบ้างไม่กดบ้าง ครั้งที่กดจะดูแข็งแรงกว่าลอยๆ
     const recent = days.filter(([d]) => daysBetween(d, today) <= WINDOW_DAYS);
@@ -228,7 +237,8 @@ export function liftReports(data: Data, today = todayStr()): LiftReport[] {
       key,
       name: b.ex?.name ?? findTemplate(b.name)?.name ?? b.name,
       metric,
-      unit: metric === "kg" ? (b.unit?.startsWith("kg") || !b.unit ? "kg" : b.unit) : "",
+      unit: metric === "kg" ? unitName(kind) : "",
+      kind,
       points,
       current,
       best: Math.max(...points.map((p) => p.value)),
@@ -431,17 +441,17 @@ export function competition(data: Data, lifts: LiftReport[], bodyweight: number 
   const out: CompLift[] = [];
   const missing: CompKey[] = [];
   for (const c of COMP) {
-    const hits = lifts.filter((l) => l.metric === "kg" && c.names.some((n) => normName(n) === l.key));
-    const best = hits.sort((a, b) => b.current - a.current)[0];
+    const hits = lifts.filter((l) => l.metric === "kg" && l.kind !== "plate" && c.names.some((n) => normName(n) === l.key.split("|")[0]));
+    const best = hits.sort((a, b) => toKg(b.kind, b.current) - toKg(a.kind, a.current))[0];
     if (!best) {
       missing.push(c.key);
       continue;
     }
     const from = [...best.points].reverse().find((p) => p.value === best.current) ?? best.points[best.points.length - 1];
-    const extra = barExtra(data, { name: best.name });
+    const extra = barExtra(data, { name: best.name, unit: best.kind });
     const top = from.sets.reduce((a, s) => (epley1RM((s.weight ?? 0) + extra, s.reps ?? 0) > epley1RM((a.weight ?? 0) + extra, a.reps ?? 0) ? s : a));
     const reps = top.reps ?? 0;
-    const max = Math.round(best.current);
+    const max = Math.round(toKg(best.kind, best.current));
     out.push({
       key: c.key,
       max,
@@ -488,8 +498,13 @@ export interface Insight {
 }
 
 /** ปัดลงให้ใส่แผ่น/หมุดได้จริง แล้วลบบาร์ออกถ้าผู้ใช้จดเป็นแผ่นล้วน */
-function loggable(data: Data, ex: Exercise, realKg: number): number {
+function loggable(data: Data, ex: Exercise, realKg: number, last: number): number {
   const step = stepFor(data, ex);
+  // เครื่องต้องลงหมุดที่มีจริง นับจากเลขที่ใช้อยู่
+  if (ex.machine) {
+    const v = +(last + Math.floor((realKg - last) / step + 1e-6) * step).toFixed(2);
+    return v > 0 ? v : last;
+  }
   return Math.max(step, +(Math.floor((realKg - barExtra(data, ex)) / step + 1e-6) * step).toFixed(2));
 }
 
@@ -498,7 +513,7 @@ const lastWeight = (l: LiftReport): number => Math.max(0, ...l.points[l.points.l
 /** หาสาเหตุที่ท่าตัน — ไล่จากสาเหตุที่ "แก้ได้ทันทีและมีหลักฐานชัด" ไปหาสาเหตุที่ต้องเดามากขึ้น */
 function diagnose(data: Data, l: LiftReport, ex: Exercise, exec: Execution, cutting: number | null, today: string): Insight {
   const down = l.trend === "down";
-  const u = l.metric === "kg" ? "kg" : l.metric === "reps" ? t("ครั้ง", "reps") : t("วิ", "s");
+  const u = l.metric === "kg" ? l.unit : l.metric === "reps" ? t("ครั้ง", "reps") : t("วิ", "s");
   const base = {
     id: `lift-${l.key}`,
     lift: l.key,
@@ -528,7 +543,7 @@ function diagnose(data: Data, l: LiftReport, ex: Exercise, exec: Execution, cutt
     return {
       ...base,
       why: `${fact} · ${t(`แต่ยังเหลือแรงเฉลี่ย ${round1(mean(rirs))} ครั้งท้ายเซต`, `yet you finish with ${round1(mean(rirs))} reps to spare`)}`,
-      todo: t(`ขึ้นเป็น ${kg} kg ครั้งหน้า แล้วเล่นจนเหลือ 1-2 ครั้ง`, `Go to ${kg} kg next time and stop 1-2 reps short of failure`),
+      todo: t(`ขึ้นเป็น ${kg} ${l.unit} ครั้งหน้า แล้วเล่นจนเหลือ 1-2 ครั้ง`, `Go to ${kg} ${l.unit} next time and stop 1-2 reps short of failure`),
       action: { kind: "target", exIds: l.exIds, kg },
     };
   }
@@ -544,12 +559,12 @@ function diagnose(data: Data, l: LiftReport, ex: Exercise, exec: Execution, cutt
 
   // 4. ล้า: แรงตก + เล่นถึงหมดแรงทุกครั้ง -> ถอยแล้วไต่ใหม่
   if (weightKg && down && (rirs.length < 2 || mean(rirs) <= 1)) {
-    const kg = +(Math.max(stepFor(data, ex), Math.floor((lastWeight(l) * 0.9) / stepFor(data, ex) + 1e-6) * stepFor(data, ex))).toFixed(2);
+    const kg = loggable(data, ex, lastWeight(l) * 0.9 + barExtra(data, ex), lastWeight(l));
     if (kg < lastWeight(l))
       return {
         ...base,
         why: rirs.length >= 2 ? `${fact} · ${t(`เล่นจนเหลือแรง ${round1(mean(rirs))} ครั้งทุกครั้ง`, `finishing with only ${round1(mean(rirs))} reps in reserve`)}` : fact,
-        todo: t(`ถอยเหลือ ${kg} kg แล้วไต่กลับทีละขั้น`, `Drop to ${kg} kg and build back up`),
+        todo: t(`ถอยเหลือ ${kg} ${l.unit} แล้วไต่กลับทีละขั้น`, `Drop to ${kg} ${l.unit} and build back up`),
         action: { kind: "target", exIds: l.exIds, kg },
       };
   }
@@ -578,12 +593,12 @@ function diagnose(data: Data, l: LiftReport, ex: Exercise, exec: Execution, cutt
   // 7. เล่นแบบเดิมนานจนร่างกายชิน -> เปลี่ยนช่วงครั้ง พร้อมคำนวณน้ำหนักใหม่ให้เลย
   if (weightKg && !ex.amrap) {
     const [rmin, rmax] = ex.rmax <= 6 ? [8, 10] : ex.rmax <= 10 ? [5, 6] : [8, 10];
-    const kg = loggable(data, ex, weightForReps(l.current, rmax + 2));
+    const kg = loggable(data, ex, weightForReps(l.current, rmax + 2), lastWeight(l));
     const now = ex.rmin === ex.rmax ? ex.rmax : `${ex.rmin}-${ex.rmax}`;
     return {
       ...base,
       why: `${fact} · ${t(`อยู่ช่วง ${now} ครั้งมาตลอด`, `always in the ${now} rep range`)}`,
-      todo: t(`เปลี่ยนเป็น ${rmin}-${rmax} ครั้ง ที่ ${kg} kg สัก 4 สัปดาห์`, `Switch to ${rmin}-${rmax} reps at ${kg} kg for 4 weeks`),
+      todo: t(`เปลี่ยนเป็น ${rmin}-${rmax} ครั้ง ที่ ${kg} ${l.unit} สัก 4 สัปดาห์`, `Switch to ${rmin}-${rmax} reps at ${kg} ${l.unit} for 4 weeks`),
       action: { kind: "reps", exIds: l.exIds, rmin, rmax, kg },
     };
   }

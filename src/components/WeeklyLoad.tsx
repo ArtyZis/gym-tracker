@@ -45,7 +45,7 @@ export default function WeeklyLoad() {
         })}
       </div>
       <p className="text-[13px] mt-3" style={{ color: "var(--mut)" }}>
-        {last.start === thisWeek ? t("สัปดาห์นี้ถึงตอนนี้", "This week so far") : t("สัปดาห์ล่าสุด", "Latest week")} {daysText(last.days)} · {setsText(last.sets)} · {last.volume.toLocaleString()} kg
+        {last.start === thisWeek ? t("สัปดาห์นี้ถึงตอนนี้", "This week so far") : t("สัปดาห์ล่าสุด", "Latest week")} {daysText(last.days)} · {setsText(last.sets)}{last.volume > 0 && ` · ${last.volume.toLocaleString()} kg`}
       </p>
     </div>
   );

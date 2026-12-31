@@ -1,3 +1,4 @@
+import { unitName, withKnownGear } from "../lib/units";
 import { useMemo, useState } from "react";
 import { useApp } from "../AppContext";
 import type { DayKey } from "../lib/store";
@@ -104,7 +105,7 @@ export default function ImportProgramCard({ onDone }: { onDone: () => void }) {
         const orderStart: Partial<Record<DayKey, number>> = {};
         for (const ex of parsed.exercises) {
           if (orderStart[ex.day] == null) orderStart[ex.day] = exercisesForDay(d, ex.day).length;
-          const newEx = { ...ex, id: uid() + d.exercises.length, order: orderStart[ex.day]! };
+          const newEx = { ...(ex.seededTarget ? ex : withKnownGear(d, ex)), id: uid() + d.exercises.length, order: orderStart[ex.day]! };
           orderStart[ex.day]!++;
           d.exercises.push(newEx);
           restoreHistory(d, newEx); // ถ้าเคยทำท่านี้มาก่อน ดึงประวัติกลับ
@@ -176,7 +177,7 @@ export default function ImportProgramCard({ onDone }: { onDone: () => void }) {
                       <span className="flex-1 truncate">{ex.name}</span>
                       <span className="font-mono2 text-[11px]" style={{ color: "var(--cyan)" }}>
                         {ex.sets}×{repTargetText(ex as any)}
-                        {ex.seededTarget ? ` · ${ex.seededTarget} ${ex.unit}` : ""}
+                        {ex.seededTarget ? ` · ${ex.seededTarget} ${unitName(ex.unit)}` : ""}
                       </span>
                     </div>
                   ))}

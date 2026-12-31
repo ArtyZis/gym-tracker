@@ -127,16 +127,18 @@ function parseExerciseLine(raw: string): LineParse {
   if (!name)
     name = line
       .slice(m.index + m[0].length)
-      .replace(/@?\s*\d+(?:\.\d+)?\s*(kg|กก\.?|กิโล|โล|lbs?|ปอนด์)?\s*$/i, "")
+      .replace(/@?\s*\d+(?:\.\d+)?\s*(kg|กก\.?|กิโล|โล|lbs?|ปอนด์|แผ่น|plates?)?\s*$/i, "")
       .replace(/^\s*(reps?|ครั้ง)/i, "")
       .replace(/^[\s:.\-–—]+|[\s:.\-–—]+$/g, "");
   if (!name || name.length < 2) return { ex: null, looksLikeExercise: true };
 
   // น้ำหนัก: 100kg / 100 กก / @100 / 100 โล
   const wMatch =
-    /@\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(kg|กก\.?|กิโล|โล|lbs?|ปอนด์)/i.exec(line.slice(m.index + m[0].length)) ||
-    /@\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(kg|กก\.?|กิโล|โล|lbs?|ปอนด์)/i.exec(line);
-  const weight = wMatch ? toNum(wMatch[1] || wMatch[2]) : null;
+    /@\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(kg|กก\.?|กิโล|โล|lbs?|ปอนด์|แผ่น|plates?)/i.exec(line.slice(m.index + m[0].length)) ||
+    /@\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(kg|กก\.?|กิโล|โล|lbs?|ปอนด์|แผ่น|plates?)/i.exec(line);
+  // "7 แผ่น" เป็นน้ำหนักได้เฉพาะเครื่องที่เสียบหมุด ของบาร์หมายถึงใส่แผ่นกี่ใบ ซึ่งไม่รู้ว่าใบละเท่าไหร่
+  const plates = /แผ่น|plate/i.test(wMatch?.[3] || ""); // i18n-ok
+  const weight = wMatch && (!plates || MACHINE_HINT.test(name)) ? toNum(wMatch[1] || wMatch[2]) : null;
 
   // ช่วงเรป
   const amrap = /amrap|max|สุด/i.test(repsRaw);
@@ -160,7 +162,7 @@ function parseExerciseLine(raw: string): LineParse {
     unit = t("วิ", "sec");
   } else if (weight != null) {
     type = "weight";
-    unit = /lbs?|ปอนด์/i.test(wMatch?.[3] || "") ? "lbs" : "kg";
+    unit = plates ? "แผ่น" : /lbs?|ปอนด์/i.test(wMatch?.[3] || "") ? "lbs" : "kg"; // i18n-ok
   } else if (amrap || BODYWEIGHT_HINT.test(name)) {
     type = "bodyweight";
   } else {
@@ -179,7 +181,7 @@ function parseExerciseLine(raw: string): LineParse {
       rmin,
       rmax,
       amrap: type === "bodyweight" && amrap ? true : false,
-      inc: type === "weight" ? (machine ? 5 : 2.5) : undefined,
+      inc: type === "weight" ? (weight && plates ? 1 : machine ? 5 : 2.5) : undefined,
       // "kg/ข้าง" คือหน่วยที่คนพิมพ์มาในตารางที่วาง ไม่ใช่ข้อความบนจอ — ต้องจับไทยเสมอ
       unit: machine && unit?.includes("ข้าง") ? "kg" : unit, // i18n-ok
       machine: machine || undefined,
