@@ -3,14 +3,16 @@ import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Beetle } from "./Brand";
 import { useApp } from "../AppContext";
-import type { Data, DayKey, EffectiveExercise, Exercise } from "../lib/store";
+import type { Data, DayKey, EffectiveExercise, Exercise, SetLog } from "../lib/store";
 import { DAYS, addMakeup, effectiveExercisesForDay, exercisesForDay, isDeloading, makeupSlots, removeExtra, removeMakeup, repTargetText, skippedToday, todayStr, toggleSkip } from "../lib/store";
 import ExercisePicker from "./ExercisePicker";
 import { CountUp, Icon, NumberField } from "./ui";
 import DayNote from "./DayNote";
 import BeetleLift from "./BeetleLift";
 import ProgramTools from "./ProgramTools";
-import { plateText, stepFor, suggestRest, suggestTarget, warmupRamp } from "../lib/progression";
+import type { CoachPlan } from "../lib/coach";
+import { coachPlan, coachState, nextSet } from "../lib/coach";
+import { barExtra, plateText, stepFor, suggestRest, warmupRamp } from "../lib/progression";
 import { haptics } from "../lib/haptics";
 import { playDayDone, playExerciseDone, playPR, playTalk, playTick, playUndo, unlockAudio } from "../lib/sound";
 import { isPremium, startTrialIfNeeded } from "../lib/premium";
@@ -140,6 +142,15 @@ export default function TodayView() {
     playTalk(quips[(n - 1) % quips.length]);
   }
 
+  // แผนของโค้ชคิดครั้งเดียวต่อท่าต่อการวาดหนึ่งครั้ง — ทุกเซตในการ์ดถามซ้ำ
+  const coach = useMemo(() => (premium ? coachState(data) : null), [data, premium]);
+  const plans = new Map<string, CoachPlan>();
+  const planOf = (ex: Exercise): CoachPlan => {
+    if (!plans.has(ex.id)) plans.set(ex.id, coachPlan(data, ex, coach));
+    return plans.get(ex.id)!;
+  };
+  const adviceOf = (ex: Exercise) => (premium && isToday ? nextSet(data, ex, (todaySession(ex.id)?.sets.filter(Boolean) ?? []) as SetLog[]) : null);
+
   function draftFor(ex: Exercise, idx: number): Draft {
     const key = ex.id + "_" + idx;
     if (drafts[key]) return drafts[key];
@@ -148,11 +159,16 @@ export default function TodayView() {
       const st = session.sets[idx]!;
       return { weight: st.weight ?? 0, reps: st.reps ?? st.duration ?? 0 };
     }
+    const plan = planOf(ex);
+    // เซตที่เพิ่งจบบอกอะไรชัดพอให้ปรับ เซตที่เหลือเปลี่ยนตามทันที
+    const adj = idx > 0 ? adviceOf(ex) : null;
+    if (adj) return { weight: adj.weight, reps: adj.reps };
     const prev = idx > 0 ? drafts[ex.id + "_" + (idx - 1)] : undefined;
-    const target = suggestTarget(data, ex);
+    if (prev) return prev;
+    const before = idx > 0 ? session?.sets.slice(0, idx).filter(Boolean).at(-1) : undefined;
     return {
-      weight: prev ? prev.weight : (target.weight ?? (ex.type === "weight" ? 4 * stepFor(data, ex) : 0)),
-      reps: prev ? prev.reps : ex.type === "time" ? ex.rmax : ex.rmax > 100 ? 8 : ex.rmax,
+      weight: before?.weight ?? plan.weight ?? (ex.type === "weight" ? 4 * stepFor(data, ex) : 0),
+      reps: ex.type === "time" ? ex.rmax : (plan.reps[idx] ?? plan.reps[plan.reps.length - 1]),
     };
   }
 
@@ -422,7 +438,8 @@ export default function TodayView() {
         const complete = cnt >= ex.sets;
         const skippedNow = isSkipped(ex.id);
         const open = openId === ex.id && !skippedNow; // ท่าที่ข้ามต้องกดเอากลับก่อนถึงจะติ๊กได้
-        const target = suggestTarget(data, ex);
+        const target = planOf(ex);
+        const advice = open && cnt > 0 && !complete ? adviceOf(ex) : null;
         const firstWeight = draftFor(ex, 0).weight;
         const warmup = premium && open && ex.type === "weight" ? warmupRamp(ex, firstWeight) : [];
 
@@ -474,18 +491,14 @@ export default function TodayView() {
             {open && (
               <div className="px-3 pb-4 fade">
                 {premium ? (
-                  <p className="text-[14px] leading-relaxed mb-3 pl-3" style={{ borderLeft: "3px solid var(--acc)" }}>
-                    {target.msg}
+                  <div className="mb-3 pl-3" style={{ borderLeft: "3px solid var(--acc)" }}>
+                    <PlanLine plan={target} ex={ex} />
+                    <p className="text-[13.5px] leading-relaxed mt-1">{target.msg}</p>
                     {/* บอกวิธีใส่แผ่นเลย จะได้ไม่ต้องคิดเลขหน้าแร็ค */}
-                    {(() => {
-                      const pt = plateText(data, ex, target.weight ?? firstWeight ?? 0);
-                      return pt ? (
-                        <span className="block text-[13px] mt-0.5" style={{ color: "var(--mut)" }}>
-                          {pt}
-                        </span>
-                      ) : null;
-                    })()}
-                  </p>
+                    <p className="text-[12.5px] leading-relaxed mt-1" style={{ color: "var(--mut)" }}>
+                      {[target.cue, plateText(data, ex, target.weight ?? firstWeight ?? 0), target.pct && t(`ราว ${target.pct}% ของแรงสูงสุด ${target.max} ${unitName(unitKind(ex.unit))}${barExtra(data, ex) ? " รวมบาร์" : ""}`, `About ${target.pct}% of your ${target.max} ${unitName(unitKind(ex.unit))} max${barExtra(data, ex) ? ", bar included" : ""}`)].filter(Boolean).join(" · ")}
+                    </p>
+                  </div>
                 ) : (
                   /* หมดช่วงทดลอง — รวมเป้าหมายวันนี้ + warm-up ไว้แถวเดียว ไม่ให้การ์ดรกด้วยแถวล็อกหลายอัน */
                   <button className="glass-inset w-full px-3 py-2.5 mb-3 flex items-center gap-2.5 text-left" onClick={() => goTab("settings")}>
@@ -600,6 +613,12 @@ export default function TodayView() {
                   );
                 })}
 
+                {advice && (
+                  <p className="text-[13.5px] leading-relaxed mt-2 px-3 py-2.5 rounded-[14px] fade" role="status" style={{ background: "var(--acc-12)", color: "var(--acc)" }}>
+                    {advice.msg}
+                  </p>
+                )}
+
                 {/* RIR ของเซตสุดท้าย — ถามครั้งเดียวตอนจบท่า ไม่ถามทุกเซต
                     เพราะการกรอกทุกเซตคือแรงเสียดทานที่คนเลิกทำภายในสัปดาห์เดียว
                     ค่านี้ทำให้ระบบรู้ว่า "ครบเป้าแบบสบาย" ต่างจาก "ครบเป้าแบบหมดแรง" */}
@@ -631,10 +650,19 @@ export default function TodayView() {
                     </div>
                     <p className="text-[11px] mt-1.5 leading-relaxed" style={{ color: "var(--dim)" }}>
                       {t(
-                        "0 = หมดแรงจริง · 1-2 = กำลังดี · 3+ = เบาไป ครั้งหน้าขึ้นน้ำหนักได้",
-                        "0 = true failure · 1-2 = the sweet spot · 3+ = too light, go heavier next time",
+                        "0 = หมดแรงจริง · 1-2 = กำลังดี · 3+ = ยังเบา ครั้งหน้าจะขอมากขึ้น",
+                        "0 = true failure · 1-2 = the sweet spot · 3+ = too easy, we'll ask for more next time",
                       )}
                     </p>
+                    {/* เป้าครั้งหน้าขยับตามปุ่มข้างบนทันที — เห็นว่ากดแล้วมีผล คนถึงจะกด */}
+                    {premium && isToday && ex.type === "weight" && (
+                      <div className="mt-3 pt-3" style={{ borderTop: "1px solid var(--edge)" }} aria-live="polite">
+                        <div className="text-[12.5px] mb-0.5" style={{ color: "var(--mut)" }}>
+                          {t("ครั้งหน้า", "Next time")}
+                        </div>
+                        <PlanLine plan={coachPlan(data, ex, coach, true)} ex={ex} />
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -789,6 +817,32 @@ function Stepper({ val, unit, decimals = 0, onSet, onDelta }: { val: number; uni
       <button className="w-[34px] h-[46px] shrink-0 text-[20px] font-semibold" style={{ color: "var(--mut)" }} onClick={() => onDelta(1)} aria-label={t(`เพิ่ม ${unit}`, `More ${unit}`)}>
         +
       </button>
+    </div>
+  );
+}
+
+/** น้ำหนัก × ครั้งรายเซต บรรทัดเดียวที่อ่านจบแล้วเดินไปหยิบแผ่นได้เลย */
+function PlanLine({ plan, ex }: { plan: CoachPlan; ex: Exercise }) {
+  if (ex.type === "time" || (ex.type === "weight" && plan.weight === null)) return null;
+  if (ex.amrap) return null;
+  const even = plan.reps.every((r) => r === plan.reps[0]);
+  const d = plan.delta;
+  return (
+    <div className="flex items-baseline flex-wrap gap-x-2.5">
+      <span className="font-disp font-bold text-[25px] leading-tight">
+        {ex.type === "weight" && (
+          <>
+            {plan.weight} <span className="text-[16px]">{unitName(ex.unit)}</span> ×{" "}
+          </>
+        )}
+        {even ? plan.reps[0] : plan.reps.join("·")}
+        {plan.atLeast ? "+" : ""} <span className="text-[16px]">{t("ครั้ง", "reps")}</span>
+      </span>
+      {d !== null && (
+        <span className="text-[13px] font-semibold" style={{ color: d > 0 ? "var(--acc)" : "var(--mut)" }}>
+          {d === 0 ? t("น้ำหนักเท่าเดิม", "same weight") : `${d > 0 ? "+" : "−"}${Math.abs(d)} ${unitName(ex.unit)}`}
+        </span>
+      )}
     </div>
   );
 }

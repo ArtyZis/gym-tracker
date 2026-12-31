@@ -30,14 +30,15 @@ function mk(weeks, { weight = 20, toFailure = false, ex = EX() } = {}) {
   return d;
 }
 
-const W = (n) => `2026-07-${String(n).padStart(2, "0")}`;
+// นับถอยจากวันนี้ — ตรึงวันที่ไว้แล้วพอเวลาผ่านไป แอปจะอ่านว่าหยุดฝึกไปหลายเดือน
+const W = (n) => { const d = new Date(); d.setDate(d.getDate() - 30 + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
 console.log("═══ 1. เคสที่เคยพัง: เรปตกทุกเซตแต่รวมดีขึ้น ═══");
 {
   const weeks = [[W(6), [12, 8, 6]], [W(13), [12, 9, 7]], [W(20), [13, 10, 7]]];
 
   const off = suggestTarget(mk(weeks), EX());
-  ok("โหมดเดิมยังสั่งลด (พฤติกรรมเดิมไม่เปลี่ยน)", off.kind === "settle" && off.weight < 20, `${off.kind} ${off.weight}`);
+  ok("ดีขึ้นทุกรอบ โหมดปกติก็ต้องไม่สั่งลด", off.kind === "hold" && off.weight === 20, `${off.kind} ${off.weight}`);
 
   const on = suggestTarget(mk(weeks, { toFailure: true }), EX());
   ok("โหมดหมดแรงไม่สั่งลด", on.kind !== "settle", on.kind);

@@ -20,10 +20,10 @@ const count = (d) => Object.values(d.history).flat().reduce((a, s) => a + s.sets
 
 console.log("═══ สเต็ปของเครื่อง ═══");
 {
-  const d = mk({ ...PULL, inc: 7 }, { p: [{ date: day(3), sets: sets(19, 10) }] });
-  eq("เครื่อง 5·12·19·26 ครบแล้วขึ้นไป 26 ไม่ใช่ 28", suggestTarget(d, d.exercises[0]).weight, 26);
-  d.history.p = [{ date: day(9), sets: sets(19, 5) }, { date: day(3), sets: sets(19, 5) }];
-  eq("ไม่ไหวสองรอบ ลงไป 12 ไม่ใช่ 14", suggestTarget(d, d.exercises[0]).weight, 12);
+  const d = mk({ ...PULL, inc: 7 }, { p: [{ date: day(3), sets: sets(40, 10) }] });
+  eq("เครื่อง 5·12·19·26·33·40 ครบแล้วขึ้นไป 47 ไม่ใช่ 49", suggestTarget(d, d.exercises[0]).weight, 47);
+  d.history.p = [{ date: day(9), sets: sets(40, 5) }, { date: day(3), sets: sets(40, 5) }];
+  eq("ไม่ไหวสองรอบ ลงไป 33 ไม่ใช่ 35", suggestTarget(d, d.exercises[0]).weight, 33);
   ok("วอร์มอัพลงหมุดที่มีจริง", warmupRamp(d.exercises[0], 40).every((w) => (w.weight - 5) % 7 === 0), JSON.stringify(warmupRamp(d.exercises[0], 40)));
   d.history.p = [{ date: day(9), sets: sets(5, 5) }, { date: day(3), sets: sets(5, 5) }];
   eq("อยู่แผ่นเบาสุดแล้วไม่สั่งให้ลงไปติดลบ", suggestTarget(d, d.exercises[0]).weight, 5);

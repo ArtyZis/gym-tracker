@@ -1,7 +1,7 @@
 // คำนวณเป้าน้ำหนักวันนี้ + warm-up ramp จากประวัติครั้งล่าสุด
 
 import type { Data, Exercise, SessionLog, SetLog } from "./store";
-import { todayStr } from "./store";
+import { isDeloading, todayStr } from "./store";
 import { muscleMap } from "./analyzer";
 import { findTemplate } from "./exerciseDB";
 import { pick, repsText, secText, t } from "./i18n";
@@ -11,6 +11,10 @@ export interface TargetSuggestion {
   weight: number | null;
   kind: "start" | "up" | "hold" | "push" | "settle";
   msg: string;
+  /** เป้าครั้งของแต่ละเซต — ไม่มี = ใช้ช่วงครั้งของท่าตามปกติ */
+  reps?: number[];
+  /** เป้าครั้งเป็นขั้นต่ำ ได้มากกว่านี้ยิ่งดี — น้ำหนักเพิ่งเปลี่ยน ยังไม่รู้ว่าทำได้กี่ครั้งแน่ */
+  atLeast?: boolean;
 }
 
 // ── นิสัยการขึ้นน้ำหนักต่างกันตามชนิดท่า ──
@@ -99,6 +103,8 @@ const roundToStep = (w: number, step: number, from = 0): number => {
   const v = +(from + Math.round((w - from) / step) * step).toFixed(2);
   return v > 0 ? v : from || step;
 };
+/** ปัดให้ลงน้ำหนักที่ใส่ได้จริงของท่านี้ โดยนับจากเลขที่ใช้อยู่ถ้าเป็นเครื่อง */
+export const fitLoad = (data: Data, ex: Exercise, x: number, from: number): number => roundToStep(x, stepFor(data, ex), pinned(ex) ? from : 0);
 const pinned = (ex: Exercise): boolean => ex.machine === true || unitKind(ex.unit) === "plate";
 
 /**
@@ -140,8 +146,59 @@ function failedAt(sessions: SessionLog[], weight: number, rmin: number): boolean
   });
 }
 
-export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
-  const sessions = sameUnit(data.history[ex.id] || [], ex.unit).filter((s) => s.date !== todayStr());
+const setsOf = (s: SessionLog): SetLog[] => s.sets.filter(Boolean) as SetLog[];
+const total = (sets: SetLog[]): number => sets.reduce((a, s) => a + (s.reps || 0), 0);
+const daysAgo = (date: string): number => Math.round((Date.parse(todayStr() + "T00:00:00") - Date.parse(date + "T00:00:00")) / 86400000);
+
+/**
+ * เป้าครั้งรายเซตเมื่อน้ำหนักเท่าเดิม — ขอเพิ่มเท่าที่มีหลักฐานว่าทำได้
+ *
+ * บอกแค่ "ดันให้ถึง 12" กับคนที่เพิ่งได้ 9·8·8 คือเป้าที่พลาดแน่ โค้ชจะขอ 10·9·8
+ * เหลือแรงมากขอมาก หมดแรงแล้วขอเพิ่มแค่ครั้งเดียวทั้งท่า
+ */
+function repGoals(ex: Exercise, done: SetLog[], rir: number | undefined): number[] {
+  const last = done.map((s) => s.reps || 0);
+  const out = Array.from({ length: ex.sets }, (_, i) => last[i] ?? last[last.length - 1]);
+  // เซตท้ายยังเหลือแรง เซตก่อนหน้าที่สดกว่าก็ต้องเหลือด้วย จึงขอเพิ่มได้ทุกเซต
+  // หมดแรงพอดี (0) ขอเพิ่มเฉพาะเซตแรก กับเซตที่ได้เท่าเซตท้ายทั้งที่ล้าน้อยกว่า
+  const each = rir !== undefined && rir >= 3 ? 2 : 1;
+  const tailReps = out[out.length - 1];
+  let first = true;
+  for (let i = 0; i < out.length; i++) {
+    if (out[i] >= ex.rmax) continue;
+    if (rir === 0 && !first && (i === out.length - 1 || out[i] > tailReps)) continue;
+    out[i] = Math.min(ex.rmax, out[i] + each);
+    first = false;
+  }
+  return out;
+}
+
+/** เปลี่ยนน้ำหนักแล้วน่าจะทำได้กี่ครั้ง (ก่อนหมดแรง) — สูตรเดียวกับ 1RM */
+const repsAt = (oneRM: number, weight: number): number => 30 * (oneRM / weight - 1);
+
+/**
+ * หยุดไปนานแล้วกลับมา ควรเริ่มที่กี่เท่าของเดิม
+ *
+ * แรงอยู่ได้ราว 3 สัปดาห์โดยแทบไม่ตก หลังจากนั้นค่อยๆ ลง แต่กลับมาเร็วกว่าตอนสร้างครั้งแรกมาก
+ * ถอยแล้วไต่กลับ 2-3 รอบจึงคุ้มกว่าฝืนของเดิมแล้วเจ็บ · ถ้ายังฝึกท่าอื่นอยู่ ถอยครึ่งเดียว
+ */
+function comeback(data: Data, gap: number): number {
+  const cut = gap >= 70 ? 0.25 : gap >= 35 ? 0.15 : gap >= 21 ? 0.1 : 0;
+  if (!cut) return 1;
+  const active = Object.values(data.history).some((logs) => logs.some((s) => daysAgo(s.date) > 0 && daysAgo(s.date) <= 14));
+  return 1 - (active ? cut / 2 : cut);
+}
+
+/** จำนวนครั้งในสองเดือนที่ลองน้ำหนักนี้แล้วไม่ถึงช่วงเป้า */
+const missesAt = (sessions: SessionLog[], weight: number, rmin: number): number =>
+  sessions.filter((s) => daysAgo(s.date) <= 56 && setsOf(s)[0]?.weight === weight && setsOf(s).some((x) => (x.reps || 0) < rmin)).length;
+
+/** after = คิดเป้าของ "ครั้งหน้า" จากที่เพิ่งเล่นจบวันนี้ */
+export function suggestTarget(data: Data, ex: Exercise, after = false): TargetSuggestion {
+  const all = sameUnit(data.history[ex.id] || [], ex.unit).filter((s) => after || s.date !== todayStr());
+  // สัปดาห์เบาตั้งใจเล่นน้อย เอามาตัดสินว่าตันหรือทำไม่ครบไม่ได้
+  const normal = all.filter((s) => !isDeloading(data, s.date));
+  const sessions = normal.length ? normal : all;
   const last = sessions[sessions.length - 1];
   const done: SetLog[] = last ? (last.sets.filter(Boolean) as SetLog[]) : [];
 
@@ -188,7 +245,38 @@ export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
     const heaviest = groups[0].weight;
     const fit = (x: number): number => roundToStep(x, inc, pinned(ex) ? heaviest : 0);
     const rir = done.map((s) => s.rir).filter((v): v is number => typeof v === "number").pop();
-    const tail = style.note ? ` · ${style.note}` : "";
+    const same = (n: number): number[] => Array.from({ length: ex.sets }, () => n);
+    // เลขแผ่นไม่รู้ว่าหนักเท่าไหร่ คำนวณจาก 1RM ไม่ได้ ขยับได้ทีละแผ่นอย่างเดียว
+    const real = unitKind(ex.unit) !== "plate";
+    const extra = barExtra(data, ex);
+
+    if (isDeloading(data))
+      return {
+        weight: heaviest,
+        kind: "hold",
+        reps: same(Math.min(ex.rmax, Math.max(1, Math.min(...done.map((s) => s.reps || 0))))),
+        msg: t(
+          `สัปดาห์เบา ใช้ ${heaviest} ${unit} เท่าเดิม เซตน้อยลง หยุดตอนยังเหลือแรง 3 ครั้ง`,
+          `Light week: same ${heaviest} ${unit}, fewer sets, stop with 3 reps left`,
+        ),
+      };
+
+    const gap = after ? 0 : daysAgo(last.date);
+    const back = comeback(data, gap);
+    if (back < 1) {
+      const weeks = Math.round(gap / 7);
+      const kg = real ? Math.min(heaviest, Math.max(fit((heaviest + extra) * back - extra), Math.min(inc, heaviest))) : fit(heaviest - inc);
+      return {
+        weight: kg,
+        kind: "settle",
+        reps: same(ex.rmin),
+        atLeast: ex.rmax > ex.rmin,
+        msg: t(
+          `ไม่ได้เล่นท่านี้มา ${weeks} สัปดาห์ เริ่มที่ ${kg} ${unit} ก่อน เดี๋ยวก็กลับไปถึง ${heaviest} ภายใน 2-3 รอบ`,
+          `${weeks} weeks since you last did this. Start at ${kg} ${unit}; you'll be back to ${heaviest} in 2-3 sessions`,
+        ),
+      };
+    }
 
     // ── เคสที่เดิมพลาด: น้ำหนักไม่เท่ากันในแต่ละเซต ──
     //
@@ -199,6 +287,21 @@ export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
       const top = groups[0]; // หนักสุด
       const bottom = groups[groups.length - 1]; // เบาสุด
       const topOk = top.reps.every((r) => r >= ex.rmax);
+      // ไล่ขึ้น (60 → 70 → 80) ไม่ใช่การลดกลางท่า — คิดน้ำหนักที่ใช้ได้ทุกเซตจากเซตที่ดีที่สุด
+      const climbing = done.every((s, i) => !i || (s.weight ?? 0) >= (done[i - 1].weight ?? 0));
+      if (!topOk && climbing && real) {
+        const one = Math.max(...done.map((s) => epley1RM((s.weight ?? 0) + extra, s.reps || 0)));
+        const kg = Math.min(top.weight, Math.max(bottom.weight, fit(weightForReps(one, ex.rmax + 1) - extra)));
+        return {
+          weight: kg,
+          kind: "settle",
+          reps: same(ex.rmax),
+          msg: t(
+            `ครั้งก่อนไล่จาก ${bottom.weight} ไป ${top.weight} ${unit} แรงพอใช้ ${kg} ${unit} ได้ทั้ง ${ex.sets} เซต จะได้งานหนักเต็มทุกเซต`,
+            `You climbed from ${bottom.weight} to ${top.weight} ${unit}. You're strong enough for ${kg} ${unit} on all ${ex.sets} sets, so every set counts`,
+          ),
+        };
+      }
       if (!topOk) {
         const mid = fit((top.weight + bottom.weight) / 2);
         // ค่ากลางต้องอยู่ระหว่างสองฝั่งจริง ไม่งั้นเสนอเท่าเดิมก็ไม่มีประโยชน์
@@ -206,9 +309,10 @@ export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
         return {
           weight: target,
           kind: "settle",
+          reps: same(ex.rmax),
           msg: t(
-            `ครั้งก่อนลดจาก ${top.weight} เหลือ ${bottom.weight} ${unit} กลางท่า — ลอง ${target} ${unit} ให้ครบ ${ex.rmax} ครั้งทั้ง ${ex.sets} เซต${tail}`,
-            `Last time you dropped from ${top.weight} to ${bottom.weight} ${unit} mid-exercise — try ${target} ${unit} and hit ${ex.rmax} reps across all ${ex.sets} sets${tail}`,
+            `ครั้งก่อนลดจาก ${top.weight} เหลือ ${bottom.weight} ${unit} กลางท่า — ลอง ${target} ${unit} ให้ครบ ${ex.rmax} ครั้งทั้ง ${ex.sets} เซต`,
+            `Last time you dropped from ${top.weight} to ${bottom.weight} ${unit} mid-exercise — try ${target} ${unit} and hit ${ex.rmax} reps across all ${ex.sets} sets`,
           ),
         };
       }
@@ -231,7 +335,7 @@ export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
     // จึงเทียบข้ามสัปดาห์ได้ตรง · ส่วน "ก้าวหน้าไหม" ใช้เรปรวมทั้งท่าเป็นตัวบอก
     const toFailure = data.settings.toFailure === true;
     const first = done[0]?.reps ?? 0;
-    const totalReps = done.reduce((a, s) => a + (s.reps || 0), 0);
+    const totalReps = total(done);
     // เรปรวมของครั้งก่อนหน้าที่น้ำหนักเดียวกัน — ใช้บอกว่ารอบนี้ดีขึ้นหรือย่ำอยู่
     const prevTotal = (() => {
       for (let i = sessions.length - 2; i >= 0; i--) {
@@ -242,30 +346,72 @@ export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
       return null;
     })();
 
+    // ดีขึ้นอยู่ไหม: สองรอบล่าสุดต้องมีสักรอบที่ชนะทุกรอบก่อนหน้าที่น้ำหนักนี้
+    // นับแค่จำนวนรอบไม่พอ คนที่ได้ 24 → 26 → 28 → 30 ครั้งกำลังไปได้ดี ไม่ได้ค้าง
+    const totals = sessions.slice(-rounds).map((s) => total(setsOf(s)));
+    const cutAt = totals.length > 2 ? -2 : -1;
+    const improving = totals.length > 1 && Math.max(...totals.slice(cutAt)) > Math.max(...totals.slice(0, cutAt)) && totalReps >= totals[totals.length - 2] * 0.9;
+
     // เกณฑ์ "ผ่าน" ต่างกันตามโหมด: หมดแรงดูเซตแรก · ปกติดูครบทุกเซต
-    const allHit = toFailure ? first >= ex.rmax : done.every((s) => (s.reps || 0) >= ex.rmax);
+    const full = toFailure ? first >= ex.rmax : done.every((s) => (s.reps || 0) >= ex.rmax);
+    // ย่ำมา 3 รอบแล้วขาดอยู่ครั้งเดียว = ขึ้นได้แล้ว ช่วงครั้งกว้างพอให้เรปตกได้ อย่ารอครั้งนั้นเป็นเดือน
+    const almost = !toFailure && inc / (w + extra) <= 0.1 && rounds >= 3 && ex.rmax - ex.rmin >= 3 && done.length >= ex.sets && done.reduce((a, s) => a + Math.max(0, ex.rmax - (s.reps || 0)), 0) === 1;
+    // หยุดก่อนเพดานแต่ยังเหลือแรงอีกหลายครั้ง (9 ครั้ง เหลือ 4 ในช่วง 8-12) = เบาไปแล้ว ไม่ต้องไล่ครั้งให้ครบก่อน
+    const light = !toFailure && !full && rir !== undefined && rir >= 3 && worst >= ex.rmin && worst + rir > ex.rmax;
+    const allHit = full || almost || light;
     const shortfall = toFailure ? first : worst;
 
     if (allHit) {
-      const next = fit(w + inc * style.stepMul);
       const easy = rir !== undefined && rir >= 3;
+      const need = Math.ceil(ex.sets * 0.75);
+      if (done.length < need)
+        return {
+          weight: w,
+          kind: "hold",
+          reps: same(ex.rmax),
+          msg: t(
+            `ครั้งก่อนทำ ${done.length} จาก ${ex.sets} เซต ทำ ${w} ${unit} ให้ครบทุกเซตก่อนแล้วค่อยขึ้น`,
+            `You did ${done.length} of ${ex.sets} sets last time. Finish every set at ${w} ${unit}, then go up`,
+          ),
+        };
+
+      // ขึ้นกี่สเต็ปดูจากแรงที่มีจริง: เหลือแรงเยอะ หรือเคยยกหนักกว่านี้มาแล้วในสองเดือน
+      // ไม่ต้องไต่ทีละขั้นให้เสียเวลาหลายสัปดาห์ แต่กระโดดได้ไม่เกิน 10%
+      const got = toFailure ? first : worst;
+      const now1RM = epley1RM(w + extra, got + (rir ?? (toFailure ? 0 : 1)));
+      const seen = Math.max(0, ...sessions.filter((s) => daysAgo(s.date) <= 56).flatMap((s) => setsOf(s).map((x) => epley1RM((x.weight ?? 0) + extra, x.reps || 0))));
+      const one = Math.max(now1RM, seen * 0.95);
+      const step = fit(w + inc * style.stepMul);
+      const room = Math.min(weightForReps(one, ex.rmax + 2), (w + extra) * 1.1) - extra;
+      const jump = real && ex.rmax <= 12 ? w + Math.floor((room - w) / inc + 1e-6) * inc : step;
+      const next = Math.max(step, fit(jump));
+      const jumpPct = Math.round(((next - w) / (w + extra)) * 100);
+      const expect = real ? repsAt(one, next + extra) : ex.rmin + 1;
+      const goal = same(Math.min(ex.rmax, Math.max(ex.rmin, Math.floor(expect))));
 
       // เคยขึ้นไปน้ำหนักนี้แล้วทำไม่ถึงช่วงเป้ามาก่อน — อย่ากระโดดกลับไปซ้ำทันที
       // ไม่งั้นจะวนอยู่สองค่านี้ไม่จบ: ครบ -> ขึ้น -> ไม่ไหว -> ถอย -> ครบ -> ขึ้น...
       // แต่ถ้าย่ำที่นี่ครบเป้ามา 3 รอบแล้วก็ให้ลองใหม่ได้ (แข็งแรงขึ้นจริงแล้ว)
-      const justFailed = rounds < 3 && failedAt(sessions, next, ex.rmin);
+      // เพิ่งพลาดที่นั่นมา แล้ววันนี้ครบแบบหมดแรงพอดี = ยังไม่แข็งแรงขึ้น ขึ้นไปก็พลาดซ้ำ
+      // พลาดซ้ำที่เดิมหลายหน ยิ่งต้องย่ำให้แน่นนานขึ้นก่อนลองใหม่ ไม่ใช่กลับไปชนทุกสามสัปดาห์
+      const tries = missesAt(sessions, next, ex.rmin);
+      const justFailed = (rounds < 3 && failedAt(sessions, next, ex.rmin)) || (!toFailure && !easy && tries > 0 && rounds < Math.min(6, (rir !== undefined && rir >= 2 ? 0 : rir === 0 ? 4 : 2) + tries));
 
       // ก้าวถัดไปกระโดดเกิน 20% = หมุดหยาบเกินไปสำหรับน้ำหนักระดับนี้
       // (เคเบิล/ดัมเบลเบา 7.5 -> 10 คือ +33% ไม่มีทางทำเรปเท่าเดิมได้)
       // ข้อนี้ต้องมาก่อนการเช็คว่าเหลือแรงเยอะไหม เพราะเป็นข้อจำกัดของอุปกรณ์
       // ไม่ใช่เรื่องความพร้อมของคน — ต่อให้เหลือแรง 5 หมุดถัดไปก็ยังกระโดดเท่าเดิม
-      if (justFailed && inc / w > 0.2)
+      // และถ้าคำนวณแล้วขึ้นไปจะทำได้ต่ำกว่าช่วงมาก ก็ยังไม่ต้องให้ไปพลาดก่อนถึงจะรู้
+      // (ย่ำครบ 3 รอบแล้วให้ลองได้ ไม่ล็อกไว้ตลอด)
+      const tooFar = rounds < 3 && ex.rmax > ex.rmin && expect < ex.rmin - (rir === undefined || easy ? 3 : 1.5);
+      if ((jumpPct > 20 && justFailed) || (jumpPct > (rir === undefined || easy ? 20 : 8) && tooFar))
         return {
           weight: w,
           kind: "hold",
+          reps: same(ex.rmax + 2),
           msg: t(
-            `ก้าวถัดไป ${next} ${unit} กระโดด ${Math.round((inc / w) * 100)}% ซึ่งเยอะเกินสำหรับท่านี้ — อยู่ที่ ${w} ${unit} แล้วดันให้เกิน ${ex.rmax} ครั้ง หรือเพิ่มอีกเซตแทน${tail}`,
-            `The next step, ${next} ${unit}, is a ${Math.round((inc / w) * 100)}% jump — too big for this lift. Stay at ${w} ${unit} and push past ${ex.rmax} reps, or add a set instead${tail}`,
+            `ก้าวถัดไป ${next} ${unit} กระโดด ${jumpPct}% ซึ่งเยอะเกินสำหรับท่านี้ — อยู่ที่ ${w} ${unit} แล้วดันให้เกิน ${ex.rmax} ครั้ง หรือเพิ่มอีกเซตแทน`,
+            `The next step, ${next} ${unit}, is a ${jumpPct}% jump — too big for this lift. Stay at ${w} ${unit} and push past ${ex.rmax} reps, or add a set instead`,
           ),
         };
 
@@ -273,9 +419,10 @@ export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
         return {
           weight: w,
           kind: "hold",
+          reps: same(ex.rmax),
           msg: t(
-            `เคยลอง ${next} ${unit} แล้วยังไม่ถึง ${ex.rmin} ครั้ง — อยู่ที่ ${w} ${unit} ให้สบายกว่านี้ก่อน (เหลือแรง 3+) ค่อยขึ้นอีกที${tail}`,
-            `You tried ${next} ${unit} and couldn't reach ${ex.rmin} reps — own ${w} ${unit} more comfortably first (3+ left in the tank), then go up again${tail}`,
+            `เคยลอง ${next} ${unit} แล้วยังไม่ถึง ${ex.rmin} ครั้ง — อยู่ที่ ${w} ${unit} ให้สบายกว่านี้ก่อน (เหลือแรง 3+) ค่อยขึ้นอีกที`,
+            `You tried ${next} ${unit} and couldn't reach ${ex.rmin} reps — own ${w} ${unit} more comfortably first (3+ left in the tank), then go up again`,
           ),
         };
 
@@ -284,27 +431,34 @@ export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
       // ข้ามในโหมดหมดแรง — คนกลุ่มนี้ RIR 0 ทุกเซตอยู่แล้วโดยตั้งใจ
       // ถ้าไม่ข้าม เขาจะโดนสั่งให้ "ย้ำน้ำหนักเดิมให้สบายขึ้นก่อน" ตลอดไป
       // ทั้งที่การหมดแรงคือสิ่งที่เขาตั้งใจทำ ไม่ใช่สัญญาณว่าหนักเกิน
-      if (!toFailure && !easy && rir !== undefined && rir <= 1 && rounds < style.holdRounds)
+      if (!toFailure && !easy && rir !== undefined && ((rir <= 1 && rounds < style.holdRounds) || (rir === 0 && rounds < 2)))
         return {
           weight: w,
           kind: "hold",
+          reps: same(ex.rmax),
           msg: t(
-            `ครบ ${ex.rmax} ครั้งแล้วแต่เหลือแรงแค่ ${rir} — ย้ำ ${w} ${unit} อีกรอบให้สบายขึ้นก่อนค่อยเพิ่ม${tail}`,
-            `You hit ${ex.rmax} reps but only had ${rir} left — repeat ${w} ${unit} once more until it feels easier, then add weight${tail}`,
+            `ครบ ${ex.rmax} ครั้งแล้วแต่เหลือแรงแค่ ${rir} — ย้ำ ${w} ${unit} อีกรอบให้สบายขึ้นก่อนค่อยเพิ่ม`,
+            `You hit ${ex.rmax} reps but only had ${rir} left — repeat ${w} ${unit} once more until it feels easier, then add weight`,
           ),
         };
 
       return {
         weight: next,
         kind: "up",
+        reps: goal,
+        atLeast: ex.rmax > ex.rmin && goal[0] < ex.rmax,
         msg: toFailure
           ? t(
-              `เซตแรกได้ ${first} ครั้ง ถึงเพดาน ${ex.rmax} แล้ว — วันนี้ขึ้นเป็น ${next} ${unit} (เรปจะตกลงช่วงแรก ปกติ)${tail}`,
-              `First set hit ${first} reps, at the ${ex.rmax} ceiling — go up to ${next} ${unit} today (reps will dip at first, that's normal)${tail}`,
+              `เซตแรกได้ ${first} ครั้ง ถึงเพดาน ${ex.rmax} แล้ว — วันนี้ขึ้นเป็น ${next} ${unit} (เรปจะตกลงช่วงแรก ปกติ)`,
+              `First set hit ${first} reps, at the ${ex.rmax} ceiling — go up to ${next} ${unit} today (reps will dip at first, that's normal)`,
             )
+          : light
+            ? t(`ครั้งก่อนได้ ${worst} ครั้งแต่ยังเหลือแรง ${rir} เบาไปแล้ว ขึ้นเป็น ${next} ${unit}`, `You got ${worst} with ${rir} still in the tank, so it's too light. Go up to ${next} ${unit}`)
+          : almost
+            ? t(`ขาดอีกแค่ครั้งเดียวมา ${rounds} รอบแล้ว ขึ้นเป็น ${next} ${unit} ได้เลย`, `One rep short for ${rounds} rounds is close enough. Go up to ${next} ${unit}`)
           : t(
-              `ครั้งก่อนครบทุกเซต${easy ? ` และยังเหลือแรง ${rir}` : ""} — วันนี้ขึ้นเป็น ${next} ${unit}${tail}`,
-              `You cleared every set last time${easy ? ` with ${rir} still in the tank` : ""} — go up to ${next} ${unit} today${tail}`,
+              `ครั้งก่อนครบทุกเซต${easy ? ` และยังเหลือแรง ${rir}` : ""} — วันนี้ขึ้นเป็น ${next} ${unit}`,
+              `You cleared every set last time${easy ? ` with ${rir} still in the tank` : ""} — go up to ${next} ${unit} today`,
             ),
       };
     }
@@ -314,33 +468,58 @@ export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
     // ลดทันทีที่พลาดครั้งเดียวคือต้นเหตุของการวนไปกลับ: ครั้งแรกที่ขึ้นน้ำหนัก
     // ร่างกายยังไม่ชิน ทำไม่ถึงเป็นเรื่องปกติและมักผ่านได้ในรอบถัดไป
     if (shortfall < ex.rmin) {
-      if (rounds < 2)
+      const avg = totalReps / done.length;
+      // ห่างเป้ามาก = หนักเกินตัวแน่ ไม่ต้องให้พลาดซ้ำอีกรอบ · เฉลี่ยถึงแล้วแต่เซตท้ายหลุด = ใกล้มาก รอได้
+      const far = (toFailure ? first : avg) < ex.rmin * 0.7;
+      const close = !toFailure && avg >= ex.rmin;
+      // ยังไม่ถึงแต่ดีขึ้นทุกรอบ = กำลังจะผ่าน ลดตอนนี้คือทิ้งสิ่งที่เพิ่งสร้าง
+      if (!far && rounds >= 2 && rounds < 4 && improving)
         return {
           weight: w,
           kind: "hold",
+          reps: repGoals(ex, done, rir),
+          msg: t(
+            `รวม ${totalReps} ครั้ง ดีขึ้นจาก ${prevTotal} กำลังมา อยู่ที่ ${w} ${unit} อีกรอบ`,
+            `${totalReps} total reps, up from ${prevTotal}. It's coming, so stay at ${w} ${unit}`,
+          ),
+        };
+      if (!far && rounds < (close ? 3 : 2))
+        return {
+          weight: w,
+          kind: "hold",
+          reps: repGoals(ex, done, rir),
           msg: toFailure
             ? t(
-                `เซตแรกได้ ${first} ครั้ง ยังไม่ถึง ${ex.rmin} — ลอง ${w} ${unit} อีกรอบก่อน ยังไม่ต้องลด${tail}`,
-                `First set was ${first} reps, under ${ex.rmin} — give ${w} ${unit} another go before dropping down${tail}`,
+                `เซตแรกได้ ${first} ครั้ง ยังไม่ถึง ${ex.rmin} — ลอง ${w} ${unit} อีกรอบก่อน ยังไม่ต้องลด`,
+                `First set was ${first} reps, under ${ex.rmin} — give ${w} ${unit} another go before dropping down`,
               )
             : t(
-                `ครั้งก่อนได้ ${worst} ครั้ง ยังไม่ถึงช่วงเป้า ${ex.rmin}-${ex.rmax} — ลอง ${w} ${unit} อีกรอบก่อน ยังไม่ต้องลด${tail}`,
-                `You got ${worst} reps last time, short of the ${ex.rmin}-${ex.rmax} range — give ${w} ${unit} another go before dropping down${tail}`,
+                `ครั้งก่อนได้ ${worst} ครั้ง ยังไม่ถึงช่วงเป้า ${ex.rmin}-${ex.rmax} — ลอง ${w} ${unit} อีกรอบก่อน ยังไม่ต้องลด`,
+                `You got ${worst} reps last time, short of the ${ex.rmin}-${ex.rmax} range — give ${w} ${unit} another go before dropping down`,
               ),
         };
-      const down = fit(w - inc);
+      // ถอยไปที่ซึ่งแรงตอนนี้ทำถึงช่วงได้จริง ไม่ใช่ลดสเต็ปเดียวแล้วพลาดซ้ำ
+      const able = weightForReps(epley1RM(w + extra, toFailure ? first : avg), ex.rmin + 1) - extra;
+      const down = real ? Math.min(fit(w - inc), Math.max(fit(able), fit((w + extra) * 0.85 - extra))) : fit(w - inc);
       return {
         weight: down,
         kind: "settle",
+        reps: same(ex.rmin),
+        atLeast: ex.rmax > ex.rmin,
         msg: toFailure
           ? t(
-              `เซตแรกไม่ถึง ${ex.rmin} ครั้งมา ${rounds} รอบแล้ว — ลดเป็น ${down} ${unit} หนักไปจริงๆ${tail}`,
-              `First set has been under ${ex.rmin} reps for ${rounds} rounds — drop to ${down} ${unit}, it really is too heavy${tail}`,
+              `เซตแรกไม่ถึง ${ex.rmin} ครั้งมา ${rounds} รอบแล้ว — ลดเป็น ${down} ${unit} หนักไปจริงๆ`,
+              `First set has been under ${ex.rmin} reps for ${rounds} rounds — drop to ${down} ${unit}, it really is too heavy`,
             )
-          : t(
-              `ลอง ${w} ${unit} มา ${rounds} รอบแล้วยังไม่ถึง ${ex.rmin} ครั้ง — ลดเป็น ${down} ${unit} แล้วทำให้ครบก่อน${tail}`,
-              `${rounds} tries at ${w} ${unit} and still short of ${ex.rmin} reps — drop to ${down} ${unit} and clear it properly first${tail}`,
-            ),
+          : rounds < 2
+            ? t(
+                `${w} ${unit} ยังหนักไปมาก เฉลี่ยได้แค่ ${Math.round(avg)} ครั้ง — ลดเป็น ${down} ${unit} แล้วทำให้ครบก่อน`,
+                `${w} ${unit} is well past you for now, averaging ${Math.round(avg)} reps — drop to ${down} ${unit} and clear it properly first`,
+              )
+            : t(
+                `ลอง ${w} ${unit} มา ${rounds} รอบแล้วยังไม่ถึง ${ex.rmin} ครั้ง — ลดเป็น ${down} ${unit} แล้วทำให้ครบก่อน`,
+                `${rounds} tries at ${w} ${unit} and still short of ${ex.rmin} reps — drop to ${down} ${unit} and clear it properly first`,
+              ),
       };
     }
 
@@ -350,15 +529,17 @@ export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
     // โหมดหมดแรง: "ค้าง" ต้องวัดจากเรปรวม ไม่ใช่จำนวนรอบที่น้ำหนักเท่าเดิม
     // คนกลุ่มนี้อยู่ที่น้ำหนักเดิมได้หลายสัปดาห์โดยยังก้าวหน้า (26 -> 28 -> 30 ครั้ง)
     // ถ้าสั่งถอยเพราะนับรอบอย่างเดียว = สั่งถอยตอนที่เขากำลังไปได้ดี
-    const stalled = toFailure ? prevTotal !== null && totalReps <= prevTotal : true;
-    if (rounds >= 4 && stalled) {
-      const down = fit(w - inc);
+    // ใกล้เต็มช่วงแล้วแต่หมุดหยาบ (ถอยทีหายเกิน 10%) ถอยไปก็เบาเกินจนไม่ได้อะไร จึงให้เวลานานกว่า
+    const nearTop = inc / (w + extra) > 0.1 && totalReps / done.length >= ex.rmax - 1.5;
+    if (rounds >= (nearTop ? 6 : 4) && !improving) {
+      const down = real ? Math.min(fit(w - inc), fit((w + extra) * 0.9 - extra)) : fit(w - inc);
       return {
         weight: down,
         kind: "settle",
+        reps: same(ex.rmax),
         msg: t(
-          `ค้างที่ ${w} ${unit} มา ${rounds} รอบแล้ว — ถอยมา ${down} ${unit} สัก 1-2 รอบให้ทำครบสบายๆ แล้วค่อยไต่กลับขึ้นไป (หรือเปลี่ยนตัวแปรอื่น เช่น ลงช้าลง เพิ่มเวลาพัก)${tail}`,
-          `Stuck at ${w} ${unit} for ${rounds} rounds — back off to ${down} ${unit} for a round or two until it's comfortable, then climb back up (or change something else: slower negatives, longer rest)${tail}`,
+          `ค้างที่ ${w} ${unit} มา ${rounds} รอบแล้ว — ถอยมา ${down} ${unit} สัก 1-2 รอบให้ทำครบสบายๆ แล้วค่อยไต่กลับขึ้นไป (หรือเปลี่ยนตัวแปรอื่น เช่น ลงช้าลง เพิ่มเวลาพัก)`,
+          `Stuck at ${w} ${unit} for ${rounds} rounds — back off to ${down} ${unit} for a round or two until it's comfortable, then climb back up (or change something else: slower negatives, longer rest)`,
         ),
       };
     }
@@ -377,19 +558,22 @@ export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
       return {
         weight: w,
         kind: "push",
+        reps: repGoals(ex, done, rir),
         msg: t(
-          `ครั้งก่อนรวม ${totalReps} ครั้ง${trend} — คง ${w} ${unit} ดันให้เกิน ${totalReps} ครั้งรวม เซตแรกถึง ${ex.rmax} เมื่อไหร่ค่อยขึ้นน้ำหนัก${tail}`,
-          `${totalReps} total reps last time${trend} — stay at ${w} ${unit} and beat ${totalReps}. Add weight once the first set reaches ${ex.rmax}${tail}`,
+          `ครั้งก่อนรวม ${totalReps} ครั้ง${trend} — คง ${w} ${unit} ดันให้เกิน ${totalReps} ครั้งรวม เซตแรกถึง ${ex.rmax} เมื่อไหร่ค่อยขึ้นน้ำหนัก`,
+          `${totalReps} total reps last time${trend} — stay at ${w} ${unit} and beat ${totalReps}. Add weight once the first set reaches ${ex.rmax}`,
         ),
       };
     }
 
+    const goals = repGoals(ex, done, rir);
     return {
       weight: w,
       kind: "hold",
+      reps: goals,
       msg: t(
-        `คงน้ำหนัก ${w} ${unit} แล้วดันครั้งให้ถึง ${ex.rmax}${rir !== undefined ? ` (ครั้งก่อนเหลือแรง ${rir})` : ""}${tail}`,
-        `Hold ${w} ${unit} and push the reps to ${ex.rmax}${rir !== undefined ? ` (${rir} left in the tank last time)` : ""}${tail}`,
+        `ครั้งก่อนได้ ${done.map((s) => s.reps || 0).join("·")}${rir !== undefined ? ` เหลือแรง ${rir}` : ""} วันนี้ขอเพิ่มอีก ${Math.max(1, goals.reduce((a, b) => a + b, 0) - totalReps)} ครั้งรวม ครบ ${ex.rmax} ทุกเซตเมื่อไหร่ค่อยขึ้น`,
+        `Last time: ${done.map((s) => s.reps || 0).join("·")}${rir !== undefined ? `, ${rir} left in the tank` : ""}. Find ${Math.max(1, goals.reduce((a, b) => a + b, 0) - totalReps)} more in total today; add weight once every set hits ${ex.rmax}`,
       ),
     };
   }
@@ -421,8 +605,16 @@ export function suggestTarget(data: Data, ex: Exercise): TargetSuggestion {
       }
     : {
         weight: null,
-        kind: "push",
-        msg: t(`ครั้งก่อนได้ ${best} ครั้ง — เป้าวันนี้ ${ex.rmax}`, `${repsText(best)} last time — today's target is ${ex.rmax}`),
+        ...(done.length >= ex.sets && done.every((s) => (s.reps || 0) >= ex.rmax)
+          ? {
+              kind: "up" as const,
+              msg: t(`ครบ ${ex.rmax} ทุกเซตแล้ว ท่านี้ง่ายไป ถ่วงน้ำหนักเพิ่ม หรือลงช้า 3 วินาที`, `You hit ${ex.rmax} on every set. Make it harder: add weight, or lower for 3 seconds`),
+            }
+          : {
+              kind: "push" as const,
+              reps: repGoals(ex, done, done[done.length - 1].rir),
+              msg: t(`ครั้งก่อนได้ ${done.map((s) => s.reps || 0).join("·")} ขอเพิ่มอีกนิด`, `Last time: ${done.map((s) => s.reps || 0).join("·")}. Add a little`),
+            }),
       };
 }
 
