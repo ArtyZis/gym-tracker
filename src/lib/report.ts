@@ -12,6 +12,7 @@ import { setsPerDay } from "./streak";
 import { detectPlatform, isInstalled } from "./install";
 import { inTrial } from "./premium";
 import { licenseStatus } from "./license";
+import { accountPlan } from "./plan";
 
 export interface LastSets {
   date: string;
@@ -22,7 +23,8 @@ export interface Report {
   app: string;
   os: string;
   installed: boolean;
-  plan: "trial" | "free" | "paid" | "expired";
+  /** code = ปลดล็อกด้วยรหัสในเครื่อง ผู้ดูแลยกเลิกจากหน้าแพลนไม่ได้ */
+  plan: "trial" | "free" | "paid" | "code" | "expired";
   program: SharedProgram | null;
   /** ผลครั้งล่าสุดของแต่ละท่า ตามชื่อท่า */
   last: Record<string, LastSets>;
@@ -34,10 +36,12 @@ const DAYS_BACK = 56;
 const LIMIT = 75_000; // เซิร์ฟเวอร์รับ 80,000 ไบต์
 
 function plan(data: Data): Report["plan"] {
+  const a = accountPlan().kind;
+  if (a === "lifetime" || a === "active") return "paid";
   const k = licenseStatus().kind;
-  if (k === "lifetime" || k === "active") return "paid";
+  if (k === "lifetime" || k === "active") return "code";
   if (inTrial(data)) return "trial";
-  return k === "expired" ? "expired" : "free";
+  return k === "expired" || a === "expired" ? "expired" : "free";
 }
 
 export function buildReport(data: Data): object {
@@ -86,7 +90,7 @@ export function readReport(raw: unknown): Report | null {
     app: str(o.app),
     os: str(o.os),
     installed: o.installed === true,
-    plan: ["trial", "paid", "expired"].includes(o.plan as string) ? (o.plan as Report["plan"]) : "free",
+    plan: ["trial", "paid", "code", "expired"].includes(o.plan as string) ? (o.plan as Report["plan"]) : "free",
     program: typeof o.program === "string" ? decodeProgram(o.program) : null,
     last,
     days,

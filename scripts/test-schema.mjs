@@ -47,7 +47,7 @@ ok("ชื่อแปลกๆ สมัครไม่ได้", (await signu
 ok("เช็คชื่อว่างได้ก่อน login", val(await as(null, "select username_free('Dew')")) === false && val(await as(null, "select username_free('newbie')")) === true);
 
 console.log("═══ 3. เจาะตรงๆ ═══");
-for (const t of ["profiles", "backups", "friendships", "admins", "active_days", "reports", "offers", "admin_log", "feedback"])
+for (const t of ["profiles", "backups", "friendships", "admins", "active_days", "reports", "offers", "admin_log", "feedback", "plans"])
   for (const [who, uid] of [["ไม่ login", null], ["login แล้ว", C]]) {
     const r = await as(uid, `select * from public.${t}`);
     ok(`${who}: อ่านตาราง ${t} ไม่ได้`, /permission denied/.test(r.err ?? ""), JSON.stringify(r));
@@ -86,7 +86,7 @@ ok("สถิติก้อนใหญ่เกินไม่รับ", /too
 
 console.log("═══ 6. ผู้ดูแล ═══");
 const ADM = await signup("boss", "ผู้ดูแล");
-const ADMIN = ["admin_overview()", "admin_users('','')", `admin_user('${A}')`, `admin_ban('${A}',true,'x')`, `admin_rename('${A}','hacked','x')`, `admin_offer('${A}','x','x')`, "admin_history()", "admin_feedback(false)", "admin_feedback_done(1,true)", "admin_feedback_delete(1)"];
+const ADMIN = ["admin_overview()", "admin_users('','')", `admin_user('${A}')`, `admin_ban('${A}',true,'x')`, `admin_rename('${A}','hacked','x')`, `admin_offer('${A}','x','x')`, `admin_plan('${C}','life',0)`, "admin_history()", "admin_feedback(false)", "admin_feedback_done(1,true)", "admin_feedback_delete(1)"];
 for (const f of ADMIN) ok(`คนธรรมดาเรียก ${f.split("(")[0]} ไม่ได้`, /not admin/.test((await as(C, `select * from ${f}`)).err ?? ""));
 for (const f of ["admin_rows()", "me()", "need_admin()", `is_admin('${A}')`]) ok(`ฟังก์ชันภายใน ${f.split("(")[0]} เรียกจากแอปไม่ได้`, /permission denied/.test((await as(C, `select * from ${f}`)).err ?? ""));
 ok("ตั้งตัวเองเป็นผู้ดูแลไม่ได้", /permission denied/.test((await as(C, `insert into public.admins values ('${C}')`)).err ?? "") && (await as(C, "select * from my_profile()")).rows[0].admin === false);
@@ -144,6 +144,27 @@ ok("แบนผู้ดูแลไม่ได้", /cannot ban admin/.test((
 await as(ADM, `select admin_ban('${A}',false,'')`);
 ok("ปลดแบนแล้วกลับมาครบ เพื่อนยังอยู่", (await as(B, "select * from list_friends()")).rows.length === 1 && val(await as(A, "select save_backup('a3',3)")) === 4);
 
+console.log("═══ 6.4 แพลน ═══");
+const planOf = async (u) => { const { rows } = await db.query("select public.today_th() t"); const p = (await as(u, "select plan_on, plan_until::text from my_profile()")).rows[0]; return [p.plan_on, p.plan_until && Math.round((Date.parse(p.plan_until) - Date.parse(new Date(rows[0].t).toLocaleDateString("sv", { timeZone: "UTC" }))) / 864e5)]; };
+const give = (action, n = 0, u = C) => as(ADM, "select admin_plan($1,$2,$3)", [u, action, n]);
+const is = async (n, want, u = C) => { const got = await planOf(u); ok(n, JSON.stringify(got) === JSON.stringify(want), JSON.stringify(got)); };
+await is("เริ่มต้นไม่มีแพลน", [false, null]);
+await give("add", 30); await is("ให้ 30 วัน", [true, 30]);
+await give("add", 90); await is("ให้เพิ่มแล้วต่อจากของเดิม ไม่ทับวันที่เหลือ", [true, 120]);
+await is("คนอื่นไม่ได้ไปด้วย", [false, null], B);
+await give("life"); await is("ให้ถาวร", [true, null]);
+await give("add", 7); await is("เปลี่ยนถาวรเป็นมีวันหมด นับจากวันนี้", [true, 7]);
+await db.query("update public.plans set until = public.today_th() where user_id=$1", [C]); await is("วันสุดท้ายยังใช้ได้", [true, 0]);
+await db.query("update public.plans set until = public.today_th() - 5 where user_id=$1", [C]); await is("เลยวันแล้วใช้ไม่ได้", [false, -5]);
+await give("add", 10); await is("หมดไปแล้วให้ใหม่ นับจากวันนี้", [true, 10]);
+ok("หน้าผู้ดูแลเห็นแพลนตรงกัน", await (async () => { const x = val(await as(ADM, `select admin_user('${C}')`)); return x.plan_on === true && /^\d{4}-\d{2}-\d{2}$/.test(x.plan_until); })());
+await give("off"); await is("ยกเลิกแล้วหายทันที", [false, null]);
+let badPlan = 0;
+for (const [a, n] of [["add", 0], ["add", -5], ["add", 99999], ["add", null], ["x", 5], [null, 5]]) badPlan += /bad (days|action)/.test((await give(a, n)).err ?? "") ? 1 : 0;
+ok("จำนวนวันหรือคำสั่งมั่วไม่รับ และไม่มีแพลนหลุดออกไป", badPlan === 6 && (await planOf(C))[0] === false, badPlan);
+ok("ลงบันทึกทุกครั้งที่ให้หรือยกเลิก", (await as(ADM, "select * from admin_history()")).rows.filter((x) => x.action.startsWith("plan_")).length === 6);
+await give("add", 30, A);
+
 console.log("═══ 6.5 ข้อความจากผู้ใช้ ═══");
 const say = (u, body, kind = "bug", contact = "", info = "{}") => as(u, "select send_feedback($1,$2,$3,$4)", [kind, body, contact, info]);
 ok("ส่งได้ทั้งมีบัญชีและไม่มี", val(await say(A, " เสียงไม่ดัง ", "bug", " line: a ", '{"app":"5.7.0"}')) === "ok" && val(await say(null, "สมัครไม่ได้")) === "ok");
@@ -170,8 +191,8 @@ await db.query("delete from auth.users where id=$1", [ADM]);
 
 console.log("═══ 7. ลบบัญชี ═══");
 await as(A, "select delete_account()");
-const left = (await db.query("select (select count(*) from auth.users)::int u,(select count(*) from profiles)::int p,(select count(*) from backups)::int b,(select count(*) from friendships)::int f,(select count(*) from active_days where user_id=$1)::int+(select count(*) from reports where user_id=$1)::int+(select count(*) from admin_log where target=$1)::int+(select count(*) from feedback where user_id=$1)::int x", [A])).rows[0];
-ok("ลบเฉพาะของตัวเอง และลบครบทุกตาราง", left.u === 2 && left.p === 2 && left.b === 0 && left.f === 0 && left.x === 0, JSON.stringify(left));
+const left = (await db.query("select (select count(*) from auth.users)::int u,(select count(*) from profiles)::int p,(select count(*) from backups)::int b,(select count(*) from friendships)::int f,(select count(*) from plans)::int pl,(select count(*) from active_days where user_id=$1)::int+(select count(*) from reports where user_id=$1)::int+(select count(*) from admin_log where target=$1)::int+(select count(*) from feedback where user_id=$1)::int x", [A])).rows[0];
+ok("ลบเฉพาะของตัวเอง และลบครบทุกตาราง", left.u === 2 && left.p === 2 && left.b === 0 && left.f === 0 && left.pl === 0 && left.x === 0, JSON.stringify(left));
 
 console.log(`\n${fail ? "❌" : "✅"} ผ่าน ${pass} · ไม่ผ่าน ${fail}`);
 process.exit(fail ? 1 : 0);

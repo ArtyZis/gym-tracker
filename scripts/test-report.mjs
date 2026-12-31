@@ -29,7 +29,7 @@ const r = readReport(JSON.parse(wire));
 ok("ตารางครบ ชื่อไทยไม่เพี้ยน", r.program.exercises.length === 2 && r.program.exercises[0].name === "เบนช์เพรส" && r.program.dayLabels.mon === "ดัน");
 ok("ผลครั้งล่าสุดของท่า ข้ามเซตที่ไม่ได้ติ๊ก", r.last["เบนช์เพรส"].date === ago(2) && JSON.stringify(r.last["เบนช์เพรส"].sets) === "[[62.5,8],[62.5,7]]", JSON.stringify(r.last));
 ok("วันที่ฝึกใน 8 สัปดาห์ ไม่เกินนั้น", JSON.stringify(Object.entries(r.days).sort()) === JSON.stringify([[ago(9), 1], [ago(2), 2]].sort()), JSON.stringify(r.days));
-ok("สถานะจ่ายแล้ว", r.plan === "paid", r.plan);
+ok("ปลดล็อกด้วยรหัส ผู้ดูแลต้องแยกออกจากแพลนในบัญชี", r.plan === "code", r.plan);
 for (const [n, s] of [["น้ำหนักตัว", "71.37"], ["โน้ต", "โน้ตลับ"], ["การนอน", "4.75"], ["อาการบาดเจ็บ", "shoulder"], ["รหัสปลดล็อก", BODY]]) ok(`ไม่มี${n}ในรายงาน`, !wire.includes(s) && !JSON.stringify(r).includes(s));
 
 const moved = structuredClone(d);

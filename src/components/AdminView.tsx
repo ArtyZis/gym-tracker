@@ -10,9 +10,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useApp } from "../AppContext";
 import type { AdminOverview, AdminUser, AdminUserRow, UseStatus } from "../lib/cloud";
-import { adminBan, adminHistory, adminOffer, adminOverview, adminRename, adminUser, adminUsers } from "../lib/cloud";
+import { adminBan, adminHistory, adminOffer, adminOverview, adminPlan, adminRename, adminUser, adminUsers } from "../lib/cloud";
 import type { SharedExercise } from "../lib/programLink";
 import { encodeProgram } from "../lib/programLink";
+import { planDate, readPlan } from "../lib/plan";
 import type { Report } from "../lib/report";
 import { readReport } from "../lib/report";
 import { DAYS, dayName, normName, repTargetText, todayStr } from "../lib/store";
@@ -180,7 +181,8 @@ export const OS: Record<string, string> = { ios: "iPhone/iPad", android: "Androi
 const PLAN: Record<Report["plan"], () => string> = {
   trial: () => t("ช่วงทดลอง", "Trial"),
   free: () => t("รุ่นฟรี", "Free"),
-  paid: () => t("จ่ายแล้ว", "Paid"),
+  paid: () => t("มีแพลน", "On a plan"),
+  code: () => t("ใช้รหัสปลดล็อก", "Unlock key"),
   expired: () => t("หมดอายุแล้ว", "Expired"),
 };
 
@@ -218,6 +220,7 @@ function UserPage({ id, onBack }: { id: string; onBack: () => void }) {
             {u.ban_reason && <p className="text-[13px] mt-1" style={{ color: "var(--mut)" }}>{t(`เหตุผลที่แบน: ${u.ban_reason}`, `Ban reason: ${u.ban_reason}`)}</p>}
           </div>
           <UseGrid opened={u.days} trained={rep?.days ?? {}} joined={u.joined} />
+          {u.plan_on !== undefined && <Plan u={u} rep={rep} reload={load} />}
           <div className="glass">
             <Kicker>{t("ข้อมูลไว้ไล่ปัญหา", "For troubleshooting")}</Kicker>
             {(
@@ -227,7 +230,7 @@ function UserPage({ id, onBack }: { id: string; onBack: () => void }) {
                 [t("สมัครเมื่อ", "Joined"), agoText(u.joined)],
                 [t("เวอร์ชันแอป", "App version"), rep?.app || "–"],
                 [t("เครื่อง", "Device"), rep ? `${OS[rep.os] ?? (rep.os === "in-app" ? t("เปิดในไลน์/เฟซบุ๊ก", "Inside LINE/Facebook") : t("คอมพิวเตอร์", "Computer"))} · ${rep.installed ? t("ติดตั้งแล้ว", "installed") : t("เปิดในเบราว์เซอร์", "in browser")}` : "–"],
-                [t("สิทธิ์", "Plan"), rep ? PLAN[rep.plan]() : "–"],
+                [t("สิทธิ์ในเครื่องของเขา", "Access on their device"), rep ? PLAN[rep.plan]() : "–"],
                 [t("สำรองข้อมูลล่าสุด", "Last backup"), when(u.backup_at)],
               ] as [string, string][]
             ).map(([k, v]) => (
@@ -279,6 +282,88 @@ function UseGrid({ opened, trained, joined }: { opened: string[]; trained: Recor
           {t(`แค่เปิดแอป ${onlyOpened} วัน`, `Only opened ${daysText(onlyOpened)}`)}
         </span>
       </div>
+    </div>
+  );
+}
+
+/** ให้วัน ให้ถาวร หรือยกเลิก — ปุ่มบอกผลลัพธ์เป็นวันที่ก่อนกด จะได้ไม่ต้องนับเอง */
+function Plan({ u, rep, reload }: { u: AdminUser; rep: Report | null; reload: () => Promise<void> }) {
+  const { toast } = useApp();
+  const now = readPlan(u.plan_on, u.plan_until);
+  const [days, setDays] = useState(30);
+  const [sure, setSure] = useState<"add" | "life" | "off" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const has = now.kind === "active" || now.kind === "lifetime";
+  const end = new Date();
+  end.setDate(end.getDate() + (now.kind === "active" ? now.daysLeft : 0) + days);
+
+  async function act(action: "add" | "life" | "off", done: string) {
+    // เพิ่มวันกดทีเดียวจบ แต่ลดจากถาวรเป็นมีวันหมดคือเอาของเขาคืน ต้องถามก่อน
+    if ((action !== "add" || now.kind === "lifetime") && sure !== action) return setSure(action);
+    setBusy(true);
+    try {
+      await adminPlan(u.id, action, action === "add" ? days : 0);
+      toast(done, true);
+      await reload();
+    } catch {
+      toast(t("ทำไม่สำเร็จ ลองใหม่อีกครั้ง", "That didn't work. Try again."));
+    } finally {
+      setBusy(false);
+      setSure(null);
+    }
+  }
+
+  return (
+    <div className="glass">
+      <Kicker>{t("แพลน", "Plan")}</Kicker>
+      <p className="font-disp font-bold text-[22px] leading-tight" style={{ color: has ? "var(--acc)" : "var(--ink)" }}>
+        {now.kind === "lifetime"
+          ? t("ถาวร", "Lifetime")
+          : now.kind === "active"
+            ? now.daysLeft === 0 ? t("วันสุดท้าย", "Last day") : t(`เหลือ ${now.daysLeft} วัน`, `${daysText(now.daysLeft)} left`)
+            : now.kind === "expired" ? t("หมดแล้ว", "Expired") : t("ยังไม่มีแพลน", "No plan")}
+      </p>
+      {(now.kind === "active" || now.kind === "expired") && (
+        <p className="text-[13px] mt-0.5" style={{ color: "var(--mut)" }}>{t(`ใช้ได้ถึง ${planDate(now.until)}`, `Good through ${planDate(now.until)}`)}</p>
+      )}
+      {rep?.plan === "code" && (
+        <p className="text-[13px] mt-2 leading-relaxed" style={{ color: "var(--warn)" }}>
+          {t("เครื่องของเขาปลดล็อกด้วยรหัสแบบเดิมอยู่ ยกเลิกแพลนตรงนี้ไม่มีผลกับรหัส", "Their device is unlocked with an old key. Cancelling here doesn't affect it.")}
+        </p>
+      )}
+      <div className="flex items-center gap-2 mt-4 text-[13.5px]" style={{ color: "var(--mut)" }}>
+        {[30, 90, 365].map((n) => (
+          <button key={n} aria-pressed={days === n} className="flex-1 rounded-[10px] py-3 font-semibold" style={days === n ? { background: "var(--acc-24)", color: "var(--acc)" } : { background: "var(--well)", color: "var(--ink)" }} onClick={() => { setDays(n); setSure(null); }}>
+            {n}
+          </button>
+        ))}
+        <NumberField value={days} min={1} max={3650} onCommit={setDays} ariaLabel={t("จำนวนวันที่จะให้", "Days to give")} className="w-[72px] px-1 py-2.5 text-center text-[16px]" style={{ color: "var(--ink)" }} />
+        {t("วัน", "days")}
+      </div>
+      <button className={`${now.kind === "lifetime" ? "btn-gh" : "btn-cy"} w-full mt-2 !text-[14px]`} disabled={busy} onClick={() => void act("add", t(`ให้ ${days} วันแล้ว`, `Gave ${daysText(days)}`))}>
+        {now.kind === "active"
+          ? t(`เพิ่ม ${days} วัน เป็นถึง ${planDate(todayStr(end))}`, `Add ${daysText(days)}, through ${planDate(todayStr(end))}`)
+          : now.kind === "lifetime"
+            ? sure === "add"
+              ? t(`กดอีกครั้ง ให้หมดวันที่ ${planDate(todayStr(end))}`, `Tap again: end it ${planDate(todayStr(end))}`)
+              : t(`เปลี่ยนจากถาวรเป็นถึง ${planDate(todayStr(end))}`, `Change lifetime to ${planDate(todayStr(end))}`)
+            : t(`ให้ ${days} วัน ถึง ${planDate(todayStr(end))}`, `Give ${daysText(days)}, through ${planDate(todayStr(end))}`)}
+      </button>
+      <div className="flex gap-2 mt-2">
+        {now.kind !== "lifetime" && (
+          <button className="btn-gh flex-1 !text-[13.5px]" disabled={busy} onClick={() => void act("life", t("ให้ถาวรแล้ว", "Lifetime given"))}>
+            {sure === "life" ? t("กดอีกครั้ง ให้ถาวร", "Tap again: lifetime") : t("ให้ถาวร", "Give lifetime")}
+          </button>
+        )}
+        {has && (
+          <button className="btn-danger flex-1 !text-[13.5px]" disabled={busy} onClick={() => void act("off", t("ยกเลิกแพลนแล้ว", "Plan cancelled"))}>
+            {sure === "off" ? t("กดอีกครั้ง ยกเลิกเลย", "Tap again: cancel") : t("ยกเลิกแพลน", "Cancel plan")}
+          </button>
+        )}
+      </div>
+      <p className="text-[12px] mt-3 leading-relaxed" style={{ color: "var(--dim)" }}>
+        {t("มีผลตอนเขาเปิดแอปครั้งหน้าที่มีเน็ต ยกเลิกแล้วเขายังจดผลฝึกและดูประวัติได้", "Takes effect next time they open the app online. After cancelling they can still log and see history.")}
+      </p>
     </div>
   );
 }
@@ -452,6 +537,9 @@ const ACTION: Record<string, () => string> = {
   unban: () => t("ปลดแบน", "Unbanned"),
   rename: () => t("เปลี่ยนชื่อ", "Renamed"),
   offer: () => t("ส่งตารางให้", "Sent a program to"),
+  plan_add: () => t("ให้แพลน", "Gave plan days to"),
+  plan_life: () => t("ให้แพลนถาวร", "Gave lifetime to"),
+  plan_off: () => t("ยกเลิกแพลน", "Cancelled plan of"),
 };
 
 function History() {

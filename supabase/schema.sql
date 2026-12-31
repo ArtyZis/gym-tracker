@@ -86,6 +86,14 @@ create table if not exists public.feedback (
 );
 create index if not exists feedback_at on public.feedback (at desc);
 
+-- แพลนที่ผูกกับบัญชี · ไม่มีแถว = ไม่มีแพลน · until ว่าง = ถาวร · until = วันสุดท้ายที่ใช้ได้ (วันตามเวลาไทย)
+-- เขียนได้จาก admin_plan เท่านั้น ระบบจ่ายเงินในอนาคตต้องเขียนจากเซิร์ฟเวอร์หลังยืนยันยอดแล้ว ห้ามมีฟังก์ชันที่ผู้ใช้เพิ่มวันให้ตัวเอง
+create table if not exists public.plans (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  until date,
+  updated_at timestamptz not null default now()
+);
+
 alter table public.profiles enable row level security;
 alter table public.backups enable row level security;
 alter table public.friendships enable row level security;
@@ -95,7 +103,8 @@ alter table public.reports enable row level security;
 alter table public.offers enable row level security;
 alter table public.admin_log enable row level security;
 alter table public.feedback enable row level security;
-revoke all on public.profiles, public.backups, public.friendships, public.admins, public.active_days, public.reports, public.offers, public.admin_log, public.feedback
+alter table public.plans enable row level security;
+revoke all on public.profiles, public.backups, public.friendships, public.admins, public.active_days, public.reports, public.offers, public.admin_log, public.feedback, public.plans
   from anon, authenticated;
 
 -- ผู้เรียกที่ใช้ระบบออนไลน์ได้ — คนโดนแบนยังอ่านข้อมูลสำรองของตัวเองและลบบัญชีได้ (สองอันนั้นใช้ auth.uid() ตรงๆ)
@@ -142,10 +151,11 @@ $$;
 -- เพิ่มคอลัมน์ที่คืนด้วย create or replace ไม่ได้ ต้องลบของเดิมก่อน
 drop function if exists public.my_profile();
 create function public.my_profile()
-returns table (username text, display_name text, admin boolean, banned boolean, ban_reason text, offer text, offer_note text)
+returns table (username text, display_name text, admin boolean, banned boolean, ban_reason text, offer text, offer_note text, plan_on boolean, plan_until date)
 language sql stable security definer set search_path = '' as $$
-  select p.username, p.display_name, public.is_admin(p.id), p.banned_at is not null, p.ban_reason, o.code, o.note
-  from public.profiles p left join public.offers o on o.user_id = p.id
+  select p.username, p.display_name, public.is_admin(p.id), p.banned_at is not null, p.ban_reason, o.code, o.note,
+    pl.user_id is not null and coalesce(pl.until >= public.today_th(), true), pl.until
+  from public.profiles p left join public.offers o on o.user_id = p.id left join public.plans pl on pl.user_id = p.id
   where p.id = auth.uid()
 $$;
 
@@ -322,10 +332,12 @@ begin
   perform public.need_admin();
   select to_jsonb(r) || jsonb_build_object('ban_reason', p.ban_reason, 'banned_at', p.banned_at, 'stats', p.stats,
       'report', rp.data, 'report_at', rp.updated_at, 'backup_at', b.updated_at, 'offer_at', o.sent_at,
+      'plan_on', pl.user_id is not null and coalesce(pl.until >= public.today_th(), true), 'plan_until', pl.until,
       'days', (select coalesce(jsonb_agg(d.day order by d.day), '[]'::jsonb) from public.active_days d where d.user_id = p.id))
     into v
   from public.admin_rows() r join public.profiles p on p.id = r.id
   left join public.reports rp on rp.user_id = r.id left join public.backups b on b.user_id = r.id left join public.offers o on o.user_id = r.id
+  left join public.plans pl on pl.user_id = r.id
   where r.id = p_user;
   if v is null then return null; end if;
   if not exists (select 1 from public.admin_log l where l.admin_id = auth.uid() and l.target = p_user and l.action = 'view' and l.at > now() - interval '1 hour') then
@@ -368,6 +380,30 @@ begin
   insert into public.admin_log (admin_id, target, action, detail) values (auth.uid(), p_user, 'offer', left(coalesce(trim(p_note), ''), 200));
 end $$;
 
+-- add = ต่อจากวันหมดเดิม (หมดไปแล้วหรือเป็นถาวรอยู่ = นับจากวันนี้) · life = ถาวร · off = ยกเลิกทันที
+create or replace function public.admin_plan(p_user uuid, p_action text, p_days integer) returns void
+language plpgsql security definer set search_path = '' as $$
+declare was date; v date;
+begin
+  perform public.need_admin();
+  if not exists (select 1 from public.profiles p where p.id = p_user) then raise exception 'no such user'; end if;
+  if p_action = 'add' then
+    if p_days is null or p_days not between 1 and 3650 then raise exception 'bad days'; end if;
+    insert into public.plans as pl (user_id, until) values (p_user, public.today_th() + p_days)
+    on conflict (user_id) do update set until = greatest(coalesce(pl.until, public.today_th()), public.today_th()) + p_days, updated_at = now()
+    returning pl.until into v;
+  elsif p_action = 'life' then
+    insert into public.plans (user_id, until) values (p_user, null) on conflict (user_id) do update set until = null, updated_at = now();
+  elsif p_action = 'off' then
+    delete from public.plans pl where pl.user_id = p_user returning pl.until into was;
+    if not found then return; end if;
+  else
+    raise exception 'bad action';
+  end if;
+  insert into public.admin_log (admin_id, target, action, detail)
+  values (auth.uid(), p_user, 'plan_' || p_action, case p_action when 'add' then '+' || p_days || ' > ' || v when 'off' then coalesce(was::text, '') else '' end);
+end $$;
+
 create or replace function public.admin_history() returns table (at timestamptz, action text, detail text, username text)
 language plpgsql stable security definer set search_path = '' as $$
 begin
@@ -405,5 +441,5 @@ grant execute on function public.my_profile(), public.load_backup(), public.save
   public.list_friends(), public.request_friend(text), public.accept_friend(uuid), public.remove_friend(uuid), public.delete_account(),
   public.check_in(jsonb), public.clear_offer(),
   public.admin_overview(), public.admin_users(text, text), public.admin_user(uuid), public.admin_ban(uuid, boolean, text),
-  public.admin_rename(uuid, text, text), public.admin_offer(uuid, text, text), public.admin_history(),
+  public.admin_rename(uuid, text, text), public.admin_offer(uuid, text, text), public.admin_plan(uuid, text, integer), public.admin_history(),
   public.admin_feedback(boolean), public.admin_feedback_done(bigint, boolean), public.admin_feedback_delete(bigint) to authenticated;

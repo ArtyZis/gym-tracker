@@ -17,7 +17,7 @@ await db.exec(`create role anon nologin; create role authenticated nologin; crea
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
   grant usage on schema public, auth to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;`);
 await db.exec(fs.readFileSync("supabase/schema.sql", "utf8"));
-const SCALAR = ["username_free", "save_backup", "publish_stats", "request_friend", "accept_friend", "remove_friend", "delete_account", "check_in", "clear_offer", "admin_overview", "admin_user", "admin_ban", "admin_rename", "admin_offer", "send_feedback", "admin_feedback_done", "admin_feedback_delete"];
+const SCALAR = ["username_free", "save_backup", "publish_stats", "request_friend", "accept_friend", "remove_friend", "delete_account", "check_in", "clear_offer", "admin_overview", "admin_user", "admin_ban", "admin_rename", "admin_offer", "admin_plan", "send_feedback", "admin_feedback_done", "admin_feedback_delete"];
 const access = new Map(), refresh = new Map();
 const grant = (id) => {
   const a = crypto.randomUUID(), r = crypto.randomUUID();

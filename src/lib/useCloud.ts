@@ -7,6 +7,7 @@ import { todayStr } from "./store";
 import type { MyProfile } from "./cloud";
 import { CloudError, checkIn, deleteAccount, getSession, myProfile, signOut } from "./cloud";
 import { cloudReady } from "./cloudConfig";
+import { savePlan } from "./plan";
 import { buildReport } from "./report";
 import { belongsToOther, forgetOwner, readMeta, syncOnce } from "./sync";
 
@@ -55,6 +56,7 @@ export function useCloud(data: Data, setData: (d: Data) => void): Cloud {
       try {
         const me = await myProfile();
         if (getSession()?.uid !== s.uid) return;
+        savePlan(s.uid, me); // ก่อน setProfile เพราะทุกหน้าอ่านสิทธิ์ตอน render
         setProfile(me);
         // บัญชีผู้ดูแลไม่ซิงก์เลย — ไม่งั้น login ในมือถือที่ใช้ฝึก จะต้องเลือกว่าเอาข้อมูลของบัญชีไหน แล้วเผลอทับผลฝึกตัวเอง
         if (me?.admin || me?.banned) {

@@ -167,6 +167,10 @@ export interface MyProfile {
   /** ตารางที่ผู้ดูแลปรับให้ รอเจ้าตัวกดรับ */
   offer?: string | null;
   offer_note?: string | null;
+  /** ไม่มี = ฐานข้อมูลยังไม่มีระบบแพลน */
+  plan_on?: boolean;
+  /** วันสุดท้ายที่ใช้ได้ · null ทั้งที่ plan_on = ถาวร */
+  plan_until?: string | null;
 }
 export const myProfile = async () => (await rpc<MyProfile[]>("my_profile"))[0] ?? null;
 export const checkIn = (report: object) => rpc<null>("check_in", { p_report: report });
@@ -198,6 +202,8 @@ export interface AdminUser extends AdminUserRow {
   report_at: string | null;
   backup_at: string | null;
   offer_at: string | null;
+  plan_on?: boolean;
+  plan_until?: string | null;
   days: string[];
 }
 export type AdminOverview = Record<"total" | "week" | UseStatus, number>;
@@ -207,6 +213,7 @@ export const adminUser = (id: string) => rpc<AdminUser | null>("admin_user", { p
 export const adminBan = (id: string, on: boolean, reason: string) => rpc<null>("admin_ban", { p_user: id, p_on: on, p_reason: reason });
 export const adminRename = (id: string, username: string, display: string) => rpc<"ok" | "taken" | "bad">("admin_rename", { p_user: id, p_username: username, p_display: display });
 export const adminOffer = (id: string, code: string, note: string) => rpc<null>("admin_offer", { p_user: id, p_code: code, p_note: note });
+export const adminPlan = (id: string, action: "add" | "life" | "off", days = 0) => rpc<null>("admin_plan", { p_user: id, p_action: action, p_days: days });
 export const adminHistory = () => rpc<{ at: string; action: string; detail: string; username: string }[]>("admin_history");
 
 export interface FeedbackRow {

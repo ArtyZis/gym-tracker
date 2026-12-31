@@ -1,4 +1,4 @@
-// สิทธิ์ใช้ฟีเจอร์ "สมองโค้ช" — ทดลองฟรี 30 วัน แล้วต้องปลดล็อกด้วยรหัสจ่ายครั้งเดียว
+// สิทธิ์ใช้ฟีเจอร์ "สมองโค้ช" — ทดลองฟรี 30 วัน แล้วต้องมีแพลนในบัญชี (plan.ts) หรือรหัสแบบเดิม (license.ts)
 //
 // 30 วันแรกใช้ได้ครบ หลังจากนั้นตกกลับเป็นรุ่นฟรี
 //
@@ -8,6 +8,7 @@
 
 import type { Data } from "./store";
 import { isUnlocked } from "./license";
+import { accountPlan } from "./plan";
 
 export const TRIAL_DAYS = 30;
 
@@ -41,10 +42,13 @@ export function trialDaysLeft(data: Data): number {
 
 export const inTrial = (data: Data): boolean => trialDaysLeft(data) > 0;
 
-// ใช้ฟีเจอร์สมองโค้ชได้ไหม — อยู่ในช่วงทดลอง หรือมีรหัสที่ยังใช้ได้
+// ใช้ฟีเจอร์สมองโค้ชได้ไหม — อยู่ในช่วงทดลอง หรือจ่ายแล้ว
 export function isPremium(data: Data): boolean {
-  return isUnlocked() || inTrial(data);
+  return isPaid() || inTrial(data);
 }
 
 // ซื้อแล้วหรือยัง (แยกจาก isPremium เพราะช่วงทดลองยังไม่ได้ซื้อ)
-export const isPaid = (): boolean => isUnlocked();
+export function isPaid(): boolean {
+  const k = accountPlan().kind;
+  return k === "active" || k === "lifetime" || isUnlocked();
+}

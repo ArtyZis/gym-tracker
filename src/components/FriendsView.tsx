@@ -483,6 +483,7 @@ function AccountCard() {
       {sure && (
         <p className="text-[12.5px] mt-2" style={{ color: "var(--mut)" }}>
           {t("ข้อมูลในเครื่องนี้ไม่ถูกลบ ใช้แอปต่อได้ตามปกติ", "Data on this device stays, and the app keeps working.")}
+          {cloud.profile?.plan_on && <b style={{ color: "var(--bad)" }}> {t("แต่แพลนที่มีอยู่จะหายไปพร้อมบัญชี", "But your plan is deleted along with the account.")}</b>}
         </p>
       )}
     </div>

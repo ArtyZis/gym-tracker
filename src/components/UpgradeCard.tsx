@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useApp } from "../AppContext";
 import { PLANS, clearKey, formatKey, licenseStatus, saveKey, savedKey } from "../lib/license";
 import { buyChannel } from "../lib/contact";
-import { TRIAL_DAYS, isPaid, trialDaysLeft } from "../lib/premium";
+import { TRIAL_DAYS, trialDaysLeft } from "../lib/premium";
+import { cloudReady } from "../lib/cloudConfig";
+import { accountPlan, planDate } from "../lib/plan";
 import { daysText, t } from "../lib/i18n";
 import { Kicker } from "./ui";
 
@@ -18,11 +20,13 @@ const perks = (): [string, string][] => [
 ];
 
 export default function UpgradeCard() {
-  const { data, toast } = useApp();
+  const { data, toast, cloud, goTab } = useApp();
   const [input, setInput] = useState("");
-  const [paid, setPaid] = useState(isPaid());
+  const [typing, setTyping] = useState(false);
   const [lic, setLic] = useState(licenseStatus());
   const left = trialDaysLeft(data);
+  const plan = accountPlan();
+  const paid = lic.kind === "active" || lic.kind === "lifetime";
 
   function apply() {
     if (!input.trim()) {
@@ -49,7 +53,6 @@ export default function UpgradeCard() {
       return;
     }
     setLic(s);
-    setPaid(true);
     setInput("");
     toast(
       s.kind === "active"
@@ -58,6 +61,27 @@ export default function UpgradeCard() {
       true,
     );
   }
+
+  if (plan.kind === "active" || plan.kind === "lifetime")
+    return (
+      <div className="glass p-4 mb-3">
+        <Kicker
+          right={
+            <span className="font-mono2 text-[11px]" style={{ color: "var(--good)" }}>
+              {plan.kind === "lifetime" ? t("ถาวร", "Lifetime") : plan.daysLeft === 0 ? t("วันสุดท้าย", "Last day") : t(`เหลือ ${plan.daysLeft} วัน`, `${daysText(plan.daysLeft)} left`)}
+            </span>
+          }
+        >
+          {t("เวอร์ชันเต็ม", "Full version")}
+        </Kicker>
+        <p className="text-[13px] -mt-1 leading-relaxed" style={{ color: "var(--mut)" }}>
+          {plan.kind === "lifetime"
+            ? t("ใช้ได้ทุกฟีเจอร์ ไม่มีวันหมดอายุ", "Everything unlocked, no expiry")
+            : t(`ใช้ได้ทุกฟีเจอร์ถึง ${planDate(plan.until)}`, `Everything unlocked through ${planDate(plan.until)}`)}{" "}
+          {t("แพลนอยู่กับบัญชี เข้าเครื่องไหนก็ใช้ได้", "Your plan stays with your account, on any device you log in to.")}
+        </p>
+      </div>
+    );
 
   if (paid)
     return (
@@ -87,7 +111,6 @@ export default function UpgradeCard() {
           onClick={() => {
             if (!confirm(t("เอารหัสออกจากเครื่องนี้? (ประวัติการฝึกยังอยู่ครบ)", "Remove the key from this device? Your training history stays."))) return;
             clearKey();
-            setPaid(false);
             setLic({ kind: "none" });
             toast(t("เอารหัสออกแล้ว", "Key removed"));
           }}
@@ -108,7 +131,7 @@ export default function UpgradeCard() {
       <Kicker
         right={
           <span className="font-mono2 text-[11px]" style={{ color: trialing ? "var(--acc)" : "var(--warn)" }}>
-            {trialing ? t(`เหลือ ${left} วัน`, `${daysText(left)} left`) : t("หมดช่วงทดลอง", "Trial over")}
+            {trialing ? t(`เหลือ ${left} วัน`, `${daysText(left)} left`) : plan.kind === "expired" ? t(`แพลนหมดเมื่อ ${planDate(plan.until)}`, `Plan ended ${planDate(plan.until)}`) : t("หมดช่วงทดลอง", "Trial over")}
           </span>
         }
       >
@@ -123,7 +146,7 @@ export default function UpgradeCard() {
             )
           : t(
               "บันทึกฝึก ประวัติ สตรีค แรงค์ และการ์ดแชร์ ยังใช้ฟรีเหมือนเดิม — สมัครเพื่อเปิด 4 อย่างนี้กลับมา",
-              "Logging, history, streaks, rank, and share cards stay free — buy a key to get these four back.",
+              "Logging, history, streaks, rank, and share cards stay free — get a plan to bring these four back.",
             )}
       </p>
 
@@ -177,14 +200,33 @@ export default function UpgradeCard() {
           </a>
         ) : null}
 
-        <p className="text-[13px] leading-relaxed mb-2.5" style={{ color: "var(--mut)" }}>
-          {channel.kind !== "none"
-            ? t(`หรือติดต่อที่ ${channel.display} เอง`, `Or reach us at ${channel.display}`)
-            : t("ทักมาขอรหัสได้จากช่องทางที่ประกาศไว้", "Message us on the channel we've listed to get a key")}{" "}
-          {t("— หมดอายุแล้วต่อได้ด้วยรหัสใบใหม่ ประวัติการฝึกไม่หายไปไหน", "— when it expires, a new key renews it. Your training history is never touched.")}
-        </p>
-        <div className="flex gap-2">
+        {/* แพลนผูกกับบัญชี ต้องรู้ว่าจะเปิดให้ใคร จึงให้สมัครก่อนแล้วโชว์ชื่อผู้ใช้ให้บอกตอนซื้อ */}
+        {cloudReady && !cloud.uid ? (
+          <>
+            <p className="text-[13px] leading-relaxed mb-2.5" style={{ color: "var(--mut)" }}>
+              {t("แพลนอยู่กับบัญชีของคุณ เข้าเครื่องไหนก็ใช้ได้ สมัครบัญชีฟรีก่อนซื้อ", "Your plan lives on your account and works on any device. Create a free account before you buy.")}
+            </p>
+            <button className="btn-gh w-full !text-[13.5px]" onClick={() => goTab("friends")}>
+              {t("สมัครหรือเข้าสู่ระบบ", "Sign up or log in")}
+            </button>
+          </>
+        ) : (
+          <p className="text-[13px] leading-relaxed" style={{ color: "var(--mut)" }}>
+            {channel.kind !== "none"
+              ? t(`ติดต่อซื้อที่ ${channel.display}`, `To buy, reach us at ${channel.display}`)
+              : t("ทักมาซื้อได้จากช่องทางที่ประกาศไว้", "To buy, message us on the channel we've listed")}
+            {cloud.profile && t(` แล้วบอกชื่อผู้ใช้ @${cloud.profile.username} เราเปิดให้ในบัญชีเลย`, ` and tell us your username, @${cloud.profile.username}. We'll switch it on in your account.`)}
+          </p>
+        )}
+        {/* รหัสแบบเดิมต้องใช้ได้ตลอดไป แต่ไม่ใช่ทางหลักแล้ว จึงเก็บไว้หลังปุ่ม */}
+        {!typing ? (
+          <button className="w-full text-[13px] pt-3 pb-1 underline" style={{ color: "var(--dim)" }} onClick={() => setTyping(true)}>
+            {t("มีรหัสปลดล็อกอยู่แล้ว", "I already have an unlock key")}
+          </button>
+        ) : (
+        <div className="flex gap-2 mt-3">
           <input
+            aria-label={t("รหัสปลดล็อก", "Unlock key")}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && apply()}
@@ -197,6 +239,7 @@ export default function UpgradeCard() {
             {t("ใช้รหัส", "Apply")}
           </button>
         </div>
+        )}
       </div>
     </div>
   );
