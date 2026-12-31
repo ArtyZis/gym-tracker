@@ -11,7 +11,7 @@ import { WORDMARK, WORDMARK_W } from "../lib/brand";
 import { cloudReady } from "../lib/cloudConfig";
 import { t } from "../lib/i18n";
 import { calm, markIntroSeen } from "../lib/opening";
-import { playWings } from "../lib/sound";
+import { audioRunning, playLand, playPlate, playWings, unlockAudio } from "../lib/sound";
 import BeetleLift from "./BeetleLift";
 
 export default function Intro({ onDone }: { onDone: (teach: boolean) => void }) {
@@ -22,17 +22,32 @@ export default function Intro({ onDone }: { onDone: (teach: boolean) => void }) 
     ...(cloudReady ? [t("ฝึกไปพร้อมเพื่อน", "Train alongside friends")] : []),
   ];
   const [step, setStep] = useState(() => (calm() ? lines.length : 0));
+  const [take, setTake] = useState(0); // เล่นรอบที่เท่าไหร่
+  const [silent, setSilent] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const go = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     go.current?.focus({ preventScroll: true });
     if (calm()) return;
-    const ids = lines.map((_, i) => window.setTimeout(() => setStep(i + 1), 1050 + i * 560));
+    unlockAudio();
+    const ids = [
+      window.setTimeout(playLand, 420),
+      // iPhone ไม่ให้เว็บมีเสียงก่อนแตะจอ จึงต้องมีปุ่มให้แตะ เครื่องที่ดังเองได้จะไม่เห็นปุ่มนี้
+      window.setTimeout(() => setSilent(!audioRunning()), 700),
+      ...lines.map((_, i) => window.setTimeout(() => (setStep(i + 1), playPlate(i)), 1050 + i * 560)),
+    ];
     return () => ids.forEach((id) => window.clearTimeout(id));
-    // เล่นครั้งเดียวตอนเปิด สลับภาษากลางคันต้องไม่เริ่มใหม่
+    // เริ่มใหม่เฉพาะตอนกดฟังเสียง สลับภาษากลางคันต้องไม่เริ่มใหม่
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [take]);
+
+  function replay() {
+    unlockAudio();
+    setSilent(false);
+    setStep(0);
+    setTake((n) => n + 1);
+  }
 
   function enter(teach: boolean) {
     if (leaving) return;
@@ -47,19 +62,28 @@ export default function Intro({ onDone }: { onDone: (teach: boolean) => void }) 
       <span className="intro-wing l" aria-hidden />
       <span className="intro-wing r" aria-hidden />
       <div className="intro-body">
-        <button
-          className="self-end h-10 px-3 text-[13px] font-semibold"
-          onClick={() =>
-            update((d) => {
-              d.settings.lang = (d.settings.lang ?? "th") === "th" ? "en" : "th";
-            })
-          }
-          aria-label={t("Switch to English", "เปลี่ยนเป็นภาษาไทย")} // i18n-ok
-        >
-          {t("EN", "ไทย")} {/* i18n-ok — ปุ่มภาษาเขียนด้วยภาษาที่จะเปลี่ยนไป */}
-        </button>
+        <div className="w-full flex justify-between shrink-0">
+          {silent && data.settings.soundEnabled !== false ? (
+            <button className="h-10 -ml-1 px-1 text-[13px] font-semibold" onClick={replay}>
+              {t("เล่นพร้อมเสียง", "Play with sound")}
+            </button>
+          ) : (
+            <span />
+          )}
+          <button
+            className="h-10 px-3 text-[13px] font-semibold"
+            onClick={() =>
+              update((d) => {
+                d.settings.lang = (d.settings.lang ?? "th") === "th" ? "en" : "th";
+              })
+            }
+            aria-label={t("Switch to English", "เปลี่ยนเป็นภาษาไทย")} // i18n-ok
+          >
+            {t("EN", "ไทย")} {/* i18n-ok — ปุ่มภาษาเขียนด้วยภาษาที่จะเปลี่ยนไป */}
+          </button>
+        </div>
 
-        <div className="my-auto w-full py-4">
+        <div key={take} className="my-auto w-full py-4">
           <div className="intro-bug">
             <BeetleLift plates={lines.map((_, i) => ({ done: i < step ? 1 : 0, big: i < 2 }))} pulse={step} label="DYNAST" />
           </div>

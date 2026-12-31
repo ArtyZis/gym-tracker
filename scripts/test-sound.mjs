@@ -23,22 +23,41 @@ blocked = true; state = "suspended";
 ok("เครื่องยังไม่ให้เล่น เปิดแอปแล้วไม่มีเสียงค้างรอดังทีหลัง", run(s.playSplash).length === 0);
 ok("นับถอยหลังก็ไม่ค้าง", run(s.playRestCount).length === 0);
 blocked = false;
+ok("เครื่องที่รอให้แตะก่อน แตะข้ามฉากแล้วได้ยินเลย", run(s.playSplashTap).length > 0);
+ok("แตะซ้ำไม่ดังซ้อน", run(s.playSplashTap).length === 0);
+// เครื่องที่ปลุกระบบเสียงช้า: ทันภาพต้องดัง ไม่ทันต้องทิ้ง
+const wake = async (ms) => {
+  state = "suspended";
+  const real = Date.now, t0 = real();
+  let go; const keep = AC.prototype.resume;
+  AC.prototype.resume = () => new Promise((r) => { go = () => { state = "running"; r(); }; });
+  made = []; Date.now = () => t0; s.playSplash();
+  Date.now = () => t0 + ms; go(); await new Promise((r) => setImmediate(r));
+  Date.now = real; AC.prototype.resume = keep;
+  return made;
+};
+const onTime = await wake(0), slow = await wake(200);
+ok("ปลุกเสียงช้าแต่ยังทันภาพ ต้องดัง", slow.length > 0);
+ok("ดังช้าแล้วเสียงฉากเปิดยังตรงกับภาพ", Math.abs(Math.max(...onTime.map((m) => m.at)) - Math.max(...slow.map((m) => m.at)) - 0.2) < 0.001);
+ok("ช้าจนฉากผ่านไปแล้ว ไม่ดังตามหลัง", (await wake(600)).length === 0);
+state = "suspended";
 ok("แตะครั้งแรกปลุกเสียงได้", run(() => s.playTick(0)).length > 0 && state === "running");
 state = "interrupted";
 ok("หลังมีสายเข้า (iOS) แตะแล้วเสียงกลับมา", run(() => s.playTick(0)).length > 0 && state === "running");
+ok("หน้าเปิดตัว แผ่นคู่หลังเสียงสูงกว่าคู่แรก", freq(run(() => s.playPlate(2))) > freq(run(() => s.playPlate(0))));
 ok("เซตหลังเสียงสูงกว่าเซตแรก", freq(run(() => s.playTick(2))) > freq(run(() => s.playTick(0))));
 ok("เล่น 30 เซตเสียงไม่แหลมเกิน", freq(run(() => s.playTick(29))) < 1300);
 
-const all = ["playTick", "playUndo", "playExerciseDone", "playPR", "playDayDone", "playWings", "playSplash", "playRestCount", "playRestDone"];
+const all = ["playTick", "playUndo", "playExerciseDone", "playPR", "playDayDone", "playWings", "playLand", "playPlate", "playSplash", "playRestCount", "playRestDone"];
 for (const n of all) {
-  const m = run(() => s[n]());
+  const m = run(() => s[n](0));
   const end = Math.max(...m.map((x) => x.end ?? x.at));
   ok(`${n} มีเสียงและไม่ยาวเกิน 1.2 วินาที`, m.length > 0 && end <= 1.2, `${m.length} ${end}`);
 }
-ok("เสียงแต่ละเหตุการณ์แยกออกจากกัน", new Set(["playUndo", "playExerciseDone", "playPR", "playDayDone", "playRestDone"].map((n) => run(() => s[n]()).map((m) => m.at + ":" + (m.frequency?.first ?? "")).join())).size === 5);
+ok("เสียงแต่ละเหตุการณ์แยกออกจากกัน", new Set(["playUndo", "playExerciseDone", "playPR", "playDayDone", "playRestDone"].map((n) => run(() => s[n](0)).map((m) => m.at + ":" + (m.frequency?.first ?? "")).join())).size === 5);
 
 s.setSoundEnabled(false);
-ok("ปิดเสียงแล้วเงียบทุกอย่าง", all.filter((n) => n !== "playRestDone").every((n) => run(() => s[n]()).length === 0));
+ok("ปิดเสียงแล้วเงียบทุกอย่าง", all.filter((n) => n !== "playRestDone").every((n) => run(() => s[n](0)).length === 0));
 ok("ยกเว้นพักครบยังเตือน", run(s.playRestDone).length > 0);
 s.setSoundEnabled(true);
 boom = true;

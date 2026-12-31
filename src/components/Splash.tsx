@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { useApp } from "../AppContext";
 import { daysText, t } from "../lib/i18n";
-import { playSplash } from "../lib/sound";
+import { playSplash, playSplashTap, unlockAudio } from "../lib/sound";
 import { computeStreak } from "../lib/streak";
 import { Beetle, Wordmark } from "./Brand";
 
@@ -14,6 +14,7 @@ export default function Splash({ onDone }: { onDone: () => void }) {
   const [streak] = useState(() => computeStreak(data).current);
 
   useEffect(() => {
+    unlockAudio(); // บางเครื่องปลุกระบบเสียงช้า เริ่มปลุกก่อนด้วงกางปีก
     const ids = [window.setTimeout(() => (setStep(1), playSplash()), 140), window.setTimeout(() => setStep(2), 700), window.setTimeout(onDone, 1080)];
     return () => ids.forEach((id) => window.clearTimeout(id));
     // เล่นรอบเดียว ห้ามเริ่มนับใหม่ตอน App วาดซ้ำ ไม่งั้นฉากค้าง
@@ -21,7 +22,7 @@ export default function Splash({ onDone }: { onDone: () => void }) {
   }, []);
 
   return (
-    <div className={`intro splash ${step === 2 ? "leaving" : ""}`} aria-hidden onClick={onDone}>
+    <div className={`intro splash ${step === 2 ? "leaving" : ""}`} aria-hidden onClick={() => (playSplashTap(), onDone())}>
       <span className="intro-wing l" />
       <span className="intro-wing r" />
       <div className="intro-body items-center justify-center">

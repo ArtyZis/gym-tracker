@@ -148,15 +148,68 @@ export const playDayDone = () =>
     [523, 659, 784, 1047].forEach((f, i) => tone(c, 0.22 + i * 0.1, f, i === 3 ? 0.58 : 0.28, 0.26, "triangle"));
   });
 
-/** กดเข้าแอปครั้งแรก — ฉากปีกเปิด */
-export const playWings = () => tapped((c) => wings(c, 0, 0.5, 0.34));
+/** เสียงประจำแอป — แผ่นเข้าบาร์แล้วก้องเป็นคอร์ด ดังตอนฉากเปิดเสมอ ได้ยินแล้วรู้ว่าเข้าแอปแล้ว */
+function chime(c: AudioContext, at: number) {
+  clank(c, at, 523, 0.17, 2);
+  [392, 523, 784].forEach((f, i) => tone(c, at + i * 0.03, f, 0.54, 0.15, "triangle"));
+}
+
+/** ด้วงขึ้นมาตั้งท่าใต้บาร์ (หน้าเปิดตัวครั้งแรก) */
+export const playLand = () =>
+  selfPlayed((c) => {
+    tone(c, 0, 150, 0.3, 0.5, "triangle", 62);
+    clank(c, 0.02, 247, 0.12, 1.6);
+  });
+
+/** แผ่นเข้าบาร์ทีละคู่ในหน้าเปิดตัว — คู่หลังสูงขึ้น */
+export const playPlate = (nth: number) =>
+  selfPlayed((c) => {
+    const f = [392, 494, 587][Math.min(nth, 2)];
+    clank(c, 0, f, 0.26, 1.5);
+    tone(c, 0, f / 4, 0.18, 0.3, "triangle");
+  });
+
+/** กดเข้าแอปจากหน้าเปิดตัว — ฉากปีกเปิด */
+export const playWings = () =>
+  tapped((c) => {
+    wings(c, 0, 0.5, 0.3);
+    chime(c, 0.32);
+  });
+
+const SPLASH_OPENS = 0.56; // ฉากแยกหลังด้วงเริ่มกางปีก (วินาที) ต้องตรงกับเวลาใน Splash.tsx
+const SPLASH_WAIT = 350; // เครื่องปลุกระบบเสียงช้ากว่านี้ภาพผ่านไปแล้ว ไม่ต้องเล่น
+let splashDue = false;
 
 /** ด้วงกางปีกตอนเปิดแอป — iPhone ไม่ให้เว็บมีเสียงก่อนแตะจอ จึงได้ยินเฉพาะเครื่องที่อนุญาต */
 export function playSplash() {
   if (!enabled) return;
   unlockAudio();
-  window.setTimeout(() => selfPlayed((c) => wings(c, 0, 0.42, 0.22)), 60);
+  splashDue = true;
+  const from = Date.now();
+  const play = () => {
+    const late = Date.now() - from;
+    if (!splashDue || late > SPLASH_WAIT) return;
+    splashDue = false;
+    const left = SPLASH_OPENS - late / 1000;
+    selfPlayed((c) => {
+      tone(c, 0, 130, 0.2, 0.3, "triangle", 70);
+      wings(c, 0, left, 0.28);
+      chime(c, left);
+    });
+  };
+  if (ctx?.state === "running") play();
+  else void ctx?.resume().then(play).catch(() => {});
 }
+
+/** แตะข้ามฉากเปิดแอป — ถ้ายังไม่ได้ดังเพราะเครื่องรอให้แตะก่อน ก็ดังตอนนี้เลย */
+export function playSplashTap() {
+  if (!splashDue) return;
+  splashDue = false;
+  tapped((c) => chime(c, 0));
+}
+
+/** เครื่องยอมให้มีเสียงแล้วหรือยัง */
+export const audioRunning = () => ctx?.state === "running";
 
 /** 3 2 1 ก่อนหมดเวลาพัก — เตรียมตัวได้โดยไม่ต้องจ้องจอ */
 export const playRestCount = () => selfPlayed((c) => tone(c, 0, 587, 0.12, 0.4, "triangle"));
